@@ -86,18 +86,23 @@ net-probe:
   cache: []
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  # Each line is double-quoted: as plain scalars they would contain ": " (e.g. "host: code"),
+  # which YAML reads as a mapping separator and breaks the file.
   script:
-    - id
-    - echo '--- proxy env ---'
-    - env | grep -iE 'proxy' || echo '(no proxy env)'
-    - echo '--- dns ---'
-    - getent hosts repo.maven.apache.org || echo 'dns repo.maven.apache.org: FAIL'
-    - getent hosts repo1.maven.org || echo 'dns repo1.maven.org: FAIL'
-    - echo '--- maven wrapper url (verbose) ---'
-    - curl -sv --max-time 25 -o /dev/null https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz 2>&1 | grep -E 'Trying|Connected to|HTTP/|error|SSL|proxy|Location' | head -25 || true
-    - echo '--- maven central ---'
-    - curl -s -o /dev/null -w 'repo1.maven.org: %{http_code}\n' --max-time 25 https://repo1.maven.org/maven2/ || echo 'repo1.maven.org: FAIL'
-    - echo '--- pypi ---'
-    - curl -s -o /dev/null -w 'pypi.org: %{http_code}\n' --max-time 25 https://pypi.org/ || echo 'pypi.org: FAIL'
-    - echo '--- gitlab (internal) ---'
-    - curl -s -o /dev/null -w 'git.devops.etat-ge.ch: %{http_code}\n' --max-time 25 https://git.devops.etat-ge.ch/ || echo 'git.devops.etat-ge.ch: FAIL'
+    - "id"
+    - "echo '--- proxy env ---'"
+    - "env | grep -iE 'proxy' || echo 'no proxy env'"
+    - "echo '--- dns ---'"
+    - "getent hosts repo.maven.apache.org || echo 'dns repo.maven.apache.org FAIL'"
+    - "getent hosts repo1.maven.org || echo 'dns repo1.maven.org FAIL'"
+    - "echo '--- maven wrapper (verbose) ---'"
+    - "curl -sv --max-time 25 -o /dev/null https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz 2>&1 | grep -E 'Trying|Connected to|HTTP/|error|SSL|proxy|Location' | head -25 || true"
+    - "echo '--- maven central ---'"
+    - "curl -sS -o /dev/null -w '%{http_code}' --max-time 25 https://repo1.maven.org/maven2/ || echo 'repo1.maven.org FAIL'"
+    - "echo"
+    - "echo '--- pypi ---'"
+    - "curl -sS -o /dev/null -w '%{http_code}' --max-time 25 https://pypi.org/ || echo 'pypi.org FAIL'"
+    - "echo"
+    - "echo '--- gitlab internal ---'"
+    - "curl -sS -o /dev/null -w '%{http_code}' --max-time 25 https://git.devops.etat-ge.ch/ || echo 'git.devops.etat-ge.ch FAIL'"
+    - "echo"
