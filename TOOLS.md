@@ -129,7 +129,11 @@ would let anyone land code that merely passes the tests.
 
 **GitLab.** `.gitlab-ci.yml`, with the same two jobs, plus `auto-merge`.
 `verify-full` runs only on the default branch. Scheduled and manual pipelines run only the weekly
-report (`ci/audit-pages.yml`). Blocking
+report (`ci/audit-pages.yml`). Every image comes from the internal registry
+(`docker-all.devops.etat-ge.ch`): the runner cluster validates image signatures and rejects
+unsigned Docker Hub images (`SignatureValidationFailed`). The weekly report also needs the
+CI/CD variables `SONAR_URL`, `SONAR_TOKEN`, `GITLAB_URL`, `GITLAB_TOKEN` (masked for the
+tokens), or the `pages` job stops with "Missing variable(s)". Blocking
 needs these project settings, which a file cannot set:
 
 - Settings → Repository → Protected branches: `main`, allowed to merge:

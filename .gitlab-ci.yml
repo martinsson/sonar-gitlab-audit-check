@@ -21,8 +21,10 @@ variables:
   GIT_DEPTH: "0" # the ratchet compares with the base commit
   MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
 
+# The runner cluster validates image signatures and rejects unsigned Docker Hub images
+# (SignatureValidationFailed); the internal registry mirrors them and is accepted.
 default:
-  image: maven:3.9-eclipse-temurin-25
+  image: docker-all.devops.etat-ge.ch/maven:3.9-eclipse-temurin-25
   cache:
     key: maven
     paths: [.m2/repository]
@@ -47,7 +49,7 @@ verify-full:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
   # Testcontainers needs a Docker daemon: a runner that allows the docker:dind service (privileged).
   services:
-    - name: docker:27-dind
+    - name: docker-all.devops.etat-ge.ch/docker:27-dind
       alias: docker
   variables:
     DOCKER_HOST: tcp://docker:2375
@@ -64,7 +66,7 @@ verify-full:
 # without it the job is skipped and merge requests wait for a click.
 auto-merge:
   stage: verify
-  image: curlimages/curl:8.11.1
+  image: docker-all.devops.etat-ge.ch/curlimages/curl:8.11.1
   before_script: []
   cache: []
   rules:
