@@ -29,6 +29,15 @@ default:
     key: maven
     paths: [.m2/repository]
   before_script:
+    # The runner pod has no direct internet egress: external traffic goes through the cluster
+    # proxy (PROXY_URL, provided by the runner). Needed for the Maven wrapper to download the
+    # distribution and for Maven to resolve dependencies from Maven Central.
+    - export http_proxy="$PROXY_URL" https_proxy="$PROXY_URL" HTTP_PROXY="$PROXY_URL" HTTPS_PROXY="$PROXY_URL"
+    - export no_proxy="localhost,127.0.0.1,.etat-ge.ch"
+    - |
+      proxy_host="${PROXY_URL#*://}"; proxy_host="${proxy_host%%:*}"
+      proxy_port="${PROXY_URL##*:}"
+      export MAVEN_OPTS="$MAVEN_OPTS -Dhttp.proxyHost=$proxy_host -Dhttp.proxyPort=$proxy_port -Dhttps.proxyHost=$proxy_host -Dhttps.proxyPort=$proxy_port -Dhttp.nonProxyHosts=localhost|127.0.0.1|*.etat-ge.ch"
     # ./verify lints its own shell scripts when shellcheck is there, as it is on GitHub runners.
     - apt-get update -qq && apt-get install -y -qq shellcheck >/dev/null
     - export RATCHET_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-$CI_COMMIT_BEFORE_SHA}"
@@ -77,30 +86,4 @@ auto-merge:
       -H "PRIVATE-TOKEN: $GITLAB_AUTOMERGE_TOKEN"
       "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/merge?merge_when_pipeline_succeeds=true&should_remove_source_branch=true"
 
-# TEMPORARY (remove once the runner's egress is understood): what can a job pod reach?
-# ./verify stopped at the Maven wrapper download (repo.maven.apache.org), so probe the egress.
-net-probe:
-  stage: verify
-  image: docker-all.devops.etat-ge.ch/maven:3.9-eclipse-temurin-25
-  before_script: []
-  cache: []
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  # Each line is double-quoted: as plain scalars they would contain ": " (e.g. "host: code"),
-  # which YAML reads as a mapping separator and breaks the file.
-  # Round 2: direct egress is blocked but the pod has PROXY_URL; does the proxy work, and does it need auth?
-  script:
-    - "id"
-    - "echo '--- proxy url ---'"
-    - "echo \"PROXY_URL=$PROXY_URL\""
-    - "echo '--- maven central via proxy (verbose) ---'"
-    - "curl -sv -o /dev/null --max-time 25 -x $PROXY_URL https://repo1.maven.org/maven2/ 2>&1 | grep -iE 'Trying|Connected to|HTTP/|error|SSL|proxy|407|Unauthorized|Location' | head -30 || true"
-    - "echo '--- maven central via proxy (code) ---'"
-    - "curl -sS -o /dev/null -w '%{http_code}' --max-time 25 -x $PROXY_URL https://repo1.maven.org/maven2/ || echo 'repo1 via proxy FAIL'"
-    - "echo"
-    - "echo '--- maven wrapper via proxy (code) ---'"
-    - "curl -sS -o /dev/null -w '%{http_code}' --max-time 25 -x $PROXY_URL https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz || echo 'maven wrapper via proxy FAIL'"
-    - "echo"
-    - "echo '--- pypi via proxy (code) ---'"
-    - "curl -sS -o /dev/null -w '%{http_code}' --max-time 25 -x $PROXY_URL https://pypi.org/ || echo 'pypi via proxy FAIL'"
-    - "echo"
+
