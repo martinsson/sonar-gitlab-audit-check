@@ -76,3 +76,28 @@ auto-merge:
       curl --fail-with-body -sS -X PUT
       -H "PRIVATE-TOKEN: $GITLAB_AUTOMERGE_TOKEN"
       "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/merge?merge_when_pipeline_succeeds=true&should_remove_source_branch=true"
+
+# TEMPORARY (remove once the runner's egress is understood): what can a job pod reach?
+# ./verify stopped at the Maven wrapper download (repo.maven.apache.org), so probe the egress.
+net-probe:
+  stage: verify
+  image: docker-all.devops.etat-ge.ch/maven:3.9-eclipse-temurin-25
+  before_script: []
+  cache: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - id
+    - echo '--- proxy env ---'
+    - env | grep -iE 'proxy' || echo '(no proxy env)'
+    - echo '--- dns ---'
+    - getent hosts repo.maven.apache.org || echo 'dns repo.maven.apache.org: FAIL'
+    - getent hosts repo1.maven.org || echo 'dns repo1.maven.org: FAIL'
+    - echo '--- maven wrapper url (verbose) ---'
+    - curl -sv --max-time 25 -o /dev/null https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz 2>&1 | grep -E 'Trying|Connected to|HTTP/|error|SSL|proxy|Location' | head -25 || true
+    - echo '--- maven central ---'
+    - curl -s -o /dev/null -w 'repo1.maven.org: %{http_code}\n' --max-time 25 https://repo1.maven.org/maven2/ || echo 'repo1.maven.org: FAIL'
+    - echo '--- pypi ---'
+    - curl -s -o /dev/null -w 'pypi.org: %{http_code}\n' --max-time 25 https://pypi.org/ || echo 'pypi.org: FAIL'
+    - echo '--- gitlab (internal) ---'
+    - curl -s -o /dev/null -w 'git.devops.etat-ge.ch: %{http_code}\n' --max-time 25 https://git.devops.etat-ge.ch/ || echo 'git.devops.etat-ge.ch: FAIL'
