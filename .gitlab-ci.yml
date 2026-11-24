@@ -21,12 +21,27 @@ variables:
   GIT_DEPTH: "0" # the ratchet compares with the base commit
   MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
 
+# The runner cluster validates image signatures and rejects unsigned Docker Hub images
+# (SignatureValidationFailed); the internal registry mirrors them and is accepted.
 default:
-  image: maven:3.9-eclipse-temurin-25
+  image: docker-all.devops.etat-ge.ch/maven:3.9-eclipse-temurin-25
   cache:
     key: maven
     paths: [.m2/repository]
   before_script:
+    # The runner pod has no direct internet egress: external traffic goes through the cluster
+    # proxy (PROXY_URL, provided by the runner). Needed for the Maven wrapper to download the
+    # distribution and for Maven to resolve dependencies from Maven Central.
+    - export http_proxy="$PROXY_URL" https_proxy="$PROXY_URL" HTTP_PROXY="$PROXY_URL" HTTPS_PROXY="$PROXY_URL"
+    - export no_proxy="localhost,127.0.0.1,.etat-ge.ch"
+    - |
+      proxy_host="${PROXY_URL#*://}"; proxy_host="${proxy_host%%:*}"
+      proxy_port="${PROXY_URL##*:}"
+      export MAVEN_OPTS="$MAVEN_OPTS -Dhttp.proxyHost=$proxy_host -Dhttp.proxyPort=$proxy_port -Dhttps.proxyHost=$proxy_host -Dhttps.proxyPort=$proxy_port -Dhttp.nonProxyHosts=localhost|127.0.0.1|*.etat-ge.ch"
+      # Maven 3.9's default HTTP transport ignores the JVM proxy properties; it reads the user
+      # settings file. Generate it from PROXY_URL so the proxy host is not hardcoded in the repo.
+      mkdir -p "$HOME/.m2"
+      printf '<settings><proxies><proxy><id>cluster</id><active>true</active><protocol>http</protocol><host>%s</host><port>%s</port><nonProxyHosts>localhost|127.0.0.1|*.etat-ge.ch</nonProxyHosts></proxy></proxies></settings>\n' "$proxy_host" "$proxy_port" > "$HOME/.m2/settings.xml"
     # ./verify lints its own shell scripts when shellcheck is there, as it is on GitHub runners.
     - apt-get update -qq && apt-get install -y -qq shellcheck >/dev/null
     - export RATCHET_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-$CI_COMMIT_BEFORE_SHA}"
@@ -47,7 +62,7 @@ verify-full:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
   # Testcontainers needs a Docker daemon: a runner that allows the docker:dind service (privileged).
   services:
-    - name: docker:27-dind
+    - name: docker-all.devops.etat-ge.ch/docker:27-dind
       alias: docker
   variables:
     DOCKER_HOST: tcp://docker:2375
@@ -64,7 +79,7 @@ verify-full:
 # without it the job is skipped and merge requests wait for a click.
 auto-merge:
   stage: verify
-  image: curlimages/curl:8.11.1
+  image: docker-all.devops.etat-ge.ch/curlimages/curl:8.11.1
   before_script: []
   cache: []
   rules:
@@ -74,3 +89,5 @@ auto-merge:
       curl --fail-with-body -sS -X PUT
       -H "PRIVATE-TOKEN: $GITLAB_AUTOMERGE_TOKEN"
       "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/merge?merge_when_pipeline_succeeds=true&should_remove_source_branch=true"
+
+
