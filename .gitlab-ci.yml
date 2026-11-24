@@ -38,6 +38,10 @@ default:
       proxy_host="${PROXY_URL#*://}"; proxy_host="${proxy_host%%:*}"
       proxy_port="${PROXY_URL##*:}"
       export MAVEN_OPTS="$MAVEN_OPTS -Dhttp.proxyHost=$proxy_host -Dhttp.proxyPort=$proxy_port -Dhttps.proxyHost=$proxy_host -Dhttps.proxyPort=$proxy_port -Dhttp.nonProxyHosts=localhost|127.0.0.1|*.etat-ge.ch"
+      # Maven 3.9's default HTTP transport ignores the JVM proxy properties; it reads the user
+      # settings file. Generate it from PROXY_URL so the proxy host is not hardcoded in the repo.
+      mkdir -p "$HOME/.m2"
+      printf '<settings><proxies><proxy><id>cluster</id><active>true</active><protocol>http</protocol><host>%s</host><port>%s</port><nonProxyHosts>localhost|127.0.0.1|*.etat-ge.ch</nonProxyHosts></proxy></proxies></settings>\n' "$proxy_host" "$proxy_port" > "$HOME/.m2/settings.xml"
     # ./verify lints its own shell scripts when shellcheck is there, as it is on GitHub runners.
     - apt-get update -qq && apt-get install -y -qq shellcheck >/dev/null
     - export RATCHET_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-$CI_COMMIT_BEFORE_SHA}"
