@@ -7,7 +7,7 @@ pages:
   stage: report
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $AUDIT_PAGES == "true"
-    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api") && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   variables:
     GIT_DEPTH: "1"
   # A whole instance with --deep takes a while; the runner's own limit may be lower.
