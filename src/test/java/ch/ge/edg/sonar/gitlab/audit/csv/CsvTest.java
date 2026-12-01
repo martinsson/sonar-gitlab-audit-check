@@ -71,6 +71,25 @@ class CsvTest {
     }
   }
 
+  @Test
+  void aBackslashInACellSurvivesTheRoundTrip() throws IOException {
+    // Régression (issue #1) : le writer écrit le rétroslash tel quel, mais le reader le prend
+    // pour un caractère d'échappement — il est avalé, ou il « échappe » le guillemet fermant
+    // et le champ ne se referme plus (CsvMalformedLineException dans le job pages).
+    for (boolean comma : new boolean[] {false, true}) {
+      Path f = dir.resolve("bs" + comma + ".csv");
+      try (CSVWriter w = Csv.writer(f, comma)) {
+        w.writeNext(new String[] {"key", "dos", "melange"});
+        w.writeNext(new String[] {"alpha", "\\", "a\"b\\c;d,e\\ne"});
+      }
+      Csv.Table t = Csv.read(f);
+      assertThat(t.rows()).hasSize(1);
+      assertThat(t.rows().get(0).str("key")).isEqualTo("alpha");
+      assertThat(t.rows().get(0).str("dos")).isEqualTo("\\");
+      assertThat(t.rows().get(0).str("melange")).isEqualTo("a\"b\\c;d,e\\ne");
+    }
+  }
+
   // ---------------------------------------------------------------- read
 
   @Test
