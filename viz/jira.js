@@ -1,8 +1,7 @@
 /*
- * Jira dans la fiche : quel travail un projet reçoit, et surtout comment l'équipe travaille. Lit les
- * CSV de JiraExtract (jira-tickets.csv, et en plus, s'ils sont déposés : jira-sprints.csv,
- * jira-projets.csv, jira-versions.csv, jira-transitions.csv) et un jira-structure.yaml facultatif.
- * Les mesures sont dans jira-metrics.js, les signaux dans jira-signals.js : ce fichier ne fait que les
+ * Jira dans la fiche : quel travail un projet reçoit, et surtout comment l'équipe travaille. Lit le
+ * modèle Jira de la source (tickets, et en plus, s'ils sont fournis : sprints, tableaux, versions,
+ * transitions) et la structure facultative des projets (source.js). Les mesures sont dans jira-metrics.js, les signaux dans jira-signals.js : ce fichier ne fait que les
  * montrer. La fenêtre se réduit à la volée, sans nouvel appel à Jira.
  *
  * Les types de ticket sont ceux de chaque Jira (Story, Technical, Bug…) : `Jira.classify` les range
@@ -23,29 +22,29 @@ const Jira = Object.assign({}, JiraMetrics, {
     return th;
   })(),
 
-  /** Les données prêtes à mesurer, recalculées seulement quand les fichiers ou la structure changent. */
+  /** Les données prêtes à mesurer, recalculées seulement quand la source ou la structure change. */
   data() {
-    const d = Viz.data, st = Viz.structure ? Viz.structure.parsed : null;
+    const m = source.get(), jira = m.jira, st = m.structure ? m.structure.parsed : null;
     const c = Jira.memo;
-    if (c && c.rows === d.jira && c.st === st && c.tr === d.jiraTransitions && c.sp === d.jiraSprints) return c;
-    const tickets = JiraMetrics.tickets(d.jira, st);
+    if (c && c.jira === jira && c.st === st) return c;
+    const tickets = JiraMetrics.tickets(jira.tickets, st);
     Jira.memo = {
-      rows: d.jira, st, tr: d.jiraTransitions, sp: d.jiraSprints, tickets, end: JiraMetrics.end(tickets),
-      transitions: d.jiraTransitions ? JiraMetrics.transitions(d.jiraTransitions) : null,
-      sprints: d.jiraSprints ? JiraMetrics.sprints(d.jiraSprints) : null,
+      jira, st, tickets, end: JiraMetrics.end(tickets),
+      transitions: jira.transitions ? JiraMetrics.transitions(jira.transitions) : null,
+      sprints: jira.sprints ? JiraMetrics.sprints(jira.sprints) : null,
     };
     return Jira.memo;
   },
 
   /** Les mesures d'un projet sur la fenêtre courante. */
   analyse(key) {
-    const c = Jira.data(), d = Viz.data;
+    const c = Jira.data(), jira = c.jira;
     const structure = JiraStructure.forProject(c.st, key);
     return JiraMetrics.analyse({
       tickets: JiraMetrics.subset(c.tickets, key), win: Jira.win, end: c.end, structure,
       transitions: c.transitions, sprints: c.sprints,
-      versions: d.jiraVersions ? JiraMetrics.versions(d.jiraVersions, key) : null,
-      board: JiraMetrics.board(d.jiraProjets, key, structure),
+      versions: jira.versions ? JiraMetrics.versions(jira.versions, key) : null,
+      board: JiraMetrics.board(jira.boards, key, structure),
     });
   },
 
@@ -113,7 +112,7 @@ const day = ms => (ms === null || ms === undefined ? '' : new Date(ms).toLocaleD
 const orAbsent = (v, fmt = x => String(x)) => (v === null || v === undefined ? el('span', 'absent', 'absent') : document.createTextNode(fmt(v)));
 
 /** Un projet : les familles, leur part, puis le processus (signaux, flux, sprint, livraison, hygiène). */
-function jiraProjectSection(rows, key) {
+function jiraProjectSection(key) {
   const body = [el('p', 'help',
     'Quel travail ce projet reçoit, et comment l\'équipe le fait avancer. Les sous-tâches et les épopées ne sont pas comptées comme travail : elles regroupent ou découpent des tickets déjà comptés.')];
   const out = el('div');
@@ -139,13 +138,13 @@ function jiraProjectSection(rows, key) {
         fams.flatMap(f => [...f.types].sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, f.name, String(n)]))));
     const noCycle = sum.total - fams.reduce((a, f) => a + f.cycle.length, 0);
     out.append(el('p', 'note',
-      `Cycle = du premier passage « en cours » à la dernière clôture, dans le CSV de l'extraction complète. ${noCycle} ticket(s) n'en ont pas : extraction légère, jamais passés en cours, ou pas encore terminés. `
-      + 'Avec l\'historique (jira-transitions.csv), le cycle est mesuré plus bas.'));
+      `Cycle = du premier passage « en cours » à la dernière clôture, dans l'extraction complète. ${noCycle} ticket(s) n'en ont pas : extraction légère, jamais passés en cours, ou pas encore terminés. `
+      + `Avec l'historique (${source.short('jiraTransitions')}), le cycle est mesuré plus bas.`));
     out.append(signalsBlock(m, draw), flowBlock(m, c), sprintBlock(m), deliveryBlock(m), hygieneBlock(m));
   };
   body.push(jiraControls(Jira.span(JiraMetrics.subset(Jira.data().tickets, key)), draw), out);
   draw();
-  body.push(el('div', 'src', 'Source : jira-tickets.csv (JiraExtract), et ses fichiers voisins s\'ils sont déposés.'));
+  body.push(el('div', 'src', `Source : ${source.short('jira')} (JiraExtract), et ses fichiers voisins s'ils sont fournis.`));
   return section(`Jira ${key}`, ...body);
 }
 
@@ -321,8 +320,8 @@ function historyBlock(m, c) {
   out.append(el('h3', '', 'Historique des statuts'));
   if (!h) {
     out.append(missingNote(c.transitions
-      ? 'jira-transitions.csv est chargé, mais ne contient rien pour ce projet (projet inactif à l\'extraction ?).'
-      : 'Pas d\'historique : déposer jira-transitions.csv (JiraExtract --process --history) pour le cycle, le temps par statut et les réouvertures.'));
+      ? `${source.short('jiraTransitions')} est chargé, mais ne contient rien pour ce projet (projet inactif à l'extraction ?).`
+      : `Pas d'historique : fournir ${source.short('jiraTransitions')} (JiraExtract --process --history) pour le cycle, le temps par statut et les réouvertures.`));
     return out;
   }
   out.append(facts([
@@ -345,8 +344,8 @@ function historyBlock(m, c) {
 function sprintBlock(m) {
   const s = m.sprint;
   const out = block('Sprint',
-    'Pour les équipes scrum : ce qui est reporté d\'un sprint à l\'autre, la durée des sprints, ce qui est fini à temps. Lu dans le champ Sprint des tickets (--process), les dates dans jira-sprints.csv.');
-  out.append(el('p', 'note', `Tableau Jira : ${m.board || 'inconnu (jira-projets.csv absent, ou sans Jira Software)'}.`));
+    `Pour les équipes scrum : ce qui est reporté d'un sprint à l'autre, la durée des sprints, ce qui est fini à temps. Lu dans le champ Sprint des tickets (--process), les dates dans ${source.short('jiraSprints')}.`);
+  out.append(el('p', 'note', `Tableau Jira : ${m.board || `inconnu (${source.short('jiraBoards')} absent, ou sans Jira Software)`}.`));
   if (!m.process) { out.append(missingNote('Extraction --activity : pas de sprints. Relancer avec --process.')); return out; }
   if (!s) { out.append(missingNote('Aucun ticket de ce projet n\'a de sprint (champ Sprint introuvable, vide, ou équipe kanban).')); return out; }
   out.append(facts([
@@ -373,7 +372,7 @@ function deliveryBlock(m) {
   const out = block('Livraison',
     'Comment ce qui est fini arrive en production : une version par lot ou au fil de l\'eau, des épopées de quelle taille. Versions corrigées et épopées lues avec --process.');
   if (!m.process) { out.append(missingNote('Extraction --activity : ni versions corrigées ni épopées. Relancer avec --process.')); return out; }
-  if (!d.versions) out.append(missingNote('Pas de jira-versions.csv : déposer le fichier de --process pour les versions publiées.'));
+  if (!d.versions) out.append(missingNote(`Pas de ${source.short('jiraVersions')} : fournir le fichier de --process pour les versions publiées.`));
   else {
     const v = d.versions;
     out.append(facts([
@@ -419,8 +418,8 @@ function hygieneBlock(m) {
 }
 
 /** Choisir quel projet Jira va avec la fiche ; la page se souvient du choix. */
-function jiraSection(rows, ref, path) {
-  const keys = [...new Set(rows.map(r => r.projet).filter(Boolean))].sort();
+function jiraSection(jira, ref, path) {
+  const keys = [...new Set(jira.tickets.map(t => t.projet).filter(Boolean))].sort();
   const memo = `jira.${ref}`;
   let key = store.get(memo);
   if (!keys.includes(key)) {
@@ -433,13 +432,13 @@ function jiraSection(rows, ref, path) {
   pick.append(Object.assign(el('option', '', '(aucun)'), { value: '' }));
   for (const k of keys) pick.append(Object.assign(el('option', '', k), { value: k }));
   pick.value = key;
-  const show = () => { holder.innerHTML = ''; if (pick.value) holder.append(jiraProjectSection(rows, pick.value)); };
+  const show = () => { holder.innerHTML = ''; if (pick.value) holder.append(jiraProjectSection(pick.value)); };
   pick.addEventListener('change', () => { store.set(memo, pick.value); show(); });
   const label = el('label'); label.append('Projet Jira de cette fiche : ', pick);
   show();
   const wrap = el('div');
   wrap.append(section('Jira', el('p', 'help',
-    "Le lien entre un projet Jira et un projet GitLab ou Sonar n'est pas dans les CSV : à choisir ici, la page s'en souvient."), label), holder);
+    "Le lien entre un projet Jira et un projet GitLab ou Sonar n'est pas dans les données : à choisir ici, la page s'en souvient."), label), holder);
   return wrap;
 }
 
@@ -463,8 +462,8 @@ function headline(m) {
 }
 
 /** Les projets actifs du fichier : une ligne chacun, le détail par type au survol. */
-function jiraOverviewSection(rows) {
-  const keys = [...new Set(rows.map(r => r.projet).filter(Boolean))].sort();
+function jiraOverviewSection(jira) {
+  const keys = [...new Set(jira.tickets.map(t => t.projet).filter(Boolean))].sort();
   const list = el('ul', 'jiralist');
   const hidden = el('p', 'note');
   const sortBy = el('select');
@@ -501,10 +500,10 @@ function jiraOverviewSection(rows) {
   const controls = jiraControls(Jira.span(Jira.data().tickets), draw);
   controls.append(minLabel, sortLabel);
   const s = section('Projets Jira actifs',
-    el('p', 'help', 'Les projets du fichier jira-tickets.csv, sans lien avec GitLab. Cliquer un projet ouvre son détail ; survoler une barre donne le nombre de tickets de chaque type. '
+    el('p', 'help', `Les projets de ${source.short('jira')}, sans lien avec GitLab. Cliquer un projet ouvre son détail ; survoler une barre donne le nombre de tickets de chaque type. `
       + 'Le travail en cours est l\'état au moment de l\'extraction ; beaucoup de travail en cours pour peu de tickets terminés, c\'est du travail commencé et pas fini.'),
     controls, legend, hidden, list,
-    el('div', 'src', 'Source : jira-tickets.csv (JiraExtract --activity ou --process).'));
+    el('div', 'src', `Source : ${source.short('jira')} (JiraExtract --activity ou --process).`));
   draw();
   return s;
 }
@@ -523,10 +522,10 @@ function signalBadges(sig) {
 }
 
 /** La page d'un projet Jira seul (#j:CLE) : son détail, sans lien à Sonar ni à GitLab. */
-function jiraProjectPage(rows, key) {
+function jiraProjectPage(key) {
   const back = el('p');
   back.append(Object.assign(el('a', '', '← Tous les projets Jira'), { href: '#' }));
   const wrap = el('div');
-  wrap.append(el('h1', '', `Jira ${key}`), back, jiraProjectSection(rows, key));
+  wrap.append(el('h1', '', `Jira ${key}`), back, jiraProjectSection(key));
   return wrap;
 }

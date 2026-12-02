@@ -32,32 +32,35 @@ assert.equal(S.isWork(abc, 'Epic', false), false);
 assert.equal(S.isWork(abc, 'Story', false), null);
 assert.deepEqual([...abc.cycleStart], ['doing']);
 
-// ── Données : 3 tickets, un sprint, une réouverture ──
-const row = (cle, o) => ({ cle, projet: 'ABC', type: 'Story', sous_tache: 'N', statut: 'Done', categorie_statut: 'done',
-  cree_le: '2026-03-01 09:00:00', resolu_le: '', points: '', nb_sprints: '0', sprint_ids: '', epic: '', versions_corrigees: '', ...o });
+// ── Données : 3 tickets, un sprint, une réouverture (les objets du modèle de source.js) ──
+const ms = t => Date.parse(t.replace(' ', 'T'));
+const row = (key, o) => ({ key, projet: 'ABC', type: 'Story', subtask: false, status: 'Done', statusCategory: 'done',
+  created: ms('2026-03-01 09:00:00'), finished: null, resolved: null, cycleDays: null, resolutionDays: null,
+  points: null, epic: null, parent: null, sprintIds: [], fixVersions: [], ...o });
 const rows = [
-  row('ABC-1', { resolu_le: '2026-03-10 12:00:00', points: '3', nb_sprints: '2', sprint_ids: '1|2', versions_corrigees: '1.0' }),
-  row('ABC-2', { resolu_le: '2026-03-10 15:00:00', nb_sprints: '1', sprint_ids: '2' }),
-  row('ABC-3', { statut: 'In Progress', categorie_statut: 'indeterminate', cree_le: '2026-02-20 09:00:00' }),
-  row('ABC-4', { type: 'Epic', statut: 'In Progress', categorie_statut: 'indeterminate', cree_le: '2026-01-01 09:00:00' }),
+  row('ABC-1', { resolved: ms('2026-03-10 12:00:00'), points: 3, sprintIds: ['1', '2'], fixVersions: ['1.0'] }),
+  row('ABC-2', { resolved: ms('2026-03-10 15:00:00'), sprintIds: ['2'] }),
+  row('ABC-3', { status: 'In Progress', statusCategory: 'indeterminate', created: ms('2026-02-20 09:00:00') }),
+  row('ABC-4', { type: 'Epic', status: 'In Progress', statusCategory: 'indeterminate', created: ms('2026-01-01 09:00:00') }),
 ];
+rows.process = true;
 const tickets = M.tickets(rows, parsed);
 assert.equal(tickets.process, true);
 assert.equal(tickets.filter(t => t.work).length, 3);
 const end = M.end(tickets);
 const tr = M.transitions([
-  { cle: 'ABC-1', le: '2026-03-02 09:00:00', de: 'Open', vers: 'In Progress', categorie_vers: 'indeterminate' },
-  { cle: 'ABC-1', le: '2026-03-05 09:00:00', de: 'In Progress', vers: 'Done', categorie_vers: 'done' },
-  { cle: 'ABC-1', le: '2026-03-06 09:00:00', de: 'Done', vers: 'Reopened', categorie_vers: 'new' },
-  { cle: 'ABC-1', le: '2026-03-10 12:00:00', de: 'Reopened', vers: 'Done', categorie_vers: 'done' },
-  { cle: 'ABC-2', le: '2026-03-10 15:00:00', de: 'Open', vers: 'Done', categorie_vers: 'done' },
+  { key: 'ABC-1', at: ms('2026-03-02 09:00:00'), from: 'Open', to: 'In Progress', category: 'indeterminate' },
+  { key: 'ABC-1', at: ms('2026-03-05 09:00:00'), from: 'In Progress', to: 'Done', category: 'done' },
+  { key: 'ABC-1', at: ms('2026-03-06 09:00:00'), from: 'Done', to: 'Reopened', category: 'new' },
+  { key: 'ABC-1', at: ms('2026-03-10 12:00:00'), from: 'Reopened', to: 'Done', category: 'done' },
+  { key: 'ABC-2', at: ms('2026-03-10 15:00:00'), from: 'Open', to: 'Done', category: 'done' },
 ]);
 const sprints = M.sprints([
-  { sprint_id: '1', sprint: 'S1', etat: 'closed', debut_le: '2026-02-23 09:00:00', fin_le: '2026-03-06 17:00:00' },
-  { sprint_id: '2', sprint: 'S2', etat: 'closed', debut_le: '2026-03-09 09:00:00', fin_le: '2026-03-10 17:00:00' },
+  { id: '1', name: 'S1', state: 'closed', start: ms('2026-02-23 09:00:00'), end: ms('2026-03-06 17:00:00'), complete: null },
+  { id: '2', name: 'S2', state: 'closed', start: ms('2026-03-09 09:00:00'), end: ms('2026-03-10 17:00:00'), complete: null },
 ]);
 const m = M.analyse({ tickets: M.subset(tickets, 'ABC'), win: { days: 30 }, end, structure: abc, transitions: tr, sprints,
-  versions: [{ name: '1.0', released: true, date: M.time('2026-03-10') }], board: 'scrum' });
+  versions: [{ name: '1.0', released: true, date: ms('2026-03-10') }], board: 'scrum' });
 
 assert.equal(m.flow.resolved, 2);
 assert.equal(m.flow.wip, 1);
@@ -80,7 +83,9 @@ assert.ok(G.evaluate(m, th, fmt).some(s => s.id === 'bursts'));
 assert.ok(!G.evaluate(m, { ...th, burstMin: 50 }, fmt).some(s => s.id === 'bursts'));
 
 // ── Sans --process : pas de sprints ni d'hygiène, jamais zéro ──
-const light = M.tickets(rows.map(({ points, nb_sprints, sprint_ids, ...r }) => r), null);
+const lightRows = rows.map(r => ({ ...r, points: null, sprintIds: [], fixVersions: [] }));
+lightRows.process = false;
+const light = M.tickets(lightRows, null);
 assert.equal(light.process, false);
 const ml = M.analyse({ tickets: M.subset(light, 'ABC'), win: { days: 30 }, end, structure: S.forProject(null, 'ABC'), transitions: null, sprints: null, versions: null });
 assert.equal(ml.sprint, null);
