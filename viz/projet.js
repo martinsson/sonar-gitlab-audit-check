@@ -96,7 +96,10 @@ const Page = {
   renderProject() {
     const main = document.getElementById('project');
     main.innerHTML = '';
+    const jira = Viz.data.jira;
+    if (!this.selected && jira) main.append(jiraOverviewSection(jira));
     if (!this.idx || !this.idx.nodes.size) {
+      if (jira) return;
       main.append(section('Aucun fichier chargé',
         el('p', '', "Déposer au moins l'inventaire Sonar ou l'inventaire GitLab, puis chercher un projet.")));
       return;
@@ -123,6 +126,7 @@ const Page = {
       main.append(practiceSection(this.idx, gitlab));
       main.append(crossSection(this.idx, gitlab));
     }
+    if (jira) main.append(jiraSection(jira, this.selected, this.selected.slice(2)));
     main.append(missingSection(sonar, gitlab));
   },
 };
@@ -459,6 +463,7 @@ function missingSection(sonar, gitlab) {
   const need = (kind, why) => { if (!d[kind]) items.push(`${Viz.kinds.find(k => k.kind === kind).label} — ${why}`); };
   if (sonar.length) { need('sonar', 'état Sonar complet, pentes de l\'inventaire'); need('historique', 'tendances sur toute la série'); }
   if (gitlab.length) { need('gitlab', 'activité GitLab'); need('pratiques', 'pratiques'); need('croisement', 'indicateurs croisés'); }
+  need('jira', 'type de travail et délai de cycle');
   need('etendu', 'appariements hors des projets retenus par l\'audit GitLab');
   items.push('Couverture dans le temps — l\'historique Sonar ne relève que violations, ncloc et sqale_debt_ratio.');
   const ul = el('ul');

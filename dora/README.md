@@ -253,3 +253,13 @@ plus all pipelines of each `--group`.
 
 Checked against a real GoCD 25.3.0 in Docker: a build → staging → prod chain,
 with a manual prod stage and a failing deploy.
+
+## Work types in the project page
+
+`viz/projet.html` reads `jira-tickets.csv` (drop it with the other CSVs). With no project selected it
+lists every Jira project of the file, a bar each; hovering a bar gives the count per ticket type. On a
+project's page, a Jira section (the Jira project is picked by hand and remembered; the link to GitLab
+is not in any CSV) shows the share of each family (functional, technical, fix, other: guessed from
+the type name, see `Jira.classify` in `viz/jira.js`) and the cycle time (first "in progress" to last
+close). Sub-tasks and epics are not counted. Extract once wide (`--days 90`); the slider narrows the
+window in the page, counting tickets finished or created in it.

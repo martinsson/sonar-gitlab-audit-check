@@ -45,6 +45,20 @@ td.label { color: var(--muted); white-space: nowrap; }
 .src { color: var(--muted); font-size: 12px; margin-top: 8px; }
 .conf-exact, .conf-manuel { color: var(--ok); } .conf-derived { color: var(--warn); }
 .conf-suggestion { color: var(--muted); }
+input[type=range] { vertical-align: middle; width: 220px; }
+select { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--card); color: var(--fg); }
+.fambar { position: relative; display: flex; height: 14px; border-radius: 3px; background: var(--hl);
+  margin: 4px 0 10px; }
+.fambar .seg:first-child { border-radius: 3px 0 0 3px; } .fambar .seg:last-of-type { border-radius: 0 3px 3px 0; }
+.fambar.empty { opacity: .5; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.jiralist { list-style: none; padding: 0; margin: 0; columns: 2 380px; }
+.jiralist li { break-inside: avoid; padding: 2px 0; }
+.tip { display: none; position: absolute; z-index: 5; top: 18px; left: 0; min-width: 260px; max-width: 480px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2); font-size: 12px; }
+.fambar:hover .tip { display: block; }
 code { font-family: ui-monospace, monospace; font-size: 12px; }
 </style>
 </head>
@@ -68,6 +82,7 @@ code { font-family: ui-monospace, monospace; font-size: 12px; }
 
 <script src="app.js"></script>
 <script src="projet.js"></script>
+<script src="jira.js"></script>
 <script>Page.start();</script>
 </body>
 </html>
