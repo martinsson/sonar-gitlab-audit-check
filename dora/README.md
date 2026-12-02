@@ -270,7 +270,8 @@ comment moves it. It writes `jira-tickets.csv` only (same columns; the cycle and
 columns stay empty, and there is no `jira-transitions.csv` or `jira-versions.csv`). A ticket done
 without a resolution has no date here: Jira only dates what has a resolution.
 
-`viz/projet.html` reads that file (drop it with the other CSVs). With no project selected it lists
+`viz/projet.html` reads that file (drop it with the other CSVs; the page sees tickets, sprints and
+transitions as typed objects from `viz/source-csv.js`, see the top of `viz/source.js`). With no project selected it lists
 the **active** projects (at least 5 tickets created or finished in the window, adjustable), each with
 what comes in, what goes out and what is in progress now, and a bar per ticket family; hovering the bar
 gives the count per ticket type. The estimated cycle is work in progress divided by throughput
@@ -327,7 +328,8 @@ stages start and end the cycle. Example with every key: `dora/jira-structure.exa
 entries add to `default`; a status not listed falls back to Jira's category (new = todo, indeterminate =
 doing, done = done). The metric code reads stages only, never a status name (`viz/jira-metrics.js`);
 `viz/jira-signals.js` holds the signals and their default thresholds, editable in the page (kept in the
-browser, « Régler les seuils »). `node viz/jira-metrics.check.js` checks the pure functions.
+browser, « Régler les seuils »). `node viz/jira-metrics.check.js` checks the pure functions, and `node viz/source-csv.check.js` the reading
+of the CSV files (the only place that knows their columns).
 
 ### Reading the project page (`#j:KEY`, click a project in the overview)
 
