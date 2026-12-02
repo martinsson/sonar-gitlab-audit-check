@@ -28,6 +28,8 @@
  *   croisement   [CrossRow]        un projet GitLab (pratiques) face à son projet Sonar, apparié ou non
  *   appariement  [Pairing]         les appariements corrigés à la main
  *   etendu       [ExtendedPairing] chaque projet Sonar face à tout GitLab
+ *   gitlabSansSonar [GitlabSansSonar] les dépôts GitLab actifs qu'aucun projet Sonar ne désigne sûrement
+ *   sonarSansGitlab [SonarSansGitlab] les projets Sonar qu'aucun dépôt GitLab ne porte sûrement
  *   historique   [SonarPoint]      une analyse Sonar d'un projet : la série des tendances
  *   jira         { tickets, sprints, transitions, versions, boards } ou null sans tickets ;
  *                sprints, transitions, versions, boards valent null quand leur fichier manque
@@ -65,6 +67,12 @@
  * ExtendedPairing : sonarKey sonarName gitlabPath gitlabId methode confiance score otherCandidates
  *   reason sonarKeysOnProject inSelection(bool) commitsWindow lastActivityAt(ms) excluded
  *   analysisDate(ms) ncloc
+ * GitlabSansSonar : gitlabPath gitlabId commitsWindow authorsWindow lastActivityAt(ms) lastCommit(ms)
+ *   inSelection(bool : la CI et le pom ont été lus) ciSonar(bool) keyRead(clé Sonar de la CI ou du pom)
+ *   candidate(projet Sonar probable, non sûr) reason fork(bool) excluded linesChanged
+ * SonarSansGitlab : sonarKey sonarName state('introuvable' 'suggestion à confirmer' 'dépôt exclu') reason
+ *   gitlabCandidate methode confiance score otherCandidates analysisDate(ms) daysSinceAnalysis ncloc alm
+ *   almRepository
  * SonarPoint : key date(ms) violations ncloc sqaleDebtRatio
  * JiraTicket : key projet type subtask(bool) status statusCategory ('new' 'indeterminate' 'done')
  *   created finished resolved(ms) cycleDays resolutionDays points epic parent sprintIds([texte],

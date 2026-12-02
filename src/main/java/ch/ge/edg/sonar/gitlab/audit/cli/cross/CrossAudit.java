@@ -208,10 +208,14 @@ public class CrossAudit implements Callable<Integer> {
     Report rep = Evaluation.evaluate(mapping, examples);
     List<CrossPair> pairs = mapping.matches().stream().map(CrossPair::new).toList();
     WidePass widePass = widePass();
-    SonarToGitlab.Result wide = widePass.run(sonar, gitlabFile, mapping, rejected, console);
+    WidePass.Wide wide = widePass.run(sonar, gitlabFile, mapping, rejected, console);
     console.matchRate(pairs, sonar, rep, wide != null);
-    if (wide != null) widePass.write(wide, gitlabFile, console, stdout);
-    new CrossFindings(stdout).print(pairs, wide == null ? Set.of() : wide.joinedPaths());
+    if (wide != null) {
+      Path dir = widePass.write(wide.result(), gitlabFile, console, stdout);
+      IntrouvablesCsv.write(
+          Introuvables.compute(wide.inventory(), pairs, wide.result()), dir, style.comma(), stdout);
+    }
+    new CrossFindings(stdout).print(pairs, wide == null ? Set.of() : wide.result().joinedPaths());
     if (out != null) CrossCsv.write(mapping, pairs, out, style.comma(), stdout);
     if (report != null) {
       rep.writeTo(report);

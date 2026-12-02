@@ -1,13 +1,16 @@
-// Combien de projets au plus.
+// Combien de projets d'un coup ; le bouton « de plus » en ajoute autant.
 const NON_APPARIES_MAX = 40;
 
 Viz.add({
   id: 'non-apparies',
   title: 'Projets actifs sans projet Sonar',
-  help: `Les ${NON_APPARIES_MAX} projets les plus actifs que rien n'apparie à Sonar : du travail que Sonar ne voit pas, `
+  help: `Les projets les plus actifs que rien n'apparie à Sonar, ${NON_APPARIES_MAX} à la fois : du travail que Sonar ne voit pas, `
       + `ou une clé à retrouver à la main dans ${source.short('appariement')}. Couleur = la CI mentionne-t-elle Sonar. `
       + 'La liste complète des projets non appariés : la commande Vues (voir le README).',
   needs: ['croisement'],
+  step: NON_APPARIES_MAX,
+  limit: NON_APPARIES_MAX,
+  total: 0,
   spec(d, h) {
     const values = d.croisement
       .filter(r => !h.paired(r) && (r.gitlab.commitsWindow || 0) > 0)
@@ -16,9 +19,10 @@ Viz.add({
         confiance: r.confiance, sonar_ci: r.gitlab.ciSonar ? 'Sonar dans la CI' : 'pas de Sonar dans la CI',
         cle: r.gitlab.sonarKey || r.gitlab.pomKey || '', indice: r.candidatNom || r.nomsLibre || '',
       }))
-      .sort((a, b) => b.commits - a.commits || (b.lignes || 0) - (a.lignes || 0))
-      .slice(0, NON_APPARIES_MAX);
+      .sort((a, b) => b.commits - a.commits || (b.lignes || 0) - (a.lignes || 0));
+    this.total = values.length;
     if (!values.length) return null;
+    values.length = Math.min(values.length, this.limit);
     const seen = new Set();
     values.forEach(v => { v.libelle = h.short(v.projet, seen); });
     return {
