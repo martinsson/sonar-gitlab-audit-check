@@ -53,7 +53,7 @@ const Page = {
 
   fromHash() {
     const h = decodeURIComponent(location.hash.slice(1));
-    this.selected = /^[sg]:/.test(h) ? h : null;
+    this.selected = /^[sgj]:/.test(h) ? h : null;
     this.renderProject();
   },
 
@@ -62,9 +62,11 @@ const Page = {
     box.innerHTML = '';
     for (const k of Viz.kinds) {
       const rows = Viz.data[k.kind];
+      if (k.quiet && !rows) continue;
       const span = el('span', rows ? 'ok' : '', `${rows ? '✓' : '✗'} ${k.label}${rows ? ` (${rows.length})` : ''}`);
       box.append(span, document.createTextNode('   '));
     }
+    if (Viz.structure) box.append(el('span', 'ok', `✓ ${Viz.structure.file} (structure Jira)`));
   },
 
   search(q) {
@@ -97,6 +99,10 @@ const Page = {
     const main = document.getElementById('project');
     main.innerHTML = '';
     const jira = Viz.data.jira;
+    if (this.selected && this.selected.startsWith('j:') && jira) {
+      main.append(jiraProjectPage(jira, this.selected.slice(2)));
+      return;
+    }
     if (!this.selected && jira) main.append(jiraOverviewSection(jira));
     if (!this.idx || !this.idx.nodes.size) {
       if (jira) return;
@@ -464,6 +470,10 @@ function missingSection(sonar, gitlab) {
   if (sonar.length) { need('sonar', 'état Sonar complet, pentes de l\'inventaire'); need('historique', 'tendances sur toute la série'); }
   if (gitlab.length) { need('gitlab', 'activité GitLab'); need('pratiques', 'pratiques'); need('croisement', 'indicateurs croisés'); }
   need('jira', 'type de travail et délai de cycle');
+  if (Viz.data.jira) {
+    need('jiraSprints', 'sprints : report, durée, fin de sprint (JiraExtract --process)');
+    need('jiraTransitions', 'cycle, temps par statut, réouvertures (JiraExtract --process --history)');
+  }
   need('etendu', 'appariements hors des projets retenus par l\'audit GitLab');
   items.push('Couverture dans le temps — l\'historique Sonar ne relève que violations, ncloc et sqale_debt_ratio.');
   const ul = el('ul');

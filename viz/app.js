@@ -37,7 +37,16 @@ const Viz = {
     { kind: 'etendu', label: 'sonar-gitlab.csv (Sonar × tout GitLab)', has: ['sonar_key', 'gitlab_path'],
       cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
     { kind: 'jira', label: 'jira-tickets.csv (Jira)', has: ['cle', 'projet', 'type', 'cree_le'],
-      cmd: 'JiraExtract --project ABC --days 90' },
+      cmd: 'JiraExtract --process (ou --activity, ou --project ABC --days 90)' },
+    // Les fichiers voisins de --process : montrés seulement une fois chargés.
+    { kind: 'jiraTransitions', label: 'jira-transitions.csv (historique des statuts)', quiet: true,
+      has: ['cle', 'le', 'de', 'vers', 'categorie_vers'], cmd: 'JiraExtract --process --history' },
+    { kind: 'jiraSprints', label: 'jira-sprints.csv (sprints)', quiet: true,
+      has: ['sprint_id', 'sprint', 'debut_le', 'fin_le'], cmd: 'JiraExtract --process' },
+    { kind: 'jiraProjets', label: 'jira-projets.csv (type de tableau)', quiet: true,
+      has: ['projet', 'type_tableau'], cmd: 'JiraExtract --process' },
+    { kind: 'jiraVersions', label: 'jira-versions.csv (versions)', quiet: true,
+      has: ['projet', 'version', 'livree_le'], cmd: 'JiraExtract --process' },
   ],
 
   start() {
@@ -109,9 +118,19 @@ const Viz = {
     p.hidden = false;
   },
 
+  /**
+   * La structure facultative des projets Jira (jira-structure.yaml), quand la page sait la lire :
+   * { file, parsed }. Voir jira-structure.js.
+   */
+  structure: null,
+
   async load(files) {
     for (const f of files) {
       const text = (await f.text()).replace(/^﻿/, '');
+      if (/\.ya?ml$/i.test(f.name)) {
+        if (typeof JiraStructure !== 'undefined') this.structure = { file: f.name, parsed: JiraStructure.parse(text) };
+        continue;
+      }
       const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
       const cols = parsed.meta.fields || [];
       const k = this.kinds.find(k => k.has.every(c => cols.includes(c)));
