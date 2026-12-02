@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fiche projet</title>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js" data-source></script>
 <style>
 :root { --fg: #1d2330; --muted: #5b6475; --bg: #f7f8fa; --card: #fff; --line: #dde1e8;
         --ok: #2e8b57; --bad: #c0392b; --warn: #b7791f; --hl: #eef2fb; }
@@ -87,7 +87,7 @@ button { font: inherit; padding: 2px 10px; margin-top: 8px; border: 1px solid va
      de l'audit : ils sont lus dans le navigateur, rien n'est envoyé.
      <a href="index.html">Graphiques de l'ensemble</a></p>
   <p id="generated" hidden></p>
-  <input type="file" id="files" multiple accept=".csv,.yaml,.yml">
+  <input type="file" id="files" multiple>
   <div id="files-loaded"></div>
   <div class="row">
     <label>URL Sonar <input type="url" id="sonar-url" placeholder="https://sonar.exemple.ch"></label>
@@ -98,9 +98,11 @@ button { font: inherit; padding: 2px 10px; margin-top: 8px; border: 1px solid va
 </header>
 <main id="project"></main>
 
+<script src="jira-structure.js"></script>
+<script src="source-csv.js"></script>
+<script src="source.js"></script>
 <script src="app.js"></script>
 <script src="projet.js"></script>
-<script src="jira-structure.js"></script>
 <script src="jira-metrics.js"></script>
 <script src="jira-signals.js"></script>
 <script src="jira.js"></script>

@@ -2,18 +2,19 @@
  * Une page autonome à envoyer : les graphiques déjà calculés, leurs données,
  * et les bibliothèques, dans un seul fichier HTML qui s'ouvre hors ligne.
  *
- * On emporte les specs rendues, pas les CSV ni le code des graphiques : le
- * destinataire reçoit ce qui est tracé et rien de plus, et la page n'a pas
- * besoin de relire des fichiers — ce qu'un navigateur refuse sous file://.
+ * On emporte les specs rendues, pas les données sources ni le code des
+ * graphiques : le destinataire reçoit ce qui est tracé et rien de plus, et la
+ * page n'a pas besoin de relire des fichiers — ce qu'un navigateur refuse sous
+ * file://.
  */
 Viz.export = async function () {
   const shown = this.charts.filter(c => this.specs[c.id]);
-  if (!shown.length) { alertLike('Aucun graphique à exporter : charger d\'abord les CSV.'); return; }
+  if (!shown.length) { alertLike('Aucun graphique à exporter : fournir d\'abord les données.'); return; }
 
   // Les bibliothèques, recopiées depuis jsDelivr. Sans réseau, la page exportée
   // les appellera en ligne, comme celle-ci.
-  const libs = [...document.querySelectorAll('script[src^="https://"]')]
-    .map(s => s.src).filter(src => !/papaparse/.test(src));
+  // Sauf celles de la source de données (data-source) : la page exportée ne lit rien.
+  const libs = [...document.querySelectorAll('script[src^="https://"]:not([data-source])')].map(s => s.src);
   const scripts = await Promise.all(libs.map(async src => {
     try {
       const r = await fetch(src);
@@ -25,7 +26,7 @@ Viz.export = async function () {
   }));
 
   const date = new Date().toISOString().slice(0, 10);
-  const files = this.kinds.filter(k => this.data[k.kind]).map(k => this.data[k.kind].file).join(', ');
+  const files = source.datasets().filter(k => k.loaded).map(k => k.name).join(', ');
   const payload = shown.map(c => ({ id: c.id, title: c.title, help: c.help || '', spec: this.specs[c.id] }));
   const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   const css = document.querySelector('style').textContent;

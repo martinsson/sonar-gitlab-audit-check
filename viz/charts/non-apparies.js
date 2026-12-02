@@ -5,16 +5,16 @@ Viz.add({
   id: 'non-apparies',
   title: 'Projets actifs sans projet Sonar',
   help: `Les ${NON_APPARIES_MAX} projets les plus actifs que rien n'apparie à Sonar : du travail que Sonar ne voit pas, `
-      + 'ou une clé à retrouver à la main dans appariement.csv. Couleur = la CI mentionne-t-elle Sonar. '
-      + 'La liste complète : Vues --in croisement.csv écrit croisement-non-apparies.csv.',
+      + `ou une clé à retrouver à la main dans ${source.short('appariement')}. Couleur = la CI mentionne-t-elle Sonar. `
+      + 'La liste complète des projets non appariés : la commande Vues (voir le README).',
   needs: ['croisement'],
   spec(d, h) {
     const values = d.croisement
-      .filter(r => !h.paired(r) && (h.num(r.gl_commits_window) || 0) > 0)
+      .filter(r => !h.paired(r) && (r.gitlab.commitsWindow || 0) > 0)
       .map(r => ({
-        projet: r.projet, commits: h.num(r.gl_commits_window), lignes: h.num(r.gl_lignes_modifiees),
-        confiance: r.confiance, sonar_ci: h.bool(r.gl_ci_sonar) ? 'Sonar dans la CI' : 'pas de Sonar dans la CI',
-        cle: r.gl_cle_sonar || r.gl_cle_pom || '', indice: r.candidat_nom || r.m_noms_libre || '',
+        projet: r.projet, commits: r.gitlab.commitsWindow, lignes: r.gitlab.linesChanged,
+        confiance: r.confiance, sonar_ci: r.gitlab.ciSonar ? 'Sonar dans la CI' : 'pas de Sonar dans la CI',
+        cle: r.gitlab.sonarKey || r.gitlab.pomKey || '', indice: r.candidatNom || r.nomsLibre || '',
       }))
       .sort((a, b) => b.commits - a.commits || (b.lignes || 0) - (a.lignes || 0))
       .slice(0, NON_APPARIES_MAX);

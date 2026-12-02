@@ -194,6 +194,16 @@ lint_scripts() {
   shellcheck -x -f gcc verify mvnw .mvn/use-jdk.sh .githooks/* ci/*.sh
 }
 
+# The front-end's pure functions have node checks next to them (viz/*.check.js), run when node is
+# installed (it is on GitHub runners).
+viz_checks() {
+  command -v node >/dev/null || return 0
+  local f out
+  for f in viz/*.check.js; do
+    out=$(node "$f" 2>&1) || { echo "front-end check failed: $f"; echo "$out" | tail -n 8; return 1; }
+  done
+}
+
 ratchet() {
   local base="${RATCHET_BASE:-}" ref
   if [ -z "$base" ]; then
@@ -308,7 +318,12 @@ checks_out=$(ratchet)
 checks_status=$?
 say "shell scripts (ShellCheck)"
 lint_out=$(lint_scripts)
+say "front-end checks (node)"
+viz_out=$(viz_checks)
+viz_status=$?
 [ -t 2 ] && printf '\r\033[K' >&2
+[ "$viz_status" -ne 0 ] && checks_out="${checks_out:+$checks_out
+}$viz_out" && checks_status=1
 [ -n "$lint_out" ] && checks_out="${checks_out:+$checks_out
 }$lint_out" && checks_status=1
 

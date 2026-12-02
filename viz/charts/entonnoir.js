@@ -9,18 +9,18 @@ Viz.add({
   spec(d, h) {
     // La liste d'exclusion retire ce que l'audit a décidé de ne pas regarder :
     // ce n'est pas une perte de l'entonnoir.
-    const parc = d.gitlab.filter(r => r.exclu !== 'liste d\'exclusion');
+    const parc = d.gitlab.filter(r => r.excluded !== 'liste d\'exclusion');
     const stages = [
       ['Projets GitLab (hors liste d\'exclusion)', parc.length],
-      ['Non exclus (actifs, ni archive, ni fork, ni miroir)', parc.filter(r => !r.exclu).length],
-      ['Sélectionnés pour l\'analyse fine', parc.filter(r => h.bool(r.selectionne)).length],
+      ['Non exclus (actifs, ni archive, ni fork, ni miroir)', parc.filter(r => !r.excluded).length],
+      ['Sélectionnés pour l\'analyse fine', parc.filter(r => r.selected).length],
     ];
-    if (d.pratiques) stages.push(['Sonar mentionné dans la CI', d.pratiques.filter(r => h.bool(r.ci_sonar)).length]);
+    if (d.pratiques) stages.push(['Sonar mentionné dans la CI', d.pratiques.filter(r => r.ciSonar).length]);
     if (d.croisement) {
       const paired = d.croisement.filter(h.paired);
       stages.push(['Appariés à un projet Sonar', paired.length]);
       stages.push(['Analysés dans les 90 derniers jours',
-        paired.filter(r => { const a = h.num(r.sq_days_since_analysis); return a !== null && a <= 90; }).length]);
+        paired.filter(r => { const a = r.sonar ? r.sonar.daysSinceAnalysis : null; return a !== null && a <= 90; }).length]);
     }
     const top = stages[0][1] || 1;
     const values = stages.map(([etape, n], i) => ({

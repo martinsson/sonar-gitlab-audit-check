@@ -1,14 +1,15 @@
 /*
- * Les mesures de processus Jira : comment une équipe travaille, lu dans les CSV de JiraExtract.
- * Pur : pas de DOM, rien d'autre que des fonctions des données vers des nombres, donc testable
- * avec `node` (voir jira-metrics.check.js). La page, jira.js, ne fait que les montrer.
+ * Les mesures de processus Jira : comment une équipe travaille, lu dans le modèle de la source
+ * (tickets, sprints, transitions, versions, tableaux : voir source.js). Pur : pas de DOM, rien
+ * d'autre que des fonctions des données vers des nombres, donc testable avec `node` (voir
+ * jira-metrics.check.js). La page, jira.js, ne fait que les montrer.
  *
  * Trois niveaux de données, chacun en plus du précédent ; une mesure sans ses données vaut null, et
  * « absent » n'est jamais zéro :
- *   - jira-tickets.csv de --activity : type, statut, dates de création et de résolution ;
- *   - le même de --process (colonnes points, nb_sprints, sprint_ids), avec jira-sprints.csv,
- *     jira-projets.csv et jira-versions.csv ;
- *   - jira-transitions.csv de --process --history : l'historique des statuts.
+ *   - les tickets d'une extraction légère : type, statut, dates de création et de résolution ;
+ *   - ceux d'une extraction complète (`tickets.process` : points, sprints, versions), avec les
+ *     sprints, les tableaux et les versions ;
+ *   - les transitions : l'historique des statuts.
  *
  * Le début et la fin du cycle, ce qu'est « en cours », « en revue » ou « en attente », viennent
  * de la structure (jira-structure.js) passée en entrée : aucun nom de statut ici.
@@ -21,27 +22,12 @@ const DAY = 864e5;
 const JiraMetrics = {
   DAY,
 
-  // ── Lecture des CSV ──────────────────────────────────────────────────────
-
-  num(v) {
-    if (v === undefined || v === null || v === '') return null;
-    const n = Number(String(v).replace(',', '.'));
-    return Number.isFinite(n) ? n : null;
-  },
-
-  bool(v) { return ['true', 'oui', '1', 'O'].includes(String(v ?? '').trim()); },
+  // ── Classement ───────────────────────────────────────────────────────────
 
   /** Le quantile q (0–1) des nombres donnés ; null s'il n'y en a pas. */
   quantile(xs, q) {
     const s = xs.filter(x => x !== null && x !== undefined && Number.isFinite(x)).sort((a, b) => a - b);
     return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : null;
-  },
-
-  /** « 2026-03-02 09:00:00 » (heure locale de l'extraction) ou « 2026-03-10 » en millisecondes, ou null. */
-  time(v) {
-    if (!v) return null;
-    const t = Date.parse(String(v).trim().replace(' ', 'T'));
-    return Number.isFinite(t) ? t : null;
   },
 
   /** Les familles, dans l'ordre d'affichage, avec leur couleur. */
@@ -62,7 +48,7 @@ const JiraMetrics = {
    * pour que « Technical story » soit technique.
    */
   classify(type, subtask) {
-    if (JiraMetrics.bool(subtask)) return null;
+    if (subtask) return null;
     const t = JS_STRUCTURE.norm(type);
     if (JiraMetrics.isEpic(type)) return null;
     if (/bug|defect|defaut|anomalie|incident|probleme|hotfix|correction/.test(t)) return 'Correction';
@@ -72,81 +58,77 @@ const JiraMetrics = {
   },
 
   /**
-   * Les tickets, prêts à compter. `structure` est le fichier lu par JiraStructure.parse, ou null.
-   * `process` dit si le CSV vient de --process : seules ses colonnes disent les sprints, les points,
-   * les versions et l'épopée ; sans elles ces champs n'ont pas été lus, ce n'est pas « aucun ».
+   * Les tickets de la source, prêts à compter. `structure` est le fichier lu par JiraStructure.parse,
+   * ou null. `tickets.process` (voir source.js) dit si les sprints, les points, les versions et
+   * l'épopée ont été lus ; sans eux ces champs n'ont pas été lus, ce n'est pas « aucun ».
    */
-  tickets(rows, structure) {
-    const process = rows.length > 0 && 'sprint_ids' in rows[0];
+  tickets(tickets, structure) {
     const cache = new Map();
-    const list = rows.map(r => {
-      if (!cache.has(r.projet)) cache.set(r.projet, JS_STRUCTURE.forProject(structure, r.projet));
-      const res = cache.get(r.projet);
-      const subtask = JiraMetrics.bool(r.sous_tache);
-      const family = JiraMetrics.classify(r.type, r.sous_tache);
-      const verdict = JS_STRUCTURE.isWork(res, r.type, subtask);
+    const list = tickets.map(t => {
+      if (!cache.has(t.projet)) cache.set(t.projet, JS_STRUCTURE.forProject(structure, t.projet));
+      const res = cache.get(t.projet);
+      const subtask = t.subtask === true;
+      const family = JiraMetrics.classify(t.type, subtask);
+      const verdict = JS_STRUCTURE.isWork(res, t.type, subtask);
       const work = verdict === null ? family !== null : verdict;
       return {
-        key: r.cle,
-        projet: r.projet,
-        type: r.type || '(sans type)',
+        key: t.key,
+        projet: t.projet,
+        type: t.type || '(sans type)',
         subtask,
-        epicType: JiraMetrics.isEpic(r.type),
+        epicType: JiraMetrics.isEpic(t.type),
         family: work ? (family || 'Autre') : null,
         work,
-        status: r.statut,
-        category: r.categorie_statut,
-        stage: JS_STRUCTURE.stageOf(res, r.statut, r.categorie_statut),
-        created: JiraMetrics.time(r.cree_le),
-        done: JiraMetrics.time(r.termine_le) ?? JiraMetrics.time(r.resolu_le),
-        cycle: JiraMetrics.num(r.delai_cycle_j),
-        resolution: JiraMetrics.num(r.delai_resolution_j),
-        points: JiraMetrics.num(r.points),
-        sprintIds: String(r.sprint_ids || '').split('|').filter(Boolean),
-        epic: r.epic || '',
-        parent: r.parent || '',
-        versions: String(r.versions_corrigees || '').split('|').filter(Boolean),
+        status: t.status ?? '',
+        category: t.statusCategory ?? '',
+        stage: JS_STRUCTURE.stageOf(res, t.status, t.statusCategory),
+        created: t.created,
+        done: t.finished ?? t.resolved,
+        cycle: t.cycleDays,
+        resolution: t.resolutionDays,
+        points: t.points,
+        sprintIds: t.sprintIds || [],
+        epic: t.epic || '',
+        parent: t.parent || '',
+        versions: t.fixVersions || [],
       };
     });
-    list.process = process;
+    list.process = tickets.process === true;
     return list;
   },
 
-  /** L'historique : clé du ticket → changements de statut dans l'ordre (de jira-transitions.csv). */
-  transitions(rows) {
+  /** L'historique : clé du ticket → changements de statut dans l'ordre. */
+  transitions(transitions) {
     const by = new Map();
-    for (const r of rows || []) {
-      if (!by.has(r.cle)) by.set(r.cle, []);
-      by.get(r.cle).push({ at: JiraMetrics.time(r.le), from: r.de, to: r.vers, category: r.categorie_vers });
+    for (const t of transitions || []) {
+      if (!by.has(t.key)) by.set(t.key, []);
+      by.get(t.key).push({ at: t.at, from: t.from ?? '', to: t.to ?? '', category: t.category ?? '' });
     }
     for (const xs of by.values()) xs.sort((a, b) => a.at - b.at);
     return by;
   },
 
-  /** Les sprints : id → sprint (de jira-sprints.csv). */
-  sprints(rows) {
+  /** Les sprints : id → sprint. */
+  sprints(sprints) {
     const by = new Map();
-    for (const r of rows || []) {
-      by.set(String(r.sprint_id), {
-        id: String(r.sprint_id), name: r.sprint, state: String(r.etat || '').toLowerCase(),
-        start: JiraMetrics.time(r.debut_le), end: JiraMetrics.time(r.fin_le), complete: JiraMetrics.time(r.termine_le),
-      });
+    for (const s of sprints || []) {
+      by.set(s.id, { id: s.id, name: s.name, state: s.state || '', start: s.start, end: s.end, complete: s.complete });
     }
     return by;
   },
 
-  /** Les versions d'un projet (de jira-versions.csv). */
-  versions(rows, project) {
-    return (rows || []).filter(r => r.projet === project).map(r => ({
-      name: r.version, released: JiraMetrics.bool(r.livree), date: JiraMetrics.time(r.livree_le),
+  /** Les versions d'un projet. */
+  versions(versions, project) {
+    return (versions || []).filter(v => v.projet === project).map(v => ({
+      name: v.name, released: v.released === true, date: v.date,
     }));
   },
 
-  /** Le type de tableau du projet : la structure d'abord, puis jira-projets.csv. */
-  board(rows, project, res) {
+  /** Le type de tableau du projet : la structure d'abord, puis les tableaux de la source. */
+  board(boards, project, res) {
     if (res && res.board) return String(res.board).toLowerCase();
-    const r = (rows || []).find(x => x.projet === project);
-    return r && r.type_tableau && r.type_tableau !== 'inconnu' ? r.type_tableau : null;
+    const b = (boards || []).find(x => x.projet === project);
+    return b && b.board ? b.board : null;
   },
 
   // ── La fenêtre ───────────────────────────────────────────────────────────
@@ -422,7 +404,7 @@ const JiraMetrics = {
   /**
    * Ce que l'historique des statuts dit, pour les tickets résolus dans la fenêtre : cycle (médiane,
    * p85 et dispersion), temps passé dans chaque statut, réouvertures, tickets passés de « à faire » à
-   * « terminé » sans jamais être en cours. null sans jira-transitions.csv ou sans historique du projet.
+   * « terminé » sans jamais être en cours. null sans transitions ou sans historique du projet.
    */
   history(work, ctx, inWin) {
     const tr = ctx.transitions;

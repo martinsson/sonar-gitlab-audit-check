@@ -2,7 +2,7 @@
  * La structure d'un projet Jira : quels statuts sont « à faire », « en cours », « en revue »…, et
  * quels types de ticket comptent comme du travail. Facultative : sans fichier, tout repose sur la
  * catégorie de statut de Jira (new, indeterminate, done), qui vaut pour n'importe quel workflow
- * personnalisé. Avec jira-structure.yaml, déposé avec les CSV, les mesures se repointent (début et
+ * personnalisé. Avec jira-structure.yaml, fourni avec les données, les mesures se repointent (début et
  * fin du cycle, temps en revue ou en attente) sans toucher au code des mesures : elles ne lisent que
  * les étapes génériques ci-dessous, jamais un nom de statut.
  *
