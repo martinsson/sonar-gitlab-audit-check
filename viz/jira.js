@@ -12,6 +12,9 @@ const Jira = {
   /** Fenêtre choisie, partagée par l'aperçu de tous les projets et la fiche d'un projet. */
   win: { days: 90, by: 'done' },
 
+  /** Un projet est actif s'il a au moins autant de tickets créés ou terminés dans la fenêtre. */
+  minTickets: 5,
+
   /** Les familles, dans l'ordre d'affichage, avec leur couleur. */
   families: [
     { name: 'Fonctionnel', color: '#4e79a7' },
@@ -53,6 +56,7 @@ const Jira = {
       cycle: H.num(r.delai_cycle_j),
       resolution: H.num(r.delai_resolution_j),
       inProgress: Jira.time(r.en_cours_le),
+      category: r.categorie_statut,
     }));
   },
 
@@ -78,6 +82,22 @@ const Jira = {
     const from = end - win.days * 864e5;
     const key = win.by === 'created' ? 'created' : 'done';
     return tickets.filter(t => t.family && t[key] !== null && t[key] >= from && t[key] <= end);
+  },
+
+  /**
+   * L'activité d'un projet : tickets créés, terminés dans la fenêtre, et en cours maintenant (un
+   * instantané, hors fenêtre). Le cycle estimé est celui de la loi de Little, travail en cours divisé
+   * par le débit : sans historique, il dit déjà si on commence plus qu'on ne finit.
+   */
+  activity(tickets, win, end) {
+    const from = end - win.days * 864e5;
+    const inWin = v => v !== null && v >= from && v <= end;
+    const own = tickets.filter(t => t.family);
+    const created = own.filter(t => inWin(t.created)).length;
+    const resolved = own.filter(t => inWin(t.done)).length;
+    const touched = own.filter(t => inWin(t.created) || inWin(t.done)).length;
+    const wip = own.filter(t => t.category === 'indeterminate').length;
+    return { touched, created, resolved, wip, cycle: resolved ? wip / (resolved / win.days) : null };
   },
 
   /** Le nombre de tickets par famille et par type, et les délais de chaque famille. */
@@ -157,6 +177,7 @@ function jiraProjectSection(rows, key) {
     out.innerHTML = '';
     const end = Jira.end(all);
     const sum = Jira.summarize(Jira.within(all, Jira.win, end));
+    out.append(el('p', 'note', activityLine(Jira.activity(all, Jira.win, end))));
     out.append(el('p', 'note', `Jusqu'au ${new Date(end).toLocaleDateString('fr-CH')} (dernier ticket créé ou terminé) : ${sum.total} ticket(s).`));
     if (!sum.total) { out.append(el('p', 'absent', 'Aucun ticket sur cette fenêtre.')); return; }
     out.append(familyBar(sum, false));
@@ -205,30 +226,50 @@ function jiraSection(rows, ref, path) {
   return wrap;
 }
 
-/** Tous les projets Jira du fichier : une ligne chacun, le détail par type au survol. */
+/** Une phrase par projet : ce qui entre, ce qui sort, ce qui traîne. */
+function activityLine(a) {
+  const cycle = a.cycle === null ? 'cycle estimé : aucun terminé' : `cycle estimé ≈ ${nf(0).format(a.cycle)} j`;
+  return `${a.created} créés · ${a.resolved} terminés · ${a.wip} en cours maintenant · ${cycle}`;
+}
+
+/** Les projets actifs du fichier : une ligne chacun, le détail par type au survol. */
 function jiraOverviewSection(rows) {
   const keys = [...new Set(rows.map(r => r.projet).filter(Boolean))].sort();
   const all = Jira.tickets(rows);
   const list = el('ul', 'jiralist');
+  const hidden = el('p', 'note');
   const draw = () => {
     list.innerHTML = '';
     const end = Jira.end(all);
-    for (const k of keys) {
-      const sum = Jira.summarize(Jira.within(all.filter(t => t.projet === k), Jira.win, end));
+    let idle = 0;
+    const active = keys.map(k => {
+      const mine = all.filter(t => t.projet === k);
+      return { k, a: Jira.activity(mine, Jira.win, end), sum: Jira.summarize(Jira.within(mine, Jira.win, end)) };
+    }).filter(p => p.a.touched >= Jira.minTickets || !++idle)
+      .sort((x, y) => y.a.touched - x.a.touched);
+    for (const { k, a, sum } of active) {
       const li = el('li');
-      li.append(el('code', '', k), el('span', 'note', ` ${sum.total} ticket(s)`), familyBar(sum, true));
+      li.append(el('code', '', k), el('span', 'note', ` ${activityLine(a)}`), familyBar(sum, true));
       list.append(li);
     }
+    hidden.textContent = `${active.length} projet(s) actif(s) ; ${idle} sous le seuil, masqués.`;
   };
   const legend = el('p', 'note');
   for (const f of Jira.families) {
     const sw = el('span', 'swatch'); sw.style.background = f.color;
     legend.append(sw, `${f.name}   `);
   }
-  const s = section('Projets Jira',
-    el('p', 'help', 'Tous les projets du fichier jira-tickets.csv, sans lien avec GitLab. Survoler une barre donne le nombre de tickets de chaque type.'),
-    jiraControls(Jira.span(all), draw), legend, list,
-    el('div', 'src', 'Source : jira-tickets.csv (JiraExtract).'));
+  const min = Object.assign(el('input'), { type: 'number', min: 1, value: Jira.minTickets });
+  min.style.width = '4em';
+  min.addEventListener('input', () => { Jira.minTickets = Math.max(1, +min.value || 1); draw(); });
+  const minLabel = el('label'); minLabel.append('Actif : au moins ', min, ' tickets créés ou terminés');
+  const controls = jiraControls(Jira.span(all), draw);
+  controls.append(minLabel);
+  const s = section('Projets Jira actifs',
+    el('p', 'help', 'Les projets du fichier jira-tickets.csv, sans lien avec GitLab. Survoler une barre donne le nombre de tickets de chaque type. '
+      + 'Le travail en cours est l\'état au moment de l\'extraction ; beaucoup de travail en cours pour peu de tickets terminés, c\'est du travail commencé et pas fini.'),
+    controls, legend, hidden, list,
+    el('div', 'src', 'Source : jira-tickets.csv (JiraExtract --activity).'));
   draw();
   return s;
 }

@@ -254,12 +254,29 @@ plus all pipelines of each `--group`.
 Checked against a real GoCD 25.3.0 in Docker: a build → staging → prod chain,
 with a manual prod stage and a failing deploy.
 
-## Work types in the project page
+## Active projects and work types: `JiraExtract --activity`
 
-`viz/projet.html` reads `jira-tickets.csv` (drop it with the other CSVs). With no project selected it
-lists every Jira project of the file, a bar each; hovering a bar gives the count per ticket type. On a
-project's page, a Jira section (the Jira project is picked by hand and remembered; the link to GitLab
-is not in any CSV) shows the share of each family (functional, technical, fix, other: guessed from
-the type name, see `Jira.classify` in `viz/jira.js`) and the cycle time (first "in progress" to last
-close). Sub-tasks and epics are not counted. Extract once wide (`--days 90`); the slider narrows the
-window in the page, counting tickets finished or created in it.
+A light run, for every project at once (no `--project`) or the ones given:
+
+```bash
+jbang dora/JiraExtract.java --activity            # created or resolved in 90 days, or in progress now
+jbang dora/JiraExtract.java --activity --days 30 --project ABC,XYZ
+```
+
+One search (1000 tickets a page), five fields (project, type, status, created, resolution date), no
+changelog: for 50 000 tickets, about 50 calls. The query is
+`(created >= -90d OR resolved >= -90d OR statusCategory = "In Progress")`, never `updated`: a late
+comment moves it. It writes `jira-tickets.csv` only (same columns; the cycle and status-change
+columns stay empty, and there is no `jira-transitions.csv` or `jira-versions.csv`). A ticket done
+without a resolution has no date here: Jira only dates what has a resolution.
+
+`viz/projet.html` reads that file (drop it with the other CSVs). With no project selected it lists
+the **active** projects (at least 5 tickets created or finished in the window, adjustable), each with
+what comes in, what goes out and what is in progress now, and a bar per ticket family; hovering the bar
+gives the count per ticket type. The estimated cycle is work in progress divided by throughput
+(Little's law): lots in progress for few finished is work started and not finished. On a project's
+page, a Jira section (the Jira project is picked by hand and remembered; the link to GitLab is not in
+any CSV) shows the same, the share of each family (functional, technical, fix, other: guessed from the
+type name, see `Jira.classify` in `viz/jira.js`) and, when the CSV comes from the full extraction, the
+cycle time (first "in progress" to last close). Sub-tasks and epics are not counted. The slider narrows
+the window in the page, counting tickets finished or created in it.

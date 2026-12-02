@@ -23,6 +23,12 @@ final class JiraSource {
   /** Ce que la recherche demande en plus : tous les champs, et l'historique. */
   static final String EVERYTHING = "fields=*all&expand=changelog";
 
+  /** Tickets par page de l'extraction légère : le maximum que Jira accepte par défaut. */
+  static final int LIGHT_PAGE = 1000;
+
+  /** Ce que l'extraction légère demande : de quoi compter, sans historique. */
+  static final String LIGHT = "fields=project,issuetype,status,created,resolutiondate";
+
   private static final int EXCERPT = 300;
 
   private final JiraApi api;
@@ -54,6 +60,15 @@ final class JiraSource {
   /** Une page de recherche ; l'erreur garde un extrait du corps, où Jira dit ce qui cloche. */
   public JsonNode search(String jql, int startAt) throws Stop {
     RestResponse r = guard(api.search(jql, startAt, PAGE, EVERYTHING));
+    if (!r.ok()) {
+      throw new Stop(("search : " + r.why() + " " + excerpt(r.body())).strip());
+    }
+    return r.tree();
+  }
+
+  /** Une page de l'extraction légère : cinq champs, sans historique, mille tickets. */
+  public JsonNode searchLight(String jql, int startAt) throws Stop {
+    RestResponse r = guard(api.search(jql, startAt, LIGHT_PAGE, LIGHT));
     if (!r.ok()) {
       throw new Stop(("search : " + r.why() + " " + excerpt(r.body())).strip());
     }
