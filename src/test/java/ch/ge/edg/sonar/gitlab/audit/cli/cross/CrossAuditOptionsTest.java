@@ -100,7 +100,14 @@ class CrossAuditOptionsTest {
     assertThat(r.exitCode()).isZero();
     assertThat(r.err()).isEmpty();
     expectSelfie(scrub(r.out(), dir)).toMatchDisk("stdout");
-    assertThat(files(res)).containsExactly("a/x.csv", "b/y.csv", "c/z.csv", "report.json");
+    assertThat(files(res))
+        .containsExactly(
+            "a/x.csv",
+            "b/gitlab-actifs-sans-sonar.csv",
+            "b/sonar-sans-gitlab.csv",
+            "b/y.csv",
+            "c/z.csv",
+            "report.json");
     assertThat(files(in)).containsExactly("pratiques.csv", "projets.csv");
     expectSelfie(read(res.resolve("a/x.csv"))).toMatchDisk("croisement");
     expectSelfie(read(res.resolve("b/y.csv"))).toMatchDisk("sonarGitlab");
@@ -119,10 +126,12 @@ class CrossAuditOptionsTest {
     assertThat(files(dir))
         .containsExactly(
             "appariement.csv",
+            "gitlab-actifs-sans-sonar.csv",
             "inventaire.csv",
             "pratiques.csv",
             "projets.csv",
-            "sonar-gitlab.csv");
+            "sonar-gitlab.csv",
+            "sonar-sans-gitlab.csv");
     assertThat(r.out())
         .contains("Sonar × tout GitLab : 9 lignes → " + dir.resolve("sonar-gitlab.csv"));
   }

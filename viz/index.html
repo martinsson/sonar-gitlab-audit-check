@@ -30,6 +30,19 @@ p, .help { color: var(--muted); margin: 0 0 12px; }
 section { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
           padding: 16px; margin-bottom: 20px; overflow-x: auto; }
 .missing { font-style: italic; color: var(--muted); }
+#tabs { display: flex; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+#tabs button { margin: 0; padding: 6px 14px; border: 1px solid var(--line); border-bottom: 0;
+               border-radius: 6px 6px 0 0; background: var(--bg); color: var(--muted); cursor: pointer; }
+#tabs button.on { background: var(--card); color: var(--fg); font-weight: 600; }
+.more { margin-top: 8px; color: var(--muted); }
+.more button { margin: 0 0 0 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.controls input, .controls select { font: inherit; padding: 4px 8px; border: 1px solid var(--line);
+  border-radius: 4px; background: var(--card); color: var(--fg); }
+.controls input { min-width: 280px; }
+table.list { border-collapse: collapse; font-size: 13px; width: 100%; }
+table.list th, table.list td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.list th { color: var(--muted); font-weight: 600; cursor: pointer; white-space: nowrap; }
 .error { color: #c0392b; white-space: pre-wrap; }
 </style>
 </head>
@@ -48,12 +61,18 @@ section { background: var(--card); border: 1px solid var(--line); border-radius:
     <thead><tr><th>état</th><th>fichier</th><th>produit par</th><th>graphiques</th></tr></thead>
     <tbody></tbody>
   </table>
+  <nav id="tabs">
+    <button type="button" data-tab="graphiques">Graphiques</button>
+    <button type="button" data-tab="correspondance">Correspondance</button>
+  </nav>
 </header>
 <main id="charts"></main>
+<main id="correspondance" hidden></main>
 
 <script src="source-csv.js"></script>
 <script src="source.js"></script>
 <script src="app.js"></script>
+<script src="correspondance.js"></script>
 <script src="export.js"></script>
 <!-- Un graphique = un fichier. Retirer une ligne retire le graphique. -->
 <script src="charts/entonnoir.js"></script>

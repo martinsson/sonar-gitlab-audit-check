@@ -106,7 +106,7 @@ json_list() {
 json_string() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
 
 files=$(json_list sonar-inventaire.csv sonar-inventaire-historique.csv inventaire.csv pratiques.csv \
-  croisement.csv sonar-gitlab.csv appariement.csv)
+  croisement.csv sonar-gitlab.csv gitlab-actifs-sans-sonar.csv sonar-sans-gitlab.csv appariement.csv)
 extras=$(json_list croisement-essentiel.csv croisement-derive.csv croisement-non-apparies.csv)
 cat >"$PUBLIC/data/manifest.json" <<EOF
 {

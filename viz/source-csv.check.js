@@ -46,6 +46,8 @@ assert.equal(kind(['key', 'date', 'violations', 'ncloc', 'sqale_debt_ratio']), '
 assert.equal(kind(['key', 'name', 'analysisDate', 'ncloc']), 'sonar');
 assert.equal(kind(['gauche_path', 'droite_key', 'confiance']), 'appariement');
 assert.equal(kind(['sonar_key', 'gitlab_path', 'confiance']), 'etendu');
+assert.equal(kind(['gitlab_path', 'commits_window', 'dans_selection', 'cle_lue', 'candidat_sonar']), 'gitlabSansSonar');
+assert.equal(kind(['sonar_key', 'etat', 'raison', 'gitlab_candidat', 'confiance']), 'sonarSansGitlab');
 assert.equal(kind(['cle', 'projet', 'type', 'cree_le', 'statut']), 'jira');
 assert.equal(kind(['cle', 'le', 'de', 'vers', 'categorie_vers']), 'jiraTransitions');
 assert.equal(kind(['sprint_id', 'sprint', 'etat', 'debut_le', 'fin_le']), 'jiraSprints');
@@ -123,6 +125,22 @@ const [ext] = type('etendu', [{ sonar_key: 'a:b', sonar_name: 'B', gitlab_path: 
 assert.equal(ext.gitlabPath, null);
 assert.equal(ext.score, 0.41);
 assert.equal(ext.inSelection, true);
+const [missingInSonar] = type('gitlabSansSonar', [{ gitlab_path: 'g/p', commits_window: '12',
+  last_activity_at: '2026-08-30T10:00:00.000Z', dans_selection: 'false', ci_sonar: 'true', cle_lue: '',
+  candidat_sonar: 'a:b', raison: 'x', lignes_modifiees: '' }]);
+assert.equal(missingInSonar.commitsWindow, 12);
+assert.equal(missingInSonar.lastActivityAt, Date.UTC(2026, 7, 30, 10, 0, 0));
+assert.equal(missingInSonar.inSelection, false);
+assert.equal(missingInSonar.ciSonar, true);
+assert.equal(missingInSonar.keyRead, null);   // une clé non lue est absente, pas ''
+assert.equal(missingInSonar.linesChanged, null);
+const [missingInGitlab] = type('sonarSansGitlab', [{ sonar_key: 'a:b', etat: 'introuvable', raison: 'ambigu',
+  gitlab_candidat: '', sq_analysisDate: '2026-08-30', sq_days_since_analysis: '', sq_ncloc: '900' }]);
+assert.equal(missingInGitlab.state, 'introuvable');
+assert.equal(missingInGitlab.gitlabCandidate, null);
+assert.equal(missingInGitlab.analysisDate, Date.UTC(2026, 7, 30));
+assert.equal(missingInGitlab.daysSinceAnalysis, null);
+assert.equal(missingInGitlab.ncloc, 900);
 const [pt] = type('historique', [{ key: 'a:b', date: '2026-08-30T10:00:00+0200', violations: '', ncloc: '900', sqale_debt_ratio: '7,19' }]);
 assert.equal(pt.violations, null);
 assert.equal(pt.ncloc, 900);

@@ -138,6 +138,9 @@ Ressemblance de noms, jugée sur 3 paires sûres
     nom court de la clé = dernier segment / nom GitLab : 1 d'accord, 0 non
   Sonar × tout GitLab : 9 lignes → <tmp>/sonar-gitlab.csv
 
+  Actifs dans GitLab (5 commits ou plus), sans projet Sonar : 6 → <tmp>/gitlab-actifs-sans-sonar.csv
+  Projets Sonar sans dépôt GitLab sûr : 3 → <tmp>/sonar-sans-gitlab.csv
+
 2. Ce qu'aucun des deux rapports ne pouvait dire seul
 -----------------------------------------------------
 
@@ -343,6 +346,9 @@ Ressemblance de noms, jugée sur 3 paires sûres
     nom court de la clé = dernier segment / nom GitLab : 1 d'accord, 0 non
   Sonar × tout GitLab : 9 lignes → <tmp>/sonar-gitlab.csv
 
+  Actifs dans GitLab (5 commits ou plus), sans projet Sonar : 6 → <tmp>/gitlab-actifs-sans-sonar.csv
+  Projets Sonar sans dépôt GitLab sûr : 3 → <tmp>/sonar-sans-gitlab.csv
+
 2. Ce qu'aucun des deux rapports ne pouvait dire seul
 -----------------------------------------------------
 
@@ -521,6 +527,9 @@ Ressemblance de noms, jugée sur 3 paires sûres
   Méthodes dérivées rejouées sur les paires exactes : 1 sur 1 d'accord
     nom court de la clé = dernier segment / nom GitLab : 1 d'accord, 0 non
   Sonar × tout GitLab : 9 lignes → <tmp>/sonar-gitlab.csv
+
+  Actifs dans GitLab (5 commits ou plus), sans projet Sonar : 6 → <tmp>/gitlab-actifs-sans-sonar.csv
+  Projets Sonar sans dépôt GitLab sûr : 3 → <tmp>/sonar-sans-gitlab.csv
 
 2. Ce qu'aucun des deux rapports ne pouvait dire seul
 -----------------------------------------------------

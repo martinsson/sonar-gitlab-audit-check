@@ -141,6 +141,25 @@ const CSV_ETENDU = [
   ['excluded', 'gl_exclu', 's'], ['analysisDate', 'sq_analysisDate', 'd'], ['ncloc', 'sq_ncloc', 'n'],
 ];
 
+/** gitlab-actifs-sans-sonar.csv : un dépôt GitLab actif qu'aucun projet Sonar ne désigne sûrement. */
+const CSV_GITLAB_SANS_SONAR = [
+  ['gitlabPath', 'gitlab_path', 's'], ['gitlabId', 'gitlab_id', 's'],
+  ['commitsWindow', 'commits_window', 'n'], ['authorsWindow', 'authors_window', 'n'],
+  ['lastActivityAt', 'last_activity_at', 'd'], ['lastCommit', 'last_commit', 'd'],
+  ['inSelection', 'dans_selection', 'b'], ['ciSonar', 'ci_sonar', 'b'], ['keyRead', 'cle_lue', 's'],
+  ['candidate', 'candidat_sonar', 's'], ['reason', 'raison', 's'], ['fork', 'fork', 'b'],
+  ['excluded', 'exclu', 's'], ['linesChanged', 'lignes_modifiees', 'n'],
+];
+
+/** sonar-sans-gitlab.csv : un projet Sonar qu'aucun dépôt GitLab ne porte sûrement. */
+const CSV_SONAR_SANS_GITLAB = [
+  ['sonarKey', 'sonar_key', 's'], ['sonarName', 'sonar_name', 's'], ['state', 'etat', 's'],
+  ['reason', 'raison', 's'], ['gitlabCandidate', 'gitlab_candidat', 's'], ['methode', 'methode', 's'],
+  ['confiance', 'confiance', 's'], ['score', 'score', 'n'], ['otherCandidates', 'autres_candidats', 's'],
+  ['analysisDate', 'sq_analysisDate', 'd'], ['daysSinceAnalysis', 'sq_days_since_analysis', 'n'],
+  ['ncloc', 'sq_ncloc', 'n'], ['alm', 'alm', 's'], ['almRepository', 'alm_repository', 's'],
+];
+
 const CSV_HISTORIQUE = [
   ['key', 'key', 's'], ['date', 'date', 'd'], ['violations', 'violations', 'n'],
   ['ncloc', 'ncloc', 'n'], ['sqaleDebtRatio', 'sqale_debt_ratio', 'n'],
@@ -180,6 +199,8 @@ const CSV_READERS = {
   historique: rows => rows.map(r => csvTyped(CSV_HISTORIQUE, r)),
   appariement: rows => rows.map(r => csvTyped(CSV_APPARIEMENT, r)),
   etendu: rows => rows.map(r => csvTyped(CSV_ETENDU, r)),
+  gitlabSansSonar: rows => rows.map(r => csvTyped(CSV_GITLAB_SANS_SONAR, r)),
+  sonarSansGitlab: rows => rows.map(r => csvTyped(CSV_SONAR_SANS_GITLAB, r)),
   croisement: rows => rows.map(r => ({
     ...csvTyped(CSV_CROISEMENT, r),
     // Sans clé Sonar, le côté Sonar est vide : pas de projet Sonar apparié.
@@ -231,6 +252,10 @@ const CSV_KINDS = [
     cmd: 'CrossAudit' },
   { kind: 'etendu', label: 'sonar-gitlab.csv (Sonar × tout GitLab)', short: 'sonar-gitlab.csv',
     has: ['sonar_key', 'gitlab_path'], cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
+  { kind: 'gitlabSansSonar', label: 'gitlab-actifs-sans-sonar.csv', short: 'gitlab-actifs-sans-sonar.csv',
+    has: ['gitlab_path', 'candidat_sonar', 'cle_lue'], cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
+  { kind: 'sonarSansGitlab', label: 'sonar-sans-gitlab.csv', short: 'sonar-sans-gitlab.csv',
+    has: ['sonar_key', 'etat', 'gitlab_candidat'], cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
   { kind: 'jira', label: 'jira-tickets.csv (Jira)', short: 'jira-tickets.csv', has: ['cle', 'projet', 'type', 'cree_le'],
     cmd: 'JiraExtract --process (ou --activity, ou --project ABC --days 90)' },
   // Les fichiers voisins de --process : montrés seulement une fois chargés.
@@ -378,6 +403,7 @@ class CsvSource {
     return {
       sonar: t.sonar || null, gitlab: t.gitlab || null, pratiques: t.pratiques || null,
       croisement: t.croisement || null, appariement: t.appariement || null, etendu: t.etendu || null,
+      gitlabSansSonar: t.gitlabSansSonar || null, sonarSansGitlab: t.sonarSansGitlab || null,
       historique: t.historique || null, jira, structure: this._structure,
     };
   }

@@ -8,6 +8,7 @@ import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.AuditedProject;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Fate;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Funnel;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.GitlabProject;
+import ch.ge.edg.sonar.gitlab.audit.exchange.GitlabInventory;
 import ch.ge.edg.sonar.gitlab.audit.exclusions.Exclusions;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestResponse;
@@ -119,12 +120,12 @@ public final class Inventory {
 
   private @Nullable String exclusionReason(GitlabProject p, Exclusions exclusions) {
     GitlabProject.Repository repo = p.repository();
-    if (exclusions.match(p.path()) != null) return "liste d'exclusion";
-    if (repo.archived() && !scope.includeArchived) return "archivé";
-    if (repo.empty()) return "dépôt vide";
-    if (repo.mirror()) return "miroir";
-    if (isUndivergedFork(p)) return "fork non divergé";
-    if (isBlank(repo.defaultBranch())) return "sans branche par défaut";
+    if (exclusions.match(p.path()) != null) return GitlabInventory.EXCLUSION_LIST;
+    if (repo.archived() && !scope.includeArchived) return GitlabInventory.ARCHIVED;
+    if (repo.empty()) return GitlabInventory.EMPTY;
+    if (repo.mirror()) return GitlabInventory.MIRROR;
+    if (isUndivergedFork(p)) return GitlabInventory.UNDIVERGED_FORK;
+    if (isBlank(repo.defaultBranch())) return GitlabInventory.NO_DEFAULT_BRANCH;
     return null;
   }
 

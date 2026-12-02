@@ -11,6 +11,9 @@ const Viz = {
   specs: {},
   opts: { depth: 2 },
 
+  /** Les jeux de données que l'onglet « Correspondance » lit, en plus de ceux des graphiques. */
+  tabKinds: { gitlabSansSonar: 'onglet Correspondance', sonarSansGitlab: 'onglet Correspondance' },
+
   /**
    * { id, title, help, needs: ['croisement', …], spec: (model, h) => spec }
    * `model` est celui de source.get(). `needs` liste les jeux de données sans lesquels
@@ -21,6 +24,7 @@ const Viz = {
   start() {
     source.changed = () => this.render();
     source.bindUi(document.getElementById('files'), document.querySelector('header'));
+    Correspondance.tabs();
     document.getElementById('depth').addEventListener('change', e => {
       this.opts.depth = +e.target.value;
       this.render();
@@ -56,12 +60,15 @@ const Viz = {
 
   /** Les jeux de données que les graphiques déclarés lisent, chargés ou non. */
   renderFiles() {
-    const used = new Set(this.charts.flatMap(c => [...(c.needs || []), ...(c.uses || [])]));
+    const used = new Set([
+      ...this.charts.flatMap(c => [...(c.needs || []), ...(c.uses || [])]),
+      ...Object.keys(this.tabKinds)]);
     const tbody = document.querySelector('#files-needed tbody');
     tbody.innerHTML = '';
     for (const k of source.datasets().filter(k => used.has(k.kind))) {
       const charts = this.charts.filter(c => (c.needs || []).includes(k.kind)).map(c => c.title);
       const optional = this.charts.filter(c => (c.uses || []).includes(k.kind)).map(c => c.title);
+      if (this.tabKinds[k.kind]) charts.push(this.tabKinds[k.kind]);
       const tr = document.createElement('tr');
       tr.className = k.loaded ? 'ok' : 'absent';
       [k.loaded ? `✓ ${k.name} (${k.count} lignes)` : '✗ manquant', k.label, k.cmd,
@@ -82,39 +89,66 @@ const Viz = {
     const main = document.getElementById('charts');
     main.innerHTML = '';
     this.specs = {};
+    Correspondance.render(model);
     for (const c of this.charts) {
+      if (c.step) c.limit = c.step;
       const s = document.createElement('section');
       s.id = c.id;
-      s.innerHTML = `<h2></h2><div class="help"></div><div class="plot"></div>`;
+      s.innerHTML = `<h2></h2><div class="help"></div><div class="plot"></div><div class="more" hidden></div>`;
       s.querySelector('h2').textContent = c.title;
       s.querySelector('.help').textContent = c.help || '';
       main.append(s);
-      const plot = s.querySelector('.plot');
-      const missing = (c.needs || []).filter(n => !model[n]);
-      if (missing.length) {
-        plot.className = 'missing';
-        plot.textContent = 'Il manque : '
-          + missing.map(n => source.label(n)).join(', ');
-        continue;
-      }
-      try {
-        const spec = c.spec(model, H);
-        // Un graphique sans rien à tracer rend null, ou une phrase qui dit pourquoi.
-        if (!spec || typeof spec === 'string') {
-          plot.className = 'missing';
-          plot.textContent = spec || 'Aucune donnée à tracer.';
-          continue;
-        }
-        this.specs[c.id] = spec;
-        vegaEmbed(plot, spec, {
-          theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : undefined,
-          actions: { export: true, source: true, editor: true, compiled: false } })
-          .then(res => { this.views[c.id] = res.view; })
-          .catch(e => this.fail(plot, e));
-      } catch (e) {
-        this.fail(plot, e);
-      }
+      this.draw(c, s, model);
     }
+  },
+
+  /** Trace un graphique dans sa section ; rappelé seul quand « de plus » en élargit la liste. */
+  draw(c, s, model) {
+    const plot = s.querySelector('.plot');
+    plot.className = 'plot';
+    plot.textContent = '';
+    const missing = (c.needs || []).filter(n => !model[n]);
+    if (missing.length) {
+      plot.className = 'missing';
+      plot.textContent = 'Il manque : '
+        + missing.map(n => source.label(n)).join(', ');
+      return;
+    }
+    try {
+      const spec = c.spec(model, H);
+      // Un graphique sans rien à tracer rend null, ou une phrase qui dit pourquoi.
+      if (!spec || typeof spec === 'string') {
+        plot.className = 'missing';
+        plot.textContent = spec || 'Aucune donnée à tracer.';
+        return;
+      }
+      this.specs[c.id] = spec;
+      this.showMore(c, s, model);
+      vegaEmbed(plot, spec, {
+        theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : undefined,
+        actions: { export: true, source: true, editor: true, compiled: false } })
+        .then(res => { this.views[c.id] = res.view; })
+        .catch(e => this.fail(plot, e));
+    } catch (e) {
+      this.fail(plot, e);
+    }
+  },
+
+  /**
+   * Un graphique qui ne montre que les `step` premiers (c.step) déclare c.limit et c.total en
+   * traçant : ici, « n sur N » et le bouton qui en montre `step` de plus.
+   */
+  showMore(c, s, model) {
+    const more = s.querySelector('.more');
+    more.hidden = true;
+    more.textContent = '';
+    if (!c.step || !(c.total > c.limit)) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = `${Math.min(c.step, c.total - c.limit)} de plus`;
+    button.addEventListener('click', () => { c.limit += c.step; this.draw(c, s, model); });
+    more.append(`${c.limit} projets affichés sur ${c.total}. `, button);
+    more.hidden = false;
   },
 
   fail(plot, e) {
