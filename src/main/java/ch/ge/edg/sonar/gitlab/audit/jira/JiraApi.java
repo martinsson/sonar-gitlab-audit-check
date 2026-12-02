@@ -83,6 +83,20 @@ public final class JiraApi {
     return http.get("/rest/api/2/project/" + enc(projectKey) + "/versions");
   }
 
+  /**
+   * Les tableaux Jira Software d'un projet (API agile, absente sans Jira Software) : le champ «
+   * type » de chacun dit scrum, kanban ou simple. Un 404 ou un 403 est une réponse, pas un arrêt.
+   */
+  public RestResponse boards(String projectKey) {
+    return http.get("/rest/agile/1.0/board?projectKeyOrId=" + enc(projectKey) + "&maxResults=50");
+  }
+
+  /** Une page de sprints d'un tableau scrum, cinquante par page ; « isLast » dit si c'est fini. */
+  public RestResponse boardSprints(long boardId, int startAt) {
+    return http.get(
+        "/rest/agile/1.0/board/" + boardId + "/sprint?startAt=" + startAt + "&maxResults=50");
+  }
+
   public RestResponse fields() {
     return http.get("/rest/api/2/field");
   }

@@ -54,6 +54,31 @@ public class JiraExtract implements Callable<Integer> {
   boolean activity;
 
   @Option(
+      names = "--process",
+      description =
+          "Comme --activity (tous les projets, une recherche, jamais « updated »), avec en plus les"
+              + " champs du processus : sprints, points d'estimation, versions corrigées, épopée."
+              + " Pour les seuls projets actifs : type de tableau et sprints (API agile), versions."
+              + " Écrit jira-tickets.csv (colonnes points, nb_sprints, sprint_ids en plus),"
+              + " jira-projets.csv, jira-sprints.csv, jira-versions.csv")
+  boolean process;
+
+  @Option(
+      names = "--history",
+      description =
+          "Avec --process : lit aussi l'historique (changelog) des tickets résolus sur la période ou"
+              + " en cours, des projets actifs seulement, et écrit jira-transitions.csv")
+  boolean history;
+
+  @Option(
+      names = "--min-active",
+      defaultValue = "5",
+      description =
+          "Avec --process : un projet est actif s'il a au moins N tickets créés ou résolus sur la"
+              + " période (5 par défaut)")
+  int minActive = 5;
+
+  @Option(
       names = "--jql",
       description = "Remplace la requête par défaut (project in (…) AND updated >= -Nd)")
   @Nullable String jql;
@@ -111,14 +136,26 @@ public class JiraExtract implements Callable<Integer> {
   }
 
   private void extract(PrintStream err) throws Stop, IOException {
-    if (projects.isEmpty() && jql == null && !activity) {
-      throw new Stop("--project est requis, sauf avec --activity ou --jql");
+    if (projects.isEmpty() && jql == null && !activity && !process) {
+      throw new Stop("--project est requis, sauf avec --activity, --process ou --jql");
     }
+    if (history && !process) throw new Stop("--history demande --process");
     JiraSource jira = JiraSource.connect(url, token, insecure, host.sleeper());
-    if (activity) {
-      extractActivity(jira, err);
-      return;
-    }
+    if (process) extractProcess(jira, err);
+    else if (activity) extractActivity(jira, err);
+    else extractFull(jira, err);
+  }
+
+  /** Le processus : voir {@link ProcessExtract}. */
+  private void extractProcess(JiraSource jira, PrintStream err) throws Stop, IOException {
+    Files.createDirectories(outDir);
+    Output output = new Output(outDir, !noRaw, comma.enabled(), host.clock().getZone());
+    new ProcessExtract(jira, err, output, host.clock().instant())
+        .run(projects, days != null ? days : ACTIVITY_DAYS, minActive, history, jql);
+  }
+
+  /** Tous les champs et l'historique des tickets de chaque projet, versions comprises. */
+  private void extractFull(JiraSource jira, PrintStream err) throws Stop, IOException {
     int window = days != null ? days : DEFAULT_DAYS;
     FieldSelection fields = FieldSelection.of(jira.fields(), extraFields, err);
     Map<String, String> categories = jira.statusCategories();

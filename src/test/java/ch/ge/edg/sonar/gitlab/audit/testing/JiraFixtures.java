@@ -21,7 +21,16 @@ public final class JiraFixtures {
   private JiraFixtures() {}
 
   public static String read(String name) {
-    String path = "/fixtures/jira-handmade/extract/" + name;
+    return read("extract", name);
+  }
+
+  /** A response of fixtures/jira-handmade/process: sprints, boards, the process search. */
+  public static String readProcess(String name) {
+    return read("process", name);
+  }
+
+  private static String read(String folder, String name) {
+    String path = "/fixtures/jira-handmade/" + folder + "/" + name;
     try (InputStream in =
         Objects.requireNonNull(JiraFixtures.class.getResourceAsStream(path), path)) {
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -41,6 +50,41 @@ public final class JiraFixtures {
   /** The whole fake: fields, statuses, both search pages, ABC-2 alone, ABC's versions. */
   public static FakeHttpServer jira() {
     return serve(new FakeHttpServer());
+  }
+
+  /**
+   * The fake for the process extraction: ABC (scrum board 3, sprints on two pages, versions), XYZ
+   * (kanban board 4, versions unreadable) and QUIET (one ticket, no calls of its own expected). The
+   * search answers the history query (no "created") with the changelogs.
+   */
+  public static FakeHttpServer process() {
+    FakeHttpServer jira = new FakeHttpServer();
+    jira.json("/rest/api/2/field", read("field.json"));
+    jira.json("/rest/api/2/status", read("status.json"));
+    jira.on(
+        "/rest/api/2/search",
+        r ->
+            Response.json(
+                readProcess(
+                    String.valueOf(r.param("jql")).contains("created >=")
+                        ? "search-process.json"
+                        : "search-history.json")));
+    jira.on(
+        "/rest/agile/1.0/board",
+        r ->
+            "ABC".equals(r.param("projectKeyOrId"))
+                ? Response.json(readProcess("boards-ABC.json"))
+                : Response.json(readProcess("boards-XYZ.json")));
+    jira.on(
+        "/rest/agile/1.0/board/3/sprint",
+        r ->
+            Response.json(
+                readProcess(
+                    "0".equals(r.param("startAt"))
+                        ? "sprints-board-3-0.json"
+                        : "sprints-board-3-2.json")));
+    jira.json("/rest/api/2/project/ABC/versions", read("versions-ABC.json"));
+    return jira;
   }
 
   /**
