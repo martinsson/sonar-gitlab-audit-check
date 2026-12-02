@@ -3,18 +3,18 @@ Viz.add({
   title: 'Dérive de la densité d\'issues',
   help: 'Chaque flèche va de la densité estimée en début d\'historique Sonar à la densité actuelle. '
       + 'Rouge = le code se charge, vert = il s\'allège. Le point de départ est reconstitué depuis la pente '
-      + '(sq_violations_kloc_pente_pct_mois × durée de l\'historique) : un ordre de grandeur, pas une mesure. '
+      + '(pente de la densité × durée de l\'historique) : un ordre de grandeur, pas une mesure. '
       + 'Les quelques densités extrêmes sont posées sur le bord haut ; molette = zoom vertical, double-clic = revenir.',
   needs: ['croisement'],
   spec(d, h) {
     const values = d.croisement.filter(h.paired).map(r => {
-      const now = h.density(r);
-      const pct = h.num(r.sq_violations_kloc_pente_pct_mois);
-      const months = (h.num(r.sq_tendance_jours) || 0) / 30;
+      const now = h.density(r.sonar);
+      const pct = r.sonar ? r.sonar.violationsPerKlocSlopePctPerMonth : null;
+      const months = ((r.sonar && r.sonar.trendDays) || 0) / 30;
       if (now === null || pct === null || !months) return null;
       return {
         projet: r.projet, ns: h.ns(r.projet),
-        churn: h.num(r.gl_lignes_modifiees),
+        churn: r.gitlab.linesChanged,
         avant: Math.max(0, now * (1 - pct / 100 * months)), maintenant: now,
         pente: pct, sens: pct > 0 ? 'se charge' : 's\'allège',
       };

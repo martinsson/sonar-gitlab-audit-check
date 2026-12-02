@@ -253,3 +253,107 @@ plus all pipelines of each `--group`.
 
 Checked against a real GoCD 25.3.0 in Docker: a build → staging → prod chain,
 with a manual prod stage and a failing deploy.
+
+## Active projects and work types: `JiraExtract --activity`
+
+A light run, for every project at once (no `--project`) or the ones given:
+
+```bash
+jbang dora/JiraExtract.java --activity            # created or resolved in 90 days, or in progress now
+jbang dora/JiraExtract.java --activity --days 30 --project ABC,XYZ
+```
+
+One search (1000 tickets a page), five fields (project, type, status, created, resolution date), no
+changelog: for 50 000 tickets, about 50 calls. The query is
+`(created >= -90d OR resolved >= -90d OR statusCategory = "In Progress")`, never `updated`: a late
+comment moves it. It writes `jira-tickets.csv` only (same columns; the cycle and status-change
+columns stay empty, and there is no `jira-transitions.csv` or `jira-versions.csv`). A ticket done
+without a resolution has no date here: Jira only dates what has a resolution.
+
+`viz/projet.html` reads that file (drop it with the other CSVs; the page sees tickets, sprints and
+transitions as typed objects from `viz/source-csv.js`, see the top of `viz/source.js`). With no project selected it lists
+the **active** projects (at least 5 tickets created or finished in the window, adjustable), each with
+what comes in, what goes out and what is in progress now, and a bar per ticket family; hovering the bar
+gives the count per ticket type. The estimated cycle is work in progress divided by throughput
+(Little's law): lots in progress for few finished is work started and not finished. On a project's
+page, a Jira section (the Jira project is picked by hand and remembered; the link to GitLab is not in
+any CSV) shows the same, the share of each family (functional, technical, fix, other: guessed from the
+type name, see `Jira.classify` in `viz/jira.js`) and, when the CSV comes from the full extraction, the
+cycle time (first "in progress" to last close). Sub-tasks and epics are not counted. The slider narrows
+the window in the page, counting tickets finished or created in it.
+
+## How teams work: `JiraExtract --process`, and the project page
+
+`--activity` stays the cheap overview. `--process` answers « how does each team work »: flow, sprints,
+delivery, hygiene. Like `--activity` it runs one search over all projects (never `updated`), then adds
+calls for the **active** projects only (at least `--min-active` tickets, 5 by default, created or
+resolved in the window).
+
+| Mode | Calls (50 000 tickets, 40 projects, 15 active) | Writes |
+|---|---|---|
+| `--activity` | ~50 searches (1000 per page, 5 fields) | `jira-tickets.csv` |
+| `--process` | ~50 searches, now with fixVersions, parent, Epic Link, Sprint and story points; then per active project: 1 boards call, 1 versions call, 1-2 sprint pages per scrum board whose sprints lack dates in the ticket field; plus `/field` once | `jira-tickets.csv` (+ `points`, `nb_sprints`, `sprint_ids`), `jira-projets.csv`, `jira-sprints.csv`, `jira-versions.csv` |
+| `--process --history` | the above, then 1 search per 100 tickets resolved in the window or in progress now, active projects only (changelog), +1 call per ticket whose changelog the search truncates, +1 `/status` | also `jira-transitions.csv` |
+| no flag | one search per 100 tickets of the given projects, with changelog | full extraction, see above |
+
+```bash
+jbang dora/JiraExtract.java --process --history --days 90 --out-dir extraction/jira
+```
+
+**Fields are found by schema, not by id**: `/rest/api/2/field`, custom `com.pyxis.greenhopper.jira:gh-sprint`
+(Sprint), `…:gh-epic-link` (Epic Link), `…:jsw-story-points` or, failing that, a numeric custom field
+named like « Story Points ». A missing field leaves its column empty and is printed; the page then says
+« not read », never zero. The Sprint value is parsed from the Data Center text
+(`…Sprint@1a[id=7,rapidViewId=3,state=CLOSED,name=…,startDate=…,endDate=…]`, names and goals may contain
+commas) or from a JSON object; an unreadable sprint is ignored.
+
+**New files**
+
+| File | Columns |
+|---|---|
+| `jira-tickets.csv` (`--process`) | the usual ones, then `points`, `nb_sprints`, `sprint_ids` (ids joined by `\|`); `versions_corrigees`, `parent`, `epic` are now filled; `mis_a_jour_le` stays empty |
+| `jira-projets.csv` | `projet`, `type_tableau` (scrum, kanban, simple, mixte, inconnu), `tableaux`, `remarque` (why unknown: no Jira Software, no permission) |
+| `jira-sprints.csv` | `sprint_id`, `sprint`, `etat`, `debut_le`, `fin_le`, `termine_le`, `tableau`, `source` (`champ` or `agile`; the agile API wins for dates) |
+| `jira-versions.csv` | as before, for active projects |
+| `jira-transitions.csv` | as before (`cle`, `le`, `de`, `vers`, `categorie_vers`), for resolved or in-progress tickets of active projects |
+
+The agile API (`/rest/agile/1.0/board?projectKeyOrId=`, `/board/{id}/sprint`) needs Jira Software; a 404
+or 403 is reported and written as `inconnu`, the extraction goes on.
+
+### The structure file (optional)
+
+`jira-structure.yaml`, dropped with the CSVs into `viz/projet.html`, maps status names to generic stages
+(`todo`, `doing`, `review`, `test`, `waiting`, `done`), says which ticket types are work, and which
+stages start and end the cycle. Example with every key: `dora/jira-structure.example.yaml`. Per-project
+entries add to `default`; a status not listed falls back to Jira's category (new = todo, indeterminate =
+doing, done = done). The metric code reads stages only, never a status name (`viz/jira-metrics.js`);
+`viz/jira-signals.js` holds the signals and their default thresholds, editable in the page (kept in the
+browser, « Régler les seuils »). `node viz/jira-metrics.check.js` checks the pure functions, and `node viz/source-csv.check.js` the reading
+of the CSV files (the only place that knows their columns).
+
+### Reading the project page (`#j:KEY`, click a project in the overview)
+
+Everything is a hint to discuss with the team, never a verdict. The window slider applies throughout.
+
+- **Flux**: created vs resolved per week (the stock grows when blue stays above green); WIP in weeks of
+  throughput (Little's law); share of corrections among created tickets (maintenance vs development);
+  age of tickets in progress, oldest 10 listed (without history the age runs from creation, so it is a
+  maximum); closures per weekday and the share on the busiest day (lots rather than flow). With
+  history: cycle median, p85 and p85/median (long tail), time per status (where tickets wait),
+  tickets resolved without ever being in progress (board filled after the fact), reopen rate.
+  Limit: a ticket reopened and not yet closed again is outside the history query, so the reopen rate is a
+  minimum.
+- **Sprint**: tickets in two sprints or more (carry-over), sprint length and regularity, share of a
+  sprint's tickets resolved within the sprint (12 h tolerance), share of those closed in the last 2
+  days. Needs `--process`; dates from the field, else the agile API.
+- **Livraison**: versions released in the window and tickets per version (one big release, or
+  continuous), gap between releases, tickets per epic, age of open epics. Limit: an epic with no
+  ticket created, resolved or in progress in the window is not in the extraction.
+- **Hygiène**: tickets created without estimate or without epic/parent, resolved without fixVersion. A
+  field nobody ever fills in that project is shown as « never used », not as a failing.
+- **Signaux** group these under four headings; each states the figure and its threshold.
+
+**Guesses, to check on a real Jira**: the Data Center sprint text format; that the agile API answers with
+the PAT; the schema of the story-points field on your instance; that `parent` holds an epic or
+sub-task parent on Jira 11; nothing here has run against a real Jira, only against hand-written
+fixtures (`src/test/resources/fixtures/jira-handmade/process/`).

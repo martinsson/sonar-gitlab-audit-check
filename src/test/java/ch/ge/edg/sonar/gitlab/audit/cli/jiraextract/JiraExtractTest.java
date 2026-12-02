@@ -168,6 +168,62 @@ class JiraExtractTest {
   }
 
   @Test
+  void activityAsksOneLightSearchOverAllProjectsAndWritesOnlyTheTicketsFile() throws IOException {
+    String page =
+        """
+        {"total":2,"issues":[
+         {"key":"ABC-1","fields":{"project":{"key":"ABC"},"issuetype":{"name":"Bug","subtask":false},
+          "status":{"name":"Done","statusCategory":{"key":"done"}},
+          "created":"2026-03-02T09:00:00.000+0100","resolutiondate":"2026-03-07T12:00:00.000+0100"}},
+         {"key":"XYZ-9","fields":{"project":{"key":"XYZ"},"issuetype":{"name":"Story","subtask":false},
+          "status":{"name":"Doing","statusCategory":{"key":"indeterminate"}},
+          "created":"2025-01-02T09:00:00.000+0100","resolutiondate":null}}]}
+        """;
+    try (FakeHttpServer jira = new FakeHttpServer()) {
+      jira.json("/rest/api/2/search", page);
+      Cli.Result r = run(jira, "--activity", "--no-raw");
+      assertThat(r.exitCode()).isZero();
+      Request q = jira.requests("/rest/api/2/search").get(0);
+      assertThat(q.param("jql"))
+          .isEqualTo(
+              "(created >= -90d OR resolved >= -90d OR statusCategory = \"In Progress\")"
+                  + " ORDER BY key ASC");
+      assertThat(q.param("maxResults")).isEqualTo("1000");
+      assertThat(q.param("fields")).isEqualTo("project,issuetype,status,created,resolutiondate");
+      assertThat(q.param("expand")).isNull();
+      assertThat(jira.requests()).hasSize(1);
+      assertThat(file("jira-tickets.csv"))
+          .contains(
+              "ABC-1;ABC;Bug;N;Done;done;;;2026-03-02 09:00:00;;;2026-03-07 12:00:00;;5,1;;;;;;;;\r\n")
+          .contains("XYZ-9;XYZ;Story;N;Doing;indeterminate;;;2025-01-02 09:00:00;;;;;;;;;;;;;\r\n");
+      assertThat(dir.resolve("out/jira-transitions.csv")).doesNotExist();
+      assertThat(dir.resolve("out/jira-versions.csv")).doesNotExist();
+      assertThat(r.err().lines())
+          .anyMatch(l -> l.endsWith("jira-tickets.csv : 2 tickets (sans historique)"));
+    }
+  }
+
+  @Test
+  void activityKeepsTheProjectsAndTheDaysItIsGiven() {
+    try (FakeHttpServer jira = new FakeHttpServer()) {
+      jira.json("/rest/api/2/search", "{\"total\":0,\"issues\":[]}");
+      run(jira, "--activity", "--project", "ABC,XYZ", "--days", "30");
+      assertThat(jira.requests("/rest/api/2/search").get(0).param("jql"))
+          .startsWith("project in (\"ABC\",\"XYZ\") AND (created >= -30d OR resolved >= -30d");
+    }
+  }
+
+  @Test
+  void withoutActivityAProjectIsStillRequired() {
+    try (FakeHttpServer jira = JiraFixtures.jira()) {
+      Cli.Result r = run(jira);
+      assertThat(r.exitCode()).isEqualTo(2);
+      assertThat(r.err().lines())
+          .contains("Arrêt : --project est requis, sauf avec --activity, --process ou --jql");
+    }
+  }
+
+  @Test
   void commaWritesForAToolAndNoRawSkipsTheJsonl() throws IOException {
     try (FakeHttpServer jira = JiraFixtures.jira()) {
       Cli.Result r = run(jira, "--project", "ABC", "--comma", "--no-raw");

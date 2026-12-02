@@ -3,6 +3,7 @@ package ch.ge.edg.sonar.gitlab.audit.csv;
 import com.opencsv.CSVParserBuilder;
 import com.opencsv.CSVReaderBuilder;
 import com.opencsv.CSVWriter;
+import com.opencsv.ICSVParser;
 import com.opencsv.exceptions.CsvException;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -76,7 +77,16 @@ public final class Csv {
     try (BufferedReader r = Files.newBufferedReader(path, StandardCharsets.UTF_8);
         var csv =
             new CSVReaderBuilder(r)
-                .withCSVParser(new CSVParserBuilder().withSeparator(sep).build())
+                .withCSVParser(
+                    new CSVParserBuilder()
+                        .withSeparator(sep)
+                        // Le writer échappe en doublant les guillemets (RFC 4180) ; le défaut du
+                        // parser est le rétroslash, qui lirait un « \ » littéral comme
+                        // l'échappement
+                        // du guillemet fermant et avalerait le reste du fichier. On le désactive :
+                        // le rétroslash n'est qu'un caractère dans les CSV de ce dépôt.
+                        .withEscapeChar(ICSVParser.NULL_CHARACTER)
+                        .build())
                 .build()) {
       List<String[]> all;
       try {

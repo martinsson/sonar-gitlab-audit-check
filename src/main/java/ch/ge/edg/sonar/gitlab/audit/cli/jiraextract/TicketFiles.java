@@ -21,15 +21,18 @@ final class TicketFiles implements AutoCloseable {
   private final FieldSelection fields;
   private final Map<String, String> categories;
   private final CountedCsv tickets;
-  private final CountedCsv transitions;
+  private final @Nullable CountedCsv transitions;
   private final @Nullable Jsonl raw;
 
   /**
    * Ouvre les fichiers dans {@code output.dir()}, en-têtes écrits.
    *
    * @param categories id de statut → catégorie
+   * @param history faux pour l'extraction légère : pas d'historique, donc pas de
+   *     jira-transitions.csv et des colonnes de changements laissées vides plutôt qu'à zéro
    */
-  public TicketFiles(Output output, FieldSelection fields, Map<String, String> categories)
+  public TicketFiles(
+      Output output, FieldSelection fields, Map<String, String> categories, boolean history)
       throws IOException {
     this.output = output;
     this.fields = fields;
@@ -38,8 +41,10 @@ final class TicketFiles implements AutoCloseable {
         new CountedCsv(
             output.dir().resolve("jira-tickets.csv"), output.comma(), IssueRow.header(fields));
     this.transitions =
-        new CountedCsv(
-            output.dir().resolve("jira-transitions.csv"), output.comma(), TRANSITIONS_HEADER);
+        history
+            ? new CountedCsv(
+                output.dir().resolve("jira-transitions.csv"), output.comma(), TRANSITIONS_HEADER)
+            : null;
     this.raw = output.raw() ? new Jsonl(output.dir().resolve("jira-tickets.jsonl")) : null;
   }
 
@@ -48,28 +53,31 @@ final class TicketFiles implements AutoCloseable {
     if (raw != null) raw.write(issue);
     String key = issue.path("key").asText();
     StatusTimeline timeline = StatusTimeline.of(issue.path("changelog"), categories);
-    for (StatusTimeline.Transition t : timeline.transitions()) {
-      transitions.row(
-          List.of(key, Times.format(t.at(), output.zone()), t.from(), t.to(), t.category()));
+    List<String> cells = IssueRow.cells(issue, timeline, fields, output.zone());
+    if (transitions == null) {
+      cells.set(IssueRow.HEADER.indexOf("nb_changements_statut"), "");
+    } else {
+      for (StatusTimeline.Transition t : timeline.transitions()) {
+        transitions.row(
+            List.of(key, Times.format(t.at(), output.zone()), t.from(), t.to(), t.category()));
+      }
     }
-    tickets.row(IssueRow.cells(issue, timeline, fields, output.zone()));
+    tickets.row(cells);
   }
 
   /** « …/jira-tickets.csv : 12 tickets, 40 changements de statut ». */
   public String summary() {
-    return tickets.path()
-        + " : "
-        + tickets.rows()
-        + " tickets, "
-        + transitions.rows()
-        + " changements de statut";
+    String count = tickets.path() + " : " + tickets.rows() + " tickets";
+    return transitions == null
+        ? count + " (sans historique)"
+        : count + ", " + transitions.rows() + " changements de statut";
   }
 
   @Override
   public void close() throws IOException {
     // Une erreur d'écriture arrête l'outil : inutile de fermer les autres à tout prix.
     tickets.close();
-    transitions.close();
+    if (transitions != null) transitions.close();
     if (raw != null) raw.close();
   }
 }

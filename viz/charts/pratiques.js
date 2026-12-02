@@ -3,18 +3,18 @@ const PRATIQUES_MIN = 3;
 
 // Les pratiques en colonnes. Ajouter une colonne = ajouter une ligne ici.
 const PRATIQUES = [
-  ['branche protégée', r => H.bool(r.branche_protegee)],
-  ['push interdit (MR obligatoire)', r => H.bool(r.push_verrouille)],
-  ['MR fusionnées', r => (H.num(r.mr_fusionnees) || 0) > 0],
-  ['MR approuvées (≥ 50 %)', r => (H.num(r.part_approuvee) || 0) >= 0.5],
-  ['pipeline ≥ 80 % vert', r => (H.num(r.taux_succes) || 0) >= 0.8],
-  ['Sonar dans la CI', r => H.bool(r.ci_sonar)],
-  ['clé Sonar lisible', r => !!(r.cle_sonar || r.cle_pom)],
-  ['scan sécurité', r => H.bool(r.ci_securite)],
-  ['environnements déclarés', r => (H.num(r.environnements) || 0) > 0],
-  ['plus d\'un auteur', r => (H.num(r.authors_window) || 0) > 1],
-  ['CODEOWNERS', r => String(r.fichiers || '').includes('CODEOWNERS')],
-  ['README', r => String(r.fichiers || '').includes('README')],
+  ['branche protégée', r => r.branchProtected === true],
+  ['push interdit (MR obligatoire)', r => r.pushLocked === true],
+  ['MR fusionnées', r => (r.mergedMrs || 0) > 0],
+  ['MR approuvées (≥ 50 %)', r => (r.approvedShare || 0) >= 0.5],
+  ['pipeline ≥ 80 % vert', r => (r.successRate || 0) >= 0.8],
+  ['Sonar dans la CI', r => r.ciSonar === true],
+  ['clé Sonar lisible', r => !!(r.sonarKey || r.pomKey)],
+  ['scan sécurité', r => r.ciSecurity === true],
+  ['environnements déclarés', r => (r.environments || 0) > 0],
+  ['plus d\'un auteur', r => (r.authorsWindow || 0) > 1],
+  ['CODEOWNERS', r => (r.files || []).some(f => f.includes('CODEOWNERS'))],
+  ['README', r => (r.files || []).some(f => f.includes('README'))],
 ];
 
 Viz.add({

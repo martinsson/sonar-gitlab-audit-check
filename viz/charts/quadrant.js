@@ -1,20 +1,23 @@
 /*
  * Le même nuage — activité GitLab en x — pour plusieurs mesures Sonar en y.
  * Une mesure de plus = une ligne dans QUADRANT_AXES.
- *   value(row, h)  la valeur, ou null pour ne pas placer le projet
+ *   value(row, h)  la valeur d'une ligne du croisement, ou null pour ne pas placer le projet
  *   lowerIsWorse   l'axe est retourné, pour que le coin « à traiter » reste en haut à droite
  */
+/** Une mesure du projet Sonar d'une ligne du croisement, null sans projet Sonar apparié. */
+const sq = (r, field) => (r.sonar ? r.sonar[field] : null);
+
 const QUADRANT_AXES = [
-  { id: 'densite', label: 'issues / kLOC', value: (r, h) => h.density(r) },
+  { id: 'densite', label: 'issues / kLOC', value: (r, h) => h.density(r.sonar) },
   { id: 'couverture-neuf', label: 'couverture du code neuf %', lowerIsWorse: true,
-    value: (r, h) => h.num(r.sq_new_coverage) },
+    value: r => sq(r, 'newCoverage') },
   { id: 'issues-neuves', label: 'issues neuves / kLOC neuf',
-    value: (r, h) => { const n = h.num(r.sq_new_lines), v = h.num(r.sq_new_violations);
-                       return n && v !== null ? v / n * 1000 : null; } },
-  { id: 'couverture', label: 'couverture %', lowerIsWorse: true, value: (r, h) => h.num(r.sq_coverage) },
-  { id: 'dette', label: 'ratio de dette %', value: (r, h) => h.num(r.sq_sqale_debt_ratio) },
+    value: r => { const n = sq(r, 'newLines'), v = sq(r, 'newViolations');
+                  return n && v !== null ? v / n * 1000 : null; } },
+  { id: 'couverture', label: 'couverture %', lowerIsWorse: true, value: r => sq(r, 'coverage') },
+  { id: 'dette', label: 'ratio de dette %', value: r => sq(r, 'sqaleDebtRatio') },
   { id: 'duplication-neuf', label: 'duplication du code neuf %',
-    value: (r, h) => h.num(r.sq_new_duplicated_lines_density) },
+    value: r => sq(r, 'newDuplicatedLinesDensity') },
 ];
 
 for (const axis of QUADRANT_AXES) {
@@ -29,12 +32,12 @@ for (const axis of QUADRANT_AXES) {
     needs: ['croisement'],
     spec(d, h) {
       const values = d.croisement.filter(h.paired).map(r => ({
-        projet: r.projet, cle: r.sq_key, ns: h.ns(r.projet), namespace: h.ns(r.projet),
-        churn: h.num(r.gl_lignes_modifiees), y: axis.value(r, h),
-        ncloc: h.num(r.sq_ncloc) || 0, commits: h.num(r.gl_commits_window),
-        gate: r.sq_alert_status || '—',
+        projet: r.projet, cle: sq(r, 'key'), ns: h.ns(r.projet), namespace: h.ns(r.projet),
+        churn: r.gitlab.linesChanged, y: axis.value(r, h),
+        ncloc: sq(r, 'ncloc') || 0, commits: r.gitlab.commitsWindow,
+        gate: sq(r, 'alertStatus') || '—',
       })).filter(v => v.churn > 0 && v.y !== null);
-      if (!values.length) return `Aucun projet apparié n'a de valeur pour « ${axis.label} » dans croisement.csv.`;
+      if (!values.length) return `Aucun projet apparié n'a de valeur pour « ${axis.label} » dans ${source.short('croisement')}.`;
       const domain = h.top(values, 'ns');
       // Les pourcentages ont déjà une échelle naturelle ; les densités ont des
       // valeurs extrêmes qui écraseraient le reste.

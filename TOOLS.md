@@ -129,7 +129,15 @@ would let anyone land code that merely passes the tests.
 
 **GitLab.** `.gitlab-ci.yml`, with the same two jobs, plus `auto-merge`.
 `verify-full` runs only on the default branch. Scheduled and manual pipelines run only the weekly
-report (`ci/audit-pages.yml`). Blocking
+report (`ci/audit-pages.yml`). Every image comes from the internal registry
+(`docker-all.devops.etat-ge.ch`): the runner cluster validates image signatures and rejects
+unsigned Docker Hub images (`SignatureValidationFailed`). The runner pod has no direct internet
+egress, so the `before_script` routes Maven (the wrapper download and the dependency resolution)
+through the cluster proxy `PROXY_URL`: it sets the proxy env vars and generates
+`~/.m2/settings.xml` from it (Maven 3.9's transport ignores the JVM proxy properties). The
+weekly report also needs the
+CI/CD variables `SONAR_URL`, `SONAR_TOKEN`, `GITLAB_URL`, `GITLAB_TOKEN` (masked for the
+tokens), or the `pages` job stops with "Missing variable(s)". Blocking
 needs these project settings, which a file cannot set:
 
 - Settings → Repository → Protected branches: `main`, allowed to merge:
@@ -219,9 +227,13 @@ It contains project names; handle it like the CSVs.
 One chart is one file in `viz/charts/` and one `<script>` line in
 `viz/index.html`; delete the line and it is gone. A chart calls
 `Viz.add({ id, title, help, needs, uses, spec })`: `needs` the files it cannot
-do without, `uses` the ones it reads if present. `spec` gets the loaded tables
-and returns a Vega-Lite or Vega spec, or a sentence saying why there is nothing
-to draw. Shared helpers are in `viz/app.js`. Each chart's `…` menu opens its
+do without, `uses` the ones it reads if present. `spec` gets the data model of
+`source.get()` (typed domain objects, never CSV rows or column names: the model
+is documented at the top of `viz/source.js`) and returns a Vega-Lite or Vega
+spec, or a sentence saying why there is nothing to draw. Shared helpers are in
+`viz/app.js`. Reading files is the job of `viz/source-csv.js` alone: a new CSV
+column is one line there, and a different source (an API) replaces that file
+without touching a chart. Each chart's `…` menu opens its
 spec in the Vega editor.
 
 The activity charts' measures are a list at the top of
