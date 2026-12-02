@@ -50,16 +50,18 @@ const Jira = {
       family: Jira.classify(r.type, r.sous_tache),
       created: Jira.time(r.cree_le),
       done: Jira.time(r.termine_le) ?? Jira.time(r.resolu_le),
-      updated: Jira.time(r.mis_a_jour_le),
       cycle: H.num(r.delai_cycle_j),
       resolution: H.num(r.delai_resolution_j),
       inProgress: Jira.time(r.en_cours_le),
     }));
   },
 
-  /** La date de fin de la fenêtre : la dernière mise à jour vue, non l'horloge, pour qu'un vieux CSV reste lisible. */
+  /**
+   * La date de fin de la fenêtre : le dernier ticket créé ou terminé, non l'horloge, pour qu'un vieux
+   * CSV reste lisible. Jamais la date de mise à jour : un commentaire tardif la déplace.
+   */
   end(tickets) {
-    const ts = tickets.map(t => t.updated ?? t.done ?? t.created).filter(t => t !== null);
+    const ts = tickets.flatMap(t => [t.created, t.done]).filter(t => t !== null);
     return ts.length ? Math.max(...ts) : null;
   },
 
@@ -155,7 +157,7 @@ function jiraProjectSection(rows, key) {
     out.innerHTML = '';
     const end = Jira.end(all);
     const sum = Jira.summarize(Jira.within(all, Jira.win, end));
-    out.append(el('p', 'note', `Jusqu'au ${new Date(end).toLocaleDateString('fr-CH')} (dernière mise à jour de l'extraction) : ${sum.total} ticket(s).`));
+    out.append(el('p', 'note', `Jusqu'au ${new Date(end).toLocaleDateString('fr-CH')} (dernier ticket créé ou terminé) : ${sum.total} ticket(s).`));
     if (!sum.total) { out.append(el('p', 'absent', 'Aucun ticket sur cette fenêtre.')); return; }
     out.append(familyBar(sum, false));
     const fams = sum.families.filter(f => f.n);
