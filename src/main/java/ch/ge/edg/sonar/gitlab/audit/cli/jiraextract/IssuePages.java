@@ -20,9 +20,15 @@ final class IssuePages {
     void accept(JsonNode issue) throws IOException;
   }
 
+  /** Une page de recherche : ce qu'on lit de chaque ticket est le choix de l'appelant. */
+  @FunctionalInterface
+  interface Search {
+    JsonNode page(String jql, int startAt) throws Stop;
+  }
+
   private final JiraSource jira;
   private final PrintStream err;
-  private final boolean light;
+  private final Search search;
 
   public IssuePages(JiraSource jira, PrintStream err) {
     this(jira, err, false);
@@ -32,9 +38,13 @@ final class IssuePages {
    * @param light cinq champs et pas d'historique, par pages de mille
    */
   public IssuePages(JiraSource jira, PrintStream err, boolean light) {
+    this(jira, err, light ? jira::searchLight : jira::search);
+  }
+
+  public IssuePages(JiraSource jira, PrintStream err, Search search) {
     this.jira = jira;
     this.err = err;
-    this.light = light;
+    this.search = search;
   }
 
   /**
@@ -48,6 +58,17 @@ final class IssuePages {
         + "(created >= -"
         + days
         + "d OR resolved >= -"
+        + days
+        + "d OR statusCategory = \"In Progress\") ORDER BY key ASC";
+  }
+
+  /**
+   * La requête de l'historique : les tickets des projets donnés résolus dans les N derniers jours,
+   * ou en cours maintenant. Jamais « updated ».
+   */
+  public static String historyJql(List<String> projects, int days) {
+    return projectClause(projects)
+        + " AND (resolved >= -"
         + days
         + "d OR statusCategory = \"In Progress\") ORDER BY key ASC";
   }
@@ -66,7 +87,7 @@ final class IssuePages {
     int startAt = 0;
     int total = -1;
     while (total < 0 || startAt < total) {
-      JsonNode page = light ? jira.searchLight(jql, startAt) : jira.search(jql, startAt);
+      JsonNode page = search.page(jql, startAt);
       total = page.path("total").asInt();
       JsonNode issues = page.path("issues");
       if (issues.isEmpty()) break;

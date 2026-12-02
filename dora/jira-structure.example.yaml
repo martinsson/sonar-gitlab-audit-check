@@ -1,0 +1,22 @@
+# Structure facultative des projets Jira, lue par viz/projet.html (la déposer avec les CSV).
+# Sans ce fichier, tout repose sur la catégorie de statut de Jira (new / indeterminate / done).
+# Étapes possibles : todo, doing, review, test, waiting, done. Les noms de statut ne sont pas
+# sensibles à la casse ni aux accents.
+default:
+  ignore_types: [Epic, Sub-task, Sous-tâche]   # jamais comptés comme travail
+  # work_types: [Story, Bug, Task]             # facultatif : seuls ces types comptent
+  cycle:
+    start: [doing, review, test]               # la première entrée dans l'une de ces étapes démarre le cycle
+    end: [done]
+projects:
+  ABC:
+    board: scrum                               # facultatif : remplace le type lu dans jira-projets.csv
+    stages:
+      todo: [Open, Backlog, "À faire"]
+      doing: ["In Progress", "En cours"]
+      review: ["Code Review", "En revue"]
+      test: [QA, "En test"]
+      waiting: [Blocked, "En attente"]
+      done: [Done, Closed, "Terminé"]
+    cycle:
+      start: [doing]

@@ -219,7 +219,7 @@ class JiraExtractTest {
       Cli.Result r = run(jira);
       assertThat(r.exitCode()).isEqualTo(2);
       assertThat(r.err().lines())
-          .contains("Arrêt : --project est requis, sauf avec --activity ou --jql");
+          .contains("Arrêt : --project est requis, sauf avec --activity, --process ou --jql");
     }
   }
 

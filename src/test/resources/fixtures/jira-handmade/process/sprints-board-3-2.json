@@ -1,0 +1,15 @@
+{
+ "maxResults": 2,
+ "startAt": 2,
+ "isLast": true,
+ "values": [
+  {
+   "id": 9,
+   "state": "future",
+   "name": "Sprint 9, avec virgule",
+   "startDate": "2026-03-23T09:00:00.000+01:00",
+   "endDate": "2026-04-03T17:00:00.000+02:00",
+   "originBoardId": 3
+  }
+ ]
+}

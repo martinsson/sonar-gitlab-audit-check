@@ -1,0 +1,93 @@
+{
+ "startAt": 0,
+ "maxResults": 100,
+ "total": 2,
+ "issues": [
+  {
+   "key": "ABC-10",
+   "fields": {
+    "status": {
+     "name": "Closed"
+    }
+   },
+   "changelog": {
+    "total": 4,
+    "histories": [
+     {
+      "created": "2026-02-25T09:00:00.000+0100",
+      "items": [
+       {
+        "field": "status",
+        "fromString": "Open",
+        "from": "1",
+        "toString": "In Progress",
+        "to": "3"
+       }
+      ]
+     },
+     {
+      "created": "2026-03-05T09:00:00.000+0100",
+      "items": [
+       {
+        "field": "status",
+        "fromString": "In Progress",
+        "from": "3",
+        "toString": "Closed",
+        "to": "6"
+       }
+      ]
+     },
+     {
+      "created": "2026-03-06T09:00:00.000+0100",
+      "items": [
+       {
+        "field": "status",
+        "fromString": "Closed",
+        "from": "6",
+        "toString": "Reopened",
+        "to": "4"
+       }
+      ]
+     },
+     {
+      "created": "2026-03-12T12:00:00.000+0100",
+      "items": [
+       {
+        "field": "status",
+        "fromString": "Reopened",
+        "from": "4",
+        "toString": "Closed",
+        "to": "6"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "key": "XYZ-1",
+   "fields": {
+    "status": {
+     "name": "In Progress"
+    }
+   },
+   "changelog": {
+    "total": 1,
+    "histories": [
+     {
+      "created": "2026-03-03T09:00:00.000+0100",
+      "items": [
+       {
+        "field": "status",
+        "fromString": "Open",
+        "from": "1",
+        "toString": "In Progress",
+        "to": "3"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

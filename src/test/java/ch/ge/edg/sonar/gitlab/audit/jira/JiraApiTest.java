@@ -109,4 +109,19 @@ class JiraApiTest {
       assertThat(api.calls()).isEqualTo(8);
     }
   }
+
+  @Test
+  void theAgileApiIsAskedForBoardsAndSprintsAndANotFoundIsAnAnswer() throws IOException {
+    try (FakeHttpServer jira = new FakeHttpServer()) {
+      jira.on("/rest/agile/1.0/board", r -> Response.status(404, "{}"));
+      jira.json("/rest/agile/1.0/board/3/sprint", "{\"values\":[]}");
+      JiraApi api = api(jira);
+      assertThat(api.boards("A B").is(404)).isTrue();
+      assertThat(api.boardSprints(3, 50).ok()).isTrue();
+      assertThat(jira.requests().stream().map(FakeHttpServer.Request::target))
+          .containsExactly(
+              "/rest/agile/1.0/board?projectKeyOrId=A%20B&maxResults=50",
+              "/rest/agile/1.0/board/3/sprint?startAt=50&maxResults=50");
+    }
+  }
 }
