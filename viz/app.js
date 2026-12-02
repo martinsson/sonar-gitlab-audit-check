@@ -36,6 +36,8 @@ const Viz = {
       cmd: 'CrossAudit' },
     { kind: 'etendu', label: 'sonar-gitlab.csv (Sonar × tout GitLab)', has: ['sonar_key', 'gitlab_path'],
       cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
+    { kind: 'jira', label: 'jira-tickets.csv (Jira)', has: ['cle', 'projet', 'type', 'cree_le'],
+      cmd: 'JiraExtract --project ABC --days 90' },
   ],
 
   start() {

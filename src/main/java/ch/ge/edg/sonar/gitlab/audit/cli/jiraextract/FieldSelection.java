@@ -34,6 +34,11 @@ final class FieldSelection {
     this.epicField = epicField;
   }
 
+  /** Aucune colonne en plus, pas d'épopée : l'extraction légère ne lit pas les champs. */
+  public static FieldSelection none() {
+    return new FieldSelection(Map.of(), null);
+  }
+
   /**
    * La sélection d'une instance.
    *
