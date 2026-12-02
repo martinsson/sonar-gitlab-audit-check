@@ -17,9 +17,9 @@ Viz.add({
       }
       nodes.push({
         id: r.projet + '#', parent, name: parts[parts.length - 1], projet: r.projet,
-        size: Math.max(1, h.num(r.gl_commits_window) || 0),
-        statut: !h.paired(r) ? 'non apparié' : ({ OK: 'gate OK', ERROR: 'gate en échec', WARN: 'gate en alerte' }[r.sq_alert_status] || 'sans gate'),
-        cle: r.sq_key || '', ncloc: r.sq_ncloc || '', commits: r.gl_commits_window || '',
+        size: Math.max(1, r.gitlab.commitsWindow || 0),
+        statut: !h.paired(r) ? 'non apparié' : ({ OK: 'gate OK', ERROR: 'gate en échec', WARN: 'gate en alerte' }[r.sonar && r.sonar.alertStatus] || 'sans gate'),
+        cle: r.sonar && r.sonar.key || '', ncloc: r.sonar && r.sonar.ncloc || '', commits: r.gitlab.commitsWindow || '',
       });
     }
     return {

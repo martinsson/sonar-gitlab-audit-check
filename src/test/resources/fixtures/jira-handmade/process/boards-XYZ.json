@@ -1,0 +1,13 @@
+{
+ "maxResults": 50,
+ "startAt": 0,
+ "total": 2,
+ "isLast": true,
+ "values": [
+  {
+   "id": 4,
+   "name": "Flux XYZ",
+   "type": "kanban"
+  }
+ ]
+}

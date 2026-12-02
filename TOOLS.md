@@ -227,9 +227,13 @@ It contains project names; handle it like the CSVs.
 One chart is one file in `viz/charts/` and one `<script>` line in
 `viz/index.html`; delete the line and it is gone. A chart calls
 `Viz.add({ id, title, help, needs, uses, spec })`: `needs` the files it cannot
-do without, `uses` the ones it reads if present. `spec` gets the loaded tables
-and returns a Vega-Lite or Vega spec, or a sentence saying why there is nothing
-to draw. Shared helpers are in `viz/app.js`. Each chart's `…` menu opens its
+do without, `uses` the ones it reads if present. `spec` gets the data model of
+`source.get()` (typed domain objects, never CSV rows or column names: the model
+is documented at the top of `viz/source.js`) and returns a Vega-Lite or Vega
+spec, or a sentence saying why there is nothing to draw. Shared helpers are in
+`viz/app.js`. Reading files is the job of `viz/source-csv.js` alone: a new CSV
+column is one line there, and a different source (an API) replaces that file
+without touching a chart. Each chart's `…` menu opens its
 spec in the Vega editor.
 
 The activity charts' measures are a list at the top of

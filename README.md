@@ -13,6 +13,7 @@ either instance.
 | `Vues` | Readable extracts of the crossing |
 | `viz/index.html` | Charts of all of the above, in the browser |
 | `viz/projet.html` | One project, Sonar or GitLab, with everything the audit knows about it |
+| `viz/source.js`, `viz/source-csv.js` | The data-source layer of both pages: the only code that knows the data comes from CSV files |
 | `ci/build-pages.sh` | All of the above, every week, on GitLab Pages |
 | `GitLabProjectReport` | How one project you already picked is worked on |
 
@@ -240,6 +241,13 @@ GitLab ones, or the reverse, shows side by side. Suggestions are listed, never
 followed. It adds what Sonar does not show for one project: trends from the
 history, GitLab activity, practices and the crossed indicators, with links to
 both instances once their URLs are filled in.
+
+**Where the data comes from.** The pages never read a CSV themselves: `viz/source-csv.js`
+(`CsvSource`) recognises each file by its columns and turns it into typed domain objects (numbers,
+millisecond dates, booleans, `null` for an empty cell), and everything else in `viz/` consumes those.
+The model, with every field, and how to plug another source (an API, say) in are documented at the top
+of `viz/source.js`. `node viz/source-csv.check.js` checks the typing; `./verify` runs it with the other
+front-end checks.
 
 The wheel zooms the y axis only; double-click resets. **Exporter une page
 autonome** downloads one HTML file with the charts, their data and the
