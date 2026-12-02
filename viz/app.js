@@ -36,7 +36,14 @@ const Viz = {
       cmd: 'CrossAudit' },
     { kind: 'etendu', label: 'sonar-gitlab.csv (Sonar × tout GitLab)', has: ['sonar_key', 'gitlab_path'],
       cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
+    { kind: 'actifsSansSonar', label: 'gitlab-actifs-sans-sonar.csv', has: ['gitlab_path', 'candidat_sonar', 'cle_lue'],
+      cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
+    { kind: 'sonarSansGitlab', label: 'sonar-sans-gitlab.csv', has: ['sonar_key', 'etat', 'gitlab_candidat'],
+      cmd: 'CrossAudit, avec inventaire.csv à côté de pratiques.csv' },
   ],
+
+  /** Les fichiers que l'onglet « Correspondance » lit, en plus de ceux des graphiques. */
+  tabKinds: { actifsSansSonar: 'onglet Correspondance', sonarSansGitlab: 'onglet Correspondance' },
 
   start() {
     const input = document.getElementById('files');
@@ -53,6 +60,7 @@ const Viz = {
       header.classList.remove('dragging');
       this.load(e.dataTransfer.files);
     });
+    if (typeof Correspondance !== 'undefined') Correspondance.tabs();
     this.render();
     this.autoload();
   },
@@ -122,13 +130,16 @@ const Viz = {
 
   /** Les fichiers que les graphiques déclarés lisent, chargés ou non. */
   renderFiles() {
-    const used = new Set(this.charts.flatMap(c => [...(c.needs || []), ...(c.uses || [])]));
+    const used = new Set([
+      ...this.charts.flatMap(c => [...(c.needs || []), ...(c.uses || [])]),
+      ...Object.keys(this.tabKinds)]);
     const tbody = document.querySelector('#files-needed tbody');
     tbody.innerHTML = '';
     for (const k of this.kinds.filter(k => used.has(k.kind))) {
       const rows = this.data[k.kind];
       const charts = this.charts.filter(c => (c.needs || []).includes(k.kind)).map(c => c.title);
       const optional = this.charts.filter(c => (c.uses || []).includes(k.kind)).map(c => c.title);
+      if (this.tabKinds[k.kind]) charts.push(this.tabKinds[k.kind]);
       const tr = document.createElement('tr');
       tr.className = rows ? 'ok' : 'absent';
       [rows ? `✓ ${rows.file} (${rows.length} lignes)` : '✗ manquant', k.label, k.cmd,
@@ -148,39 +159,66 @@ const Viz = {
     const main = document.getElementById('charts');
     main.innerHTML = '';
     this.specs = {};
+    if (typeof Correspondance !== 'undefined') Correspondance.render(this.data);
     for (const c of this.charts) {
+      if (c.step) c.limit = c.step;
       const s = document.createElement('section');
       s.id = c.id;
-      s.innerHTML = `<h2></h2><div class="help"></div><div class="plot"></div>`;
+      s.innerHTML = `<h2></h2><div class="help"></div><div class="plot"></div><div class="more" hidden></div>`;
       s.querySelector('h2').textContent = c.title;
       s.querySelector('.help').textContent = c.help || '';
       main.append(s);
-      const plot = s.querySelector('.plot');
-      const missing = (c.needs || []).filter(n => !this.data[n]);
-      if (missing.length) {
-        plot.className = 'missing';
-        plot.textContent = 'Il manque : '
-          + missing.map(n => this.kinds.find(k => k.kind === n)?.label || n).join(', ');
-        continue;
-      }
-      try {
-        const spec = c.spec(this.data, H);
-        // Un graphique sans rien à tracer rend null, ou une phrase qui dit pourquoi.
-        if (!spec || typeof spec === 'string') {
-          plot.className = 'missing';
-          plot.textContent = spec || 'Aucune donnée à tracer.';
-          continue;
-        }
-        this.specs[c.id] = spec;
-        vegaEmbed(plot, spec, {
-          theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : undefined,
-          actions: { export: true, source: true, editor: true, compiled: false } })
-          .then(res => { this.views[c.id] = res.view; })
-          .catch(e => this.fail(plot, e));
-      } catch (e) {
-        this.fail(plot, e);
-      }
+      this.draw(c, s);
     }
+  },
+
+  /** Trace un graphique dans sa section ; rappelé seul quand « plus » en élargit la liste. */
+  draw(c, s) {
+    const plot = s.querySelector('.plot');
+    plot.className = 'plot';
+    plot.textContent = '';
+    const missing = (c.needs || []).filter(n => !this.data[n]);
+    if (missing.length) {
+      plot.className = 'missing';
+      plot.textContent = 'Il manque : '
+        + missing.map(n => this.kinds.find(k => k.kind === n)?.label || n).join(', ');
+      return;
+    }
+    try {
+      const spec = c.spec(this.data, H);
+      // Un graphique sans rien à tracer rend null, ou une phrase qui dit pourquoi.
+      if (!spec || typeof spec === 'string') {
+        plot.className = 'missing';
+        plot.textContent = spec || 'Aucune donnée à tracer.';
+        return;
+      }
+      this.specs[c.id] = spec;
+      this.showMore(c, s);
+      vegaEmbed(plot, spec, {
+        theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : undefined,
+        actions: { export: true, source: true, editor: true, compiled: false } })
+        .then(res => { this.views[c.id] = res.view; })
+        .catch(e => this.fail(plot, e));
+    } catch (e) {
+      this.fail(plot, e);
+    }
+  },
+
+  /**
+   * Un graphique qui ne montre que les `step` premiers (c.step) déclare c.limit et c.total en
+   * traçant : ici, « n sur N » et le bouton qui en montre `step` de plus.
+   */
+  showMore(c, s) {
+    const more = s.querySelector('.more');
+    more.hidden = true;
+    more.textContent = '';
+    if (!c.step || !(c.total > c.limit)) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = `${Math.min(c.step, c.total - c.limit)} de plus`;
+    button.addEventListener('click', () => { c.limit += c.step; this.draw(c, s); });
+    more.append(`${c.limit} projets affichés sur ${c.total}. `, button);
+    more.hidden = false;
   },
 
   fail(plot, e) {

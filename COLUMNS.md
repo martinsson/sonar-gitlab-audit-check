@@ -552,6 +552,46 @@ activity.
 The console also replays the derived methods on the exact pairs and prints
 how often they agree: that is what lets them count as sure.
 
+## 5b. The two lists of what cannot be found — `CrossAudit`
+
+Written next to `sonar-gitlab.csv`, in the same run, only when `inventaire.csv` is there. They are
+shown in the *Correspondance* tab of `viz/index.html`. They start from the whole GitLab inventory and
+from the Sonar × all GitLab search, so they do not depend on the `pratiques.csv` sample.
+`croisement-non-apparies.csv` (section 6) keeps its own, narrower scope; the two can disagree on
+purpose.
+
+### `gitlab-actifs-sans-sonar.csv`
+
+One row per GitLab repository with **5 human commits or more** in the window that no Sonar project
+points at surely, most active first. Repositories on the exclusion list are left out. A repository
+any sure pair names, in the crossing or in the Sonar × all GitLab search, is not here, and that
+includes every repository sharing a Sonar key.
+
+| Column | Meaning |
+|---|---|
+| `gitlab_path`, `gitlab_id` | The repository |
+| `commits_window`, `authors_window`, `last_activity_at`, `last_commit` | Its activity, from `inventaire.csv` |
+| `dans_selection` | `oui` if the deep pass read its CI and pom. `non`: only names and Sonar's DevOps binding could find it, so "not found" is weaker |
+| `ci_sonar` | `oui`/`non` from the CI, **empty when the CI was not read** |
+| `cle_lue` | The Sonar key the CI or the pom declares. A key with no Sonar project behind it is the clearest finding |
+| `candidat_sonar` | A Sonar project whose name resembles it: a suggestion, never counted |
+| `raison` | `clé Sonar lue dans la CI ou le pom, aucun projet Sonar ne la porte`, `la CI mentionne Sonar, clé non lue`, `ressemblance de nom, à confirmer`, `dans la sélection, aucune trace de Sonar`, `hors sélection : CI et pom non lus, …` |
+| `fork`, `exclu`, `lignes_modifiees` | As in `inventaire.csv` and `pratiques.csv` (lines: selected repositories only) |
+
+### `sonar-sans-gitlab.csv`
+
+One row per Sonar project that no repository carries surely, newest analysis first (never analysed
+last).
+
+| Column | Meaning |
+|---|---|
+| `sonar_key`, `sonar_name` | The Sonar project |
+| `etat` | `introuvable` (no candidate that counts), `suggestion à confirmer` (a probable repository, to confirm or reject in `appariement.csv`), `dépôt exclu` (the repository exists but the audit sets it aside at inventory time: exclusion list, empty, mirror, undiverged fork, no default branch) |
+| `raison` | For `introuvable`: why no candidate (`sous le seuil`, `ambigu`, `aucun candidat`, …). For the others, what is to be done or why the repository is set aside |
+| `gitlab_candidat`, `methode`, `confiance`, `score`, `autres_candidats` | The repository found, how, and the runners-up. Empty for `introuvable` |
+| `sq_analysisDate`, `sq_days_since_analysis`, `sq_ncloc` | From the Sonar inventory |
+| `alm`, `alm_repository` | Sonar's own binding. A binding to a repository the inventory does not hold is worth a look |
+
 ## 6. Views — `Vues --in croisement.csv`
 
 Extractions of `croisement.csv`, written next to it. No API calls, no joining,

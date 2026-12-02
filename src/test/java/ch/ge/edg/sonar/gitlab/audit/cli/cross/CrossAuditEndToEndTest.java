@@ -38,10 +38,19 @@ class CrossAuditEndToEndTest {
     expectSelfie(scrub(r.out(), dir)).toMatchDisk("stdout");
     expectSelfie(read(out)).toMatchDisk("croisement");
     expectSelfie(read(dir.resolve("out").resolve("sonar-gitlab.csv"))).toMatchDisk("sonarGitlab");
+    expectSelfie(read(dir.resolve("out").resolve("gitlab-actifs-sans-sonar.csv")))
+        .toMatchDisk("gitlabActifsSansSonar");
+    expectSelfie(read(dir.resolve("out").resolve("sonar-sans-gitlab.csv")))
+        .toMatchDisk("sonarSansGitlab");
     expectSelfie(read(dir.resolve("appariement.csv"))).toMatchDisk("appariement");
     assertThat(dir.resolve("appariement.csv.bak")).doesNotExist();
     try (Stream<Path> files = Files.list(dir.resolve("out"))) {
-      assertThat(files.count()).isEqualTo(2);
+      assertThat(files.map(f -> f.getFileName().toString()))
+          .containsExactlyInAnyOrder(
+              "croisement.csv",
+              "sonar-gitlab.csv",
+              "gitlab-actifs-sans-sonar.csv",
+              "sonar-sans-gitlab.csv");
     }
   }
 }

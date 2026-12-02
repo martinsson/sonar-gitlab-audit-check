@@ -175,6 +175,11 @@ the selection. Repositories found that way no longer count as active projects
 without Sonar. The derived methods are replayed on the exact pairs and the
 agreement is printed, so you can see what they are worth on your instance.
 
+Two complete lists of what the crossing cannot show come out of the same run:
+`gitlab-actifs-sans-sonar.csv` (GitLab repositories with 5 human commits or more that no Sonar
+project points at, from the whole inventory) and `sonar-sans-gitlab.csv` (Sonar projects no
+repository carries). They fill the *Correspondance* tab of the charts page; columns in `COLUMNS.md`.
+
 ### Correcting the pairs by hand
 
 The pairs are kept in `appariement.csv` next to `pratiques.csv` and replayed on
@@ -226,7 +231,7 @@ command that writes them.
 |---|---|
 | Coverage funnel | How many GitLab projects make it to a recent Sonar measure |
 | Activity × *measure* | Lines changed against issues/kLOC, coverage, new-code coverage, debt ratio… one dot per paired project; the top-right corner is where to act |
-| Active projects without Sonar | The most active unpaired projects, and whether their CI mentions Sonar |
+| Active projects without Sonar | The most active unpaired projects, 40 at a time ("40 de plus"), and whether their CI mentions Sonar |
 | Issue density drift | Where each project's issue density started and where it is now |
 | Practices by namespace | Share of each team's projects following each practice |
 | Map of the estate | Commits by namespace, coloured by quality gate, dark where Sonar sees nothing |
@@ -240,6 +245,10 @@ GitLab ones, or the reverse, shows side by side. Suggestions are listed, never
 followed. It adds what Sonar does not show for one project: trends from the
 history, GitLab activity, practices and the crossed indicators, with links to
 both instances once their URLs are filled in.
+
+The **Correspondance** tab holds two full, searchable tables: active GitLab repositories Sonar does not see,
+and Sonar projects no repository carries. They need `gitlab-actifs-sans-sonar.csv` and
+`sonar-sans-gitlab.csv`, written by `CrossAudit` next to `sonar-gitlab.csv`.
 
 The wheel zooms the y axis only; double-click resets. **Exporter une page
 autonome** downloads one HTML file with the charts, their data and the

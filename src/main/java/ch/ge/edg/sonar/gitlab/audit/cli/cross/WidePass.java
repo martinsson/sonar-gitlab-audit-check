@@ -25,8 +25,11 @@ record WidePass(
     boolean comma,
     Guards thresholds) {
 
+  /** Ce que la passe a trouvé, et l'inventaire qu'elle a lu pour le trouver. */
+  record Wide(SonarToGitlab.Result result, Csv.Table inventory) {}
+
   /** Chaque projet Sonar contre tout l'inventaire GitLab ; null sans inventaire. */
-  SonarToGitlab.@Nullable Result run(
+  @Nullable Wide run(
       Csv.Table sonar,
       Path gitlabFile,
       Result mapping,
@@ -35,7 +38,8 @@ record WidePass(
       throws IOException {
     Csv.Table inventory = inventory(gitlabFile, console);
     if (inventory == null) return null;
-    return SonarToGitlab.map(sonar, inventory, mapping.matches(), rejected, thresholds);
+    return new Wide(
+        SonarToGitlab.map(sonar, inventory, mapping.matches(), rejected, thresholds), inventory);
   }
 
   /** L'inventaire GitLab complet, s'il est là ; null sinon, et on dit pourquoi. */
@@ -56,7 +60,8 @@ record WidePass(
     return t;
   }
 
-  void write(SonarToGitlab.Result wide, Path gitlabFile, CrossReport console, Console stdout)
+  /** Écrit sonar-gitlab.csv et dit où il est ; rend son dossier, où vont les autres fichiers. */
+  Path write(SonarToGitlab.Result wide, Path gitlabFile, CrossReport console, Console stdout)
       throws IOException {
     console.wideIntro();
     Path wideFile =
@@ -65,5 +70,8 @@ record WidePass(
             : (out != null ? out : gitlabFile).toAbsolutePath().resolveSibling("sonar-gitlab.csv");
     SonarToGitlabCsv.write(wide, wideFile, comma);
     new SonarToGitlabReport(stdout).print(wide, wideFile);
+    Path absolute = wideFile.toAbsolutePath();
+    Path dir = absolute.getParent();
+    return dir != null ? dir : absolute;
   }
 }

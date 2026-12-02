@@ -24,6 +24,15 @@
 "team-d/iota-three";"noms ressemblants (TF-IDF)";"suggestion";"zz-other-key";"0.53";"team-e_lambda-svc (0.03)";"";"";"";"";"";"";"";"";"";"zz-other-key (0.53)";"team-d/iota-three";"actif";"23";"";"0";"";"";"";"";"";"false";"";"";"";"";"";"19";"";"";"";"";"zz-other-key";"(iota-three) Legacy";"2026-01-07";"";"600";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";""
 "team-d/kappa-four";"aucune";"none";"team-e_lambda-svc";"0.03";"";"sous le seuil";"";"";"";"";"";"";"";"";"team-e_lambda-svc (0.03, sous le seuil)";"team-d/kappa-four";"actif";"24";"";"0";"";"";"";"";"";"false";"";"";"";"";"";"20";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";""
 
+╔═ fullRunWithInventoryWritesCroisementSonarGitlabAndAppariement/gitlabActifsSansSonar ═╗
+﻿"gitlab_path";"gitlab_id";"commits_window";"authors_window";"last_activity_at";"last_commit";"dans_selection";"ci_sonar";"cle_lue";"candidat_sonar";"raison";"fork";"exclu";"lignes_modifiees"
+"team-b/gamma-api";"13";"50";"";"2026-02-01";"";"oui";"oui";"gamma-wrong";"";"clé Sonar lue dans la CI ou le pom, aucun projet Sonar ne la porte";"false";"";"800"
+"team-b/delta-portal";"14";"25";"";"2026-02-01";"";"oui";"non";"";"delta-portal-app";"ressemblance de nom, à confirmer";"false";"";""
+"team-d/kappa-four";"20";"24";"";"2026-02-01";"";"oui";"non";"";"";"dans la sélection, aucune trace de Sonar";"false";"";""
+"team-d/theta-two";"18";"22";"";"2026-02-01";"";"oui";"non";"";"";"dans la sélection, aucune trace de Sonar";"false";"";""
+"team-d/eta-one";"17";"21";"";"2026-02-01";"";"oui";"oui";"";"";"la CI mentionne Sonar, clé non lue";"false";"";""
+"team-f/mu-tool";"103";"15";"";"2026-01-20";"";"non";"";"";"mu-tool";"ressemblance de nom, à confirmer";"false";"";""
+
 ╔═ fullRunWithInventoryWritesCroisementSonarGitlabAndAppariement/sonarGitlab ═╗
 ﻿"sonar_key";"sonar_name";"gitlab_path";"gitlab_id";"methode";"confiance";"score";"autres_candidats";"raison";"cles_sonar_sur_ce_projet";"dans_selection";"gl_commits_window";"gl_last_activity_at";"gl_exclu";"sq_analysisDate";"sq_ncloc"
 "alpha-key";"Alpha Service";"team-a/alpha-service";"11";"croisement : clé lue dans la CI";"exact";"";"";"";"1";"oui";"30";"2026-02-01";"";"2026-01-10";"5000"
@@ -35,6 +44,12 @@
 "mu-tool";"Mu Tool";"team-f/mu-tool";"103";"nom court de la clé = dernier segment / nom GitLab (2 homonymes, départagés par activité GitLab)";"suggestion";"0.98";"team-f/mu-tool (0.98), alice/mu-tool (0.92)";"";"1";"non";"15";"2026-01-20";"";"2026-01-06";"700"
 "nu-thing";"Nu Thing";"";"";"aucune";"none";"";"";"aucun candidat";"";"";"";"";"";"";""
 "zz-other-key";"(iota-three) Legacy";"team-d/iota-three";"19";"nom Sonar = dernier segment / nom GitLab";"derived";"0.55";"";"";"1";"oui";"23";"2026-02-01";"";"2026-01-07";"600"
+
+╔═ fullRunWithInventoryWritesCroisementSonarGitlabAndAppariement/sonarSansGitlab ═╗
+﻿"sonar_key";"sonar_name";"etat";"raison";"gitlab_candidat";"methode";"confiance";"score";"autres_candidats";"sq_analysisDate";"sq_days_since_analysis";"sq_ncloc";"alm";"alm_repository"
+"delta-portal-app";"Delta Portal App";"suggestion à confirmer";"paire non sûre : à confirmer ou rejeter dans appariement.csv";"team-b/delta-portal";"noms ressemblants (TF-IDF)";"suggestion";"0.77";"";"2026-02-02";"";"3000";"";""
+"mu-tool";"Mu Tool";"suggestion à confirmer";"paire non sûre : à confirmer ou rejeter dans appariement.csv";"team-f/mu-tool";"nom court de la clé = dernier segment / nom GitLab (2 homonymes, départagés par activité GitLab)";"suggestion";"0.98";"team-f/mu-tool (0.98), alice/mu-tool (0.92)";"2026-01-06";"";"700";"";""
+"nu-thing";"Nu Thing";"introuvable";"aucun candidat";"";"aucune";"none";"";"";"";"";"";"";""
 
 ╔═ fullRunWithInventoryWritesCroisementSonarGitlabAndAppariement/stdout ═╗
 
@@ -143,6 +158,9 @@ Ressemblance de noms, jugée sur 3 paires sûres
     nom Sonar = dernier segment / nom GitLab : 1 d'accord, 0 non
     nom court de la clé = dernier segment / nom GitLab : 1 d'accord, 0 non
   Sonar × tout GitLab : 9 lignes → <tmp>/out/sonar-gitlab.csv
+
+  Actifs dans GitLab (5 commits ou plus), sans projet Sonar : 6 → <tmp>/out/gitlab-actifs-sans-sonar.csv
+  Projets Sonar sans dépôt GitLab sûr : 3 → <tmp>/out/sonar-sans-gitlab.csv
 
 2. Ce qu'aucun des deux rapports ne pouvait dire seul
 -----------------------------------------------------
