@@ -206,6 +206,16 @@ lint_scripts() {
   shellcheck -x -f gcc verify mvnw .mvn/use-jdk.sh .githooks/* ci/*.sh
 }
 
+# The files copied from the Unlockers skills library stay as synced: ci/library-sync.sh would erase
+# an edit. What this repository does differently goes in AGENTS.md.
+library_copies() {
+  local sha path
+  sed -n 's/^blob //p' .claude/unlockers-skills-library.txt | while read -r sha path; do
+    [ "$(git hash-object "$path" 2>/dev/null)" = "$sha" ] ||
+      echo "$path: not the synced library copy; put the change in AGENTS.md (ci/library-sync.sh)"
+  done
+}
+
 # The front-end's pure functions have node checks next to them (viz/*.check.js), run when node is
 # installed (it is on GitHub runners).
 viz_checks() {
@@ -324,8 +334,8 @@ grep -q -E 'Unsupported class file major version|Parsing failed in ParseLock' "$
 say "ratchet (no gate got looser)"
 checks_out=$(ratchet)
 checks_status=$?
-say "shell scripts (ShellCheck)"
-lint_out=$(lint_scripts)
+say "shell scripts (ShellCheck), library copies"
+lint_out=$(lint_scripts; library_copies)
 say "front-end checks (node)"
 viz_out=$(viz_checks)
 viz_status=$?

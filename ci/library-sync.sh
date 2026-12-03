@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Copies what this repository uses from the Unlockers skills library into .claude/, unchanged: the
-# review skills review-pr and review-slop, the merger agent, and docs/ (they link to it, and its
-# files link to each other). Never edit the copies: what this repository does differently goes in
-# AGENTS.md, which the library's skills read as "the project's conventions doc".
+# review skills review-pr and review-slop, the merger agent, and docs/ whole (the skills link into
+# it and its files into each other; a few files nothing here links to come along). The copies'
+# hashes go in .claude/unlockers-skills-library.txt, and ./verify fails on a copy edited by hand.
 #
 # Usage: ci/library-sync.sh [<git ref>]   (default: main), then review the diff and commit.
 set -euo pipefail
@@ -22,6 +22,9 @@ cp "$tmp/agents/merger.md" .claude/agents/
 {
   echo "Copied by ci/library-sync.sh from https://github.com/unlockers-ai/unlockers-skills-library"
   echo "commit $(git -C "$tmp" rev-parse HEAD)"
+  echo
+  find .claude/docs .claude/skills/review-pr .claude/skills/review-slop .claude/agents/merger.md \
+    -type f | sort | while read -r f; do echo "blob $(git hash-object "$f") $f"; done
   echo
   cat "$tmp/LICENSE"
 } >.claude/unlockers-skills-library.txt

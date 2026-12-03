@@ -127,8 +127,8 @@ gh pr create --fill          # auto-merge.yml sets it to merge when green
 ```
 
 **GitHub.** `.github/workflows/verify.yml`, `revue.yml` and `auto-merge.yml`. The `main`
-ruleset requires a pull request (no approval) and the `verify`, `review-pr` and `review-slop`
-checks. It also refuses force pushes and deletion, with no bypass. The
+ruleset requires a pull request (no approval) and the `verify` check, plus the two review checks
+(`AGENTS.md`). It also refuses force pushes and deletion, with no bypass. The
 repository allows auto-merge and deletes merged branches. Pull requests from
 forks run the checks but never merge themselves: on a public repository, that
 would let anyone land code that merely passes the tests.

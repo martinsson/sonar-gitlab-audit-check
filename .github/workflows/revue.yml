@@ -28,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }} # the line numbers of the findings
           fetch-depth: 0 # the diff and the commits since the base
       - name: Claude Code
         run: npm install --global @anthropic-ai/claude-code@2.1.335
