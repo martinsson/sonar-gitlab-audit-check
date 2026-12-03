@@ -55,9 +55,8 @@ class GitlabActivityAuditSelectionTest extends GitlabActivityAuditTestBase {
   }
 
   private Cli.Result runDefault(String... extra) {
-    fake.enterprise(false).group("team", projects.toArray());
-    List<String> args =
-        new ArrayList<>(List.of("--group", "team", "--out-dir", tmp.toString(), "--graphql=false"));
+    fake.enterprise(false).instance(projects.toArray());
+    List<String> args = new ArrayList<>(List.of("--out-dir", tmp.toString(), "--graphql=false"));
     args.addAll(List.of(extra));
     return super.run(args.toArray(String[]::new));
   }

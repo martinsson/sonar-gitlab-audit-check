@@ -53,7 +53,7 @@ import picocli.CommandLine.Option;
  *
  * <pre>
  * jbang SonarAuditCheck.java --csv projets.csv
- * jbang GitlabActivityAudit.java --group mon/groupe --deep --out-dir ./audit
+ * jbang GitlabActivityAudit.java --deep --out-dir ./audit
  * jbang CrossAudit.java --sonar projets.csv --gitlab ./audit/pratiques.csv  *     --out croisement.csv
  * </pre>
  */
@@ -73,7 +73,7 @@ import picocli.CommandLine.Option;
       "Les deux fichiers d'entrée viennent des deux autres outils :",
       "",
       "  1. SonarAuditCheck --csv projets.csv",
-      "  2. GitlabActivityAudit --group mon/groupe --deep --out-dir ./audit",
+      "  2. GitlabActivityAudit --deep --out-dir ./audit",
       "  3. CrossAudit --sonar projets.csv --gitlab ./audit/pratiques.csv \\",
       "         --out ./audit/croisement.csv",
       "",

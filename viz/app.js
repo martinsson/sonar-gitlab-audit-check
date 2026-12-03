@@ -42,7 +42,7 @@ const Viz = {
     const t = new Date(m.generated);
     const when = Number.isNaN(t.getTime()) ? String(m.generated || '?')
       : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
-    p.textContent = `Généré le ${when}${m.group ? `, groupe ${m.group}` : ''}. `;
+    p.textContent = `Généré le ${when}. `;
     if (m.pipeline) {
       const a = document.createElement('a');
       a.href = m.pipeline;

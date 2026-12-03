@@ -8,7 +8,6 @@
 #   python3 -m http.server -d public   # then http://localhost:8000 (file:// cannot fetch the CSVs)
 #
 # Optional variables:
-#   AUDIT_GROUP        GitLab group to audit (default: the whole instance)
 #   AUDIT_SINCE        activity window in days (--since, default 90)
 #   AUDIT_TOP          deep-pass budget (--top, default 200)
 #   AUDIT_EXCLUSIONS   exclusions file, read on both sides (default: exclusions.txt, if present)
@@ -49,7 +48,6 @@ fi
 # Unquoted on purpose: extra options are split on spaces.
 read -r -a sonar_args <<<"${AUDIT_SONAR_ARGS:-}"
 read -r -a gitlab_args <<<"${AUDIT_GITLAB_ARGS:-}"
-[ -n "${AUDIT_GROUP:-}" ] && gitlab_args+=(--group "$AUDIT_GROUP")
 [ -n "${AUDIT_SINCE:-}" ] && gitlab_args+=(--since "$AUDIT_SINCE")
 [ -n "${AUDIT_TOP:-}" ] && gitlab_args+=(--top "$AUDIT_TOP")
 
@@ -93,7 +91,6 @@ cat >"$PUBLIC/data/manifest.json" <<EOF
   "pipeline": $(json_string "${CI_PIPELINE_URL:-}"),
   "sonar_url": $(json_string "$SONAR_URL"),
   "gitlab_url": $(json_string "$GITLAB_URL"),
-  "group": $(json_string "${AUDIT_GROUP:-}"),
   "files": $files,
   "extras": $extras
 }

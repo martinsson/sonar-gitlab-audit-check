@@ -8,7 +8,6 @@ import static com.diffplug.selfie.Selfie.expectSelfie;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.ge.edg.sonar.gitlab.audit.testing.Cli;
-import ch.ge.edg.sonar.gitlab.audit.testing.FakeHttpServer.Request;
 import ch.ge.edg.sonar.gitlab.audit.testing.FakeHttpServer.Response;
 import ch.ge.edg.sonar.gitlab.audit.testing.GitlabFake;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -49,7 +48,7 @@ class GitlabActivityAuditInventoryTest extends GitlabActivityAuditTestBase {
   void everyExclusionReasonIsCountedAndWritten() {
     Path exclusions = write("exclusions.txt", "# synthetic\nteam-a/excluded-*  # list\n\n");
     fake.enterprise(false)
-        .group("team-a", (Object[]) everyKindOfProject())
+        .instance((Object[]) everyKindOfProject())
         .commits(1, daily("a", "alice", 6))
         .commits(6, daily("f", "bob", 3))
         .commits(11, daily("g", "carol", 1));
@@ -57,8 +56,6 @@ class GitlabActivityAuditInventoryTest extends GitlabActivityAuditTestBase {
 
     Cli.Result r =
         run(
-            "--group",
-            "team-a",
             "--exclusions",
             exclusions.toString(),
             "--csv",
@@ -74,19 +71,12 @@ class GitlabActivityAuditInventoryTest extends GitlabActivityAuditTestBase {
   void outDirGetsTheInventory() {
     Path exclusions = write("exclusions.txt", "team-a/excluded-*\n");
     fake.enterprise(false)
-        .group("team-a", (Object[]) everyKindOfProject())
+        .instance((Object[]) everyKindOfProject())
         .commits(1, daily("a", "alice", 6))
         .commits(6, daily("f", "bob", 3));
     Path outDir = tmp.resolve("audit");
 
-    Cli.Result r =
-        run(
-            "--group",
-            "team-a",
-            "--exclusions",
-            exclusions.toString(),
-            "--out-dir",
-            outDir.toString());
+    Cli.Result r = run("--exclusions", exclusions.toString(), "--out-dir", outDir.toString());
 
     assertOk(r);
     expectSelfie(file(outDir.resolve("inventaire.csv"))).toMatchDisk("inventaire");
@@ -95,32 +85,15 @@ class GitlabActivityAuditInventoryTest extends GitlabActivityAuditTestBase {
   }
 
   @Test
-  void groupRequestCarriesTheScopeParameters() {
-    fake.enterprise(false).group("team-a/sub", project(1, "team-a/sub/alpha"));
-    run("--group", "team-a/sub");
-    Request req = fake.server().requests("/api/v4/groups/team-a%2Fsub/projects").getFirst();
-    assertThat(req.target())
-        .isEqualTo(
-            "/api/v4/groups/team-a%2Fsub/projects?include_subgroups=true&with_shared=false"
-                + "&statistics=true&archived=false&per_page=100&page=1");
-  }
-
-  @Test
-  void subgroupsAndArchivedCanBeIncluded() {
+  void archivedProjectsCanBeIncluded() {
     fake.enterprise(false)
-        .group(
-            "team-a", project(1, "team-a/alpha"), project(2, "team-a/old").put("archived", true));
-    Cli.Result r = run("--group", "team-a", "--include-subgroups=false", "--include-archived");
-    Request req = fake.server().requests("/api/v4/groups/team-a/projects").getFirst();
-    assertThat(req.target())
-        .isEqualTo(
-            "/api/v4/groups/team-a/projects?include_subgroups=false&with_shared=false"
-                + "&statistics=true&per_page=100&page=1");
+        .instance(project(1, "team-a/alpha"), project(2, "team-a/old").put("archived", true));
+    Cli.Result r = run("--include-archived");
     assertThat(r.out()).contains("Retenus pour analyse            : 2 (100 % du parc)");
   }
 
   @Test
-  void withoutGroupTheWholeInstanceIsListed() {
+  void theWholeInstanceIsListed() {
     fake.enterprise(false).instance(project(1, "team-a/alpha"), project(2, "team-b/beta"));
     Cli.Result r = run();
     assertOk(r);
@@ -135,23 +108,16 @@ class GitlabActivityAuditInventoryTest extends GitlabActivityAuditTestBase {
   }
 
   @Test
-  void aBlankGroupMeansTheWholeInstance() {
-    fake.enterprise(false).instance(project(1, "team-a/alpha"));
-    run("--group", " ");
-    assertThat(fake.server().requests("/api/v4/projects")).hasSize(1);
-  }
-
-  @Test
   void theInventoryFollowsPagination() {
     fake.enterprise(false)
         .route(
-            "/api/v4/groups/team-a/projects",
+            "/api/v4/projects",
             req ->
                 "1".equals(req.param("page"))
                     ? Response.json(GitlabFake.toJson(List.of(project(1, "team-a/alpha"))))
                         .withHeader("X-Next-Page", "2")
                     : Response.json(GitlabFake.toJson(List.of(project(2, "team-a/beta")))));
-    Cli.Result r = run("--group", "team-a");
+    Cli.Result r = run();
     assertThat(r.out()).contains("Projets retournés               : 2\n");
   }
 
@@ -173,10 +139,10 @@ class GitlabActivityAuditInventoryTest extends GitlabActivityAuditTestBase {
   }
 
   @Test
-  void aProjectsFileWinsOverAGroup() {
+  void aProjectsFileSkipsTheInstanceListing() {
     Path list = write("projects.txt", "team-a/alpha\n");
     fake.enterprise(false).byPath(project(1, "team-a/alpha"));
-    run("--projects", list.toString(), "--group", "team-b", "--concurrency", "4");
-    assertThat(fake.server().requests("/api/v4/groups/team-b/projects")).isEmpty();
+    run("--projects", list.toString(), "--concurrency", "4");
+    assertThat(fake.server().requests("/api/v4/projects")).isEmpty();
   }
 }
