@@ -128,7 +128,7 @@ class KeysTest {
   void prefixIsThePartBeforeTheLastColonOrTheFirstSeparator() {
     assertThat(Keys.prefix("grp.alpha:svc")).isEqualTo("grp.alpha:");
     assertThat(Keys.prefix("a:b:c")).isEqualTo("a:b:");
-    assertThat(Keys.prefix("dsi_paie_front")).isEqualTo("dsi_");
+    assertThat(Keys.prefix("acme_web_front")).isEqualTo("acme_");
     assertThat(Keys.prefix("a.b/c")).isEqualTo("a.");
     assertThat(Keys.prefix("x/y")).isEqualTo("x/");
     assertThat(Keys.prefix("x-y")).isEqualTo("x-");

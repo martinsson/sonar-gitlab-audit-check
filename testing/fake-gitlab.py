@@ -165,7 +165,7 @@ sonarqube-check:
 # le scanner Maven prendre groupId:artifactId du pom — la clé est dans le dépôt,
 # pas dans la CI.
 CI_COMPONENT = """include:
-  - component: $CI_SERVER_FQDN/DEVELOPPEUR-EDG/gitlab-components/sonar/purge-cache-before@2.0.3
+  - component: $CI_SERVER_FQDN/EQUIPE-A/gitlab-components/sonar/purge-cache-before@2.0.3
 stages:
   - build
   - quality
@@ -173,7 +173,7 @@ stages:
 
 # Le même, avec la surcharge : la clé explicite doit gagner sur le pom.
 CI_COMPONENT_KEY = """include:
-  - component: $CI_SERVER_FQDN/DEVELOPPEUR-EDG/gitlab-components/sonar/purge-cache-before@2.0.3
+  - component: $CI_SERVER_FQDN/EQUIPE-A/gitlab-components/sonar/purge-cache-before@2.0.3
     inputs:
       project_key: equipe-d-sans-total
 stages:

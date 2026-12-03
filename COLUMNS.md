@@ -434,7 +434,7 @@ display name (that one is `CI_PROJECT_TITLE`).
 (`include: component: …/gitlab-components/sonar/…`) takes an optional
 `project_key` input. Left empty, the Maven scanner defaults to
 `groupId:artifactId` from the `pom.xml` — which is why the instance's keys look
-like `ch.ge.logement.sidlo:sidlo`. `cle_sonar` then reads `variable non
+like `ch.ge.equipe-a:service-a`. `cle_sonar` then reads `variable non
 résolue : ${SONAR_PROJECT_KEY}`, and `cle_pom` carries the key. When
 `project_key` is set, it lands in `cle_sonar` (read from the rendered job via
 `ci/lint`, or from the `inputs:` of the include in the fallback, which does not

@@ -70,9 +70,9 @@ public final class Keys {
    * <p>Exemples :
    *
    * <ul>
-   *   <li>DEVELOPPEUR-LOGEMENT/6496-sidlo/sidlo → sidlo
-   *   <li>DEVELOPPEUR-AFC/afc.refonte/AFC_rtaxpm → afc-rtaxpm
-   *   <li>DEVELOPPEUR-PHP/9949-fao → fao
+   *   <li>EQUIPE-A/1234-service-a/service-a → service-a-service-a
+   *   <li>EQUIPE-B/module.refonte/MODULE_taxe → module-refonte-module-taxe
+   *   <li>EQUIPE-C/1234-service-c → service-c
    *   <li>INFRA/terraform-module-openshift-x → terraform-module-openshift-x
    * </ul>
    */
@@ -103,9 +103,10 @@ public final class Keys {
    * <p>Exemples :
    *
    * <ul>
-   *   <li>ch.ge.logement.sidlo:sidlo → [ch-ge-logement-sidlo-sidlo, sidlo]
-   *   <li>ch.ge.afc.refonte.rtaxpm:AFC_rtaxpm → [ch-ge-afc-refonte-rtaxpm-afc-rtaxpm, afc-rtaxpm]
-   *   <li>9949-fao → [9949-fao, fao]
+   *   <li>ch.ge.equipe-a:service-a → [ch-ge-equipe-a-service-a, service-a]
+   *   <li>ch.ge.module.refonte.taxe:MODULE_taxe → [ch-ge-module-refonte-taxe-module-taxe,
+   *       module-taxe]
+   *   <li>1234-service-c → [1234-service-c, service-c]
    * </ul>
    *
    * <p>Une clé null lève NullPointerException avant le test qui la prévoit : c'est le comportement
@@ -129,8 +130,8 @@ public final class Keys {
 
   /**
    * Extrait le nom court d'une clé Sonar : après le ":" ou le dernier segment. {@code
-   * ch.ge.afc.refonte.rtaxpm:AFC_rtaxpm} → {@code AFC_rtaxpm} {@code ch.ge.ael:ge-televerse-back} →
-   * {@code ge-televerse-back} {@code 9949-fao} → {@code fao} (sans numéro de ticket)
+   * ch.ge.module.refonte.taxe:MODULE_taxe} → {@code MODULE_taxe} {@code ch.ge.equipe-b:web-service}
+   * → {@code web-service} {@code 1234-service-c} → {@code service-c} (sans numéro de ticket)
    */
   public static String extractShortName(String sonarKey) {
     // D'abord essayer après le ":"
@@ -146,7 +147,7 @@ public final class Keys {
     return stripTicketNumber(sonarKey.trim());
   }
 
-  /** Retire un numéro de ticket en début de nom : {@code 9949-fao} → {@code fao}. */
+  /** Retire un numéro de ticket en début de nom : {@code 1234-service-c} → {@code service-c}. */
   public static String stripTicketNumber(String name) {
     String trimmed = name.trim();
     int dash = trimmed.indexOf('-');
@@ -156,7 +157,7 @@ public final class Keys {
     return trimmed;
   }
 
-  /** `ch.ge.afc.refonte:AFC_raff2` → `ch.ge.afc.refonte:` ; `dsi_paie_front` → `dsi_`. */
+  /** `ch.ge.module.refonte:MODULE_v2` → `ch.ge.module.refonte:` ; `acme_web_front` → `acme_`. */
   public static String prefix(String key) {
     int colon = key.lastIndexOf(':');
     if (colon > 0) return key.substring(0, colon + 1);
