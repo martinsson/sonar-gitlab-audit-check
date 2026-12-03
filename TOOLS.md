@@ -172,7 +172,28 @@ shortlist. Never-analysed and stale projects are not ranked; the rest is ranked
 by percentile inside size strata, and a missing metric is dropped rather than
 read as zero. The method is in `ANALYSIS.md`.
 
-## One project up close: `GitLabProjectReport.java`
+## One project up close: `ci/build-project.sh`
+
+A focus on one project takes three tools; one command runs them, into a folder of its own:
+
+```bash
+GITLAB_URL=... GITLAB_APP_TOKEN=... JIRA_URL=... JIRA_TOKEN=... \
+  ci/build-project.sh group/subgroup/project ABC      # ABC: the project's Jira key, optional
+python3 -m http.server -d public                     # then projet.html#g:group/subgroup/project
+```
+
+| Piece | Tool | In `public/projets/<path>/` |
+|---|---|---|
+| How the project is worked on | `GitLabProjectReport` (below) | `rapport.txt` |
+| Work received, cycle, versions | `JiraExtract --project ABC --days 90` (`dora/README.md`) | `jira-*.csv` |
+| The four DORA measures | `DoraProject --days 365` (`dora/README.md`) | `dora/dora.html` |
+
+The script's header lists its variables (each tool's window, `DORA_TAG_PATTERN`, `JIRA_INSECURE`).
+The Jira key is not in the GitLab data: `DoraLocate` suggests it (`dora/README.md`). Another
+project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
+that project's page. Run a tool alone only when you want that piece alone.
+
+### `GitLabProjectReport.java` alone
 
 ```bash
 jbang GitLabProjectReport.java --path group/subgroup/project

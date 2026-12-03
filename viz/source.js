@@ -15,6 +15,8 @@
  *   load(files)      donne des fichiers à lire ; autoload() va chercher ceux que le déploiement publie
  *                    et rend leur provenance, ou null ; bindUi(input, zone) branche le sélecteur et
  *                    le glisser-déposer. Une source sans fichiers les laisse vides, ou ne les fournit pas
+ *   projectAnalysis(path)  facultatif : l'analyse ciblée d'un projet GitLab, ou null :
+ *                    { path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }
  *
  * ── Le modèle : ce que get() rend ───────────────────────────────────────────────────────────
  * Les nombres sont des number, les instants des millisecondes (Date.now()), les booléens des

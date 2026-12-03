@@ -227,4 +227,28 @@ src.loadTexts([{ name: 'jira-structure.yaml', text: 'projects:\n  ABC:\n    boar
 assert.equal(src.get().structure.file, 'jira-structure.yaml');
 assert.equal(src.get().structure.parsed.projects.ABC.board, 'scrum');
 
+// Deux projets analysés chacun dans son dossier : leurs fichiers Jira, chargés ensemble, s'additionnent
+const two = new CsvSource();
+two.loadTexts([
+  { name: 'jira-tickets.csv', text: 'cle;projet;type;cree_le\nABC-1;ABC;Story;2026-03-01\nABC-2;ABC;Bug;2026-03-02\n' },
+  { name: 'jira-transitions.csv', text: 'cle;le;de;vers;categorie_vers\nABC-1;2026-03-03;A faire;En cours;indeterminate\n' },
+  { name: 'jira-tickets.csv', text: 'cle;projet;type;cree_le\nXYZ-1;XYZ;Story;2026-03-05\nABC-2;ABC;Story;2026-03-02\n' },
+  { name: 'jira-transitions.csv', text: 'cle;le;de;vers;categorie_vers\nXYZ-1;2026-03-06;A faire;En cours;indeterminate\n' },
+]);
+const merged = two.get().jira;
+assert.deepEqual(merged.tickets.map(t => t.key), ['ABC-1', 'ABC-2', 'XYZ-1']);  // pas de doublon
+assert.equal(merged.tickets.find(t => t.key === 'ABC-2').type, 'Story');       // le dernier lu l'emporte
+assert.equal(merged.tickets.process, false);
+assert.equal(merged.transitions.length, 2);
+assert.equal(two.dataset('jira').name, 'jira-tickets.csv, jira-tickets.csv');
+// Un chargement suivant remplace, comme avant : redéposer un fichier ne double rien
+two.loadTexts([{ name: 'jira-tickets.csv', text: 'cle;projet;type;cree_le\nABC-1;ABC;Story;2026-03-01\n' }]);
+assert.equal(two.get().jira.tickets.length, 1);
+// Les autres jeux : le dernier fichier du chargement l'emporte
+two.loadTexts([
+  { name: 'a.csv', text: 'id;path;selectionne\n1;g/a;true\n' },
+  { name: 'b.csv', text: 'id;path;selectionne\n2;g/b;true\n' },
+]);
+assert.deepEqual(two.get().gitlab.map(g => g.path), ['g/b']);
+
 console.log('source-csv.check.js : OK');
