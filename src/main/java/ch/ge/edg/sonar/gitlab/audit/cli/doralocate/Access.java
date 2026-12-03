@@ -31,7 +31,7 @@ final class Access {
     Gitlab.Connection c =
         new Gitlab.Connection(
             Stop.require(url, "GITLAB_URL"),
-            Stop.require(token, "GITLAB_TOKEN"),
+            Stop.require(token, "GITLAB_APP_TOKEN"),
             TIMEOUT_SECONDS,
             insecure,
             null);

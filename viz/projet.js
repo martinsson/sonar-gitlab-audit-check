@@ -243,7 +243,7 @@ function targetedAnalyses(paths) {
 
 function targetedSection(analyses) {
   const body = [el('p', 'help',
-    "Ce projet a été analysé seul (ci/build-project.sh) : son dossier garde le rapport de GitLabProjectReport et l'extraction Jira, sans toucher au reste.")];
+    "Ce projet a été analysé seul (ci/build-project.sh) : son dossier garde le rapport GitLab, l'extraction Jira et la page DORA, sans toucher au reste.")];
   for (const a of analyses) {
     const t = new Date(a.generated);
     const when = Number.isNaN(t.getTime()) ? String(a.generated || '?')
@@ -254,6 +254,7 @@ function targetedSection(analyses) {
       p.append(Object.assign(el('a', '', f.name), { href: f.url }));
     });
     body.push(p);
+    if (a.failed.length) body.push(el('p', 'note', `En échec lors de cette analyse : ${a.failed.join(', ')}.`));
   }
   return section('Analyse ciblée', ...body);
 }

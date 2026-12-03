@@ -24,7 +24,7 @@ final class Connections {
   @Option(names = "--gitlab-url", defaultValue = "${env:GITLAB_URL}")
   @Nullable String gitlabUrl;
 
-  @Option(names = "--gitlab-token", defaultValue = "${env:GITLAB_TOKEN}")
+  @Option(names = "--gitlab-token", defaultValue = "${env:GITLAB_APP_TOKEN}")
   @Nullable String gitlabToken;
 
   @Option(names = "--gocd-url", defaultValue = "${env:GOCD_URL}")
@@ -48,7 +48,7 @@ final class Connections {
     Gitlab.Connection c =
         new Gitlab.Connection(
             Stop.require(gitlabUrl, "GITLAB_URL"),
-            Stop.require(gitlabToken, "GITLAB_TOKEN"),
+            Stop.require(gitlabToken, "GITLAB_APP_TOKEN"),
             TIMEOUT_SECONDS,
             insecure,
             null);

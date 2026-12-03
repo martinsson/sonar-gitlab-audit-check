@@ -9,7 +9,7 @@ Un seul lien avec le reste de ce dépôt : le comptage des lignes est dans
 inclut par `//SOURCES` et que `./verify` teste. Lancer le script depuis une copie du dépôt.
 
 ```bash
-export GITLAB_URL=https://gitlab.example.com GITLAB_TOKEN=glpat-xxxxxxxx
+export GITLAB_URL=https://gitlab.example.com GITLAB_APP_TOKEN=glpat-xxxxxxxx
 jbang FrontendInventory.java                    # → frontend.csv, fenêtre de 90 jours
 jbang FrontendInventory.java --days 30 --out f.csv --limit 50
 jbang FrontendInventory.java --seuil-front 10 --threads 4 --profondeur 4

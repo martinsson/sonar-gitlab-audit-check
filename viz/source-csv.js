@@ -297,6 +297,9 @@ const csvStructureParser = () => {
   return typeof require !== 'undefined' ? require('./jira-structure.js') : null;
 };
 
+/** Un chemin relatif (a/b/c) en URL : chaque segment encodé, les / gardés. */
+const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
+
 /** Le JSON à cette adresse, ou null s'il n'y en a pas. */
 async function fetchJson(url) {
   try {
@@ -384,7 +387,7 @@ class CsvSource {
     if (!manifest && !index) return null;
     const projects = [];
     for (const path of (index && index.projects) || []) {
-      const dir = 'projets/' + path.split('/').map(encodeURIComponent).join('/') + '/';
+      const dir = 'projets/' + encodePath(path) + '/';
       const m = await fetchJson(dir + 'manifest.json');
       if (m) projects.push({ dir, manifest: m });
     }
@@ -392,7 +395,7 @@ class CsvSource {
     // leurs fichiers Jira s'additionnent.
     const wanted = [
       ...((manifest && manifest.files) || []).map(name => ({ name, url: 'data/' + encodeURIComponent(name) })),
-      ...projects.flatMap(p => (p.manifest.files || []).map(name => ({ name, url: p.dir + encodeURIComponent(name) }))),
+      ...projects.flatMap(p => (p.manifest.files || []).map(name => ({ name, url: p.dir + encodePath(name) }))),
     ];
     const files = await Promise.all(wanted.map(async ({ name, url }) => {
       const r = await fetch(url, { cache: 'no-cache' });
@@ -403,7 +406,8 @@ class CsvSource {
     await this.load(files.filter(Boolean));
     this._projects = projects.map(({ dir, manifest: m }) => ({
       path: m.project, jira: m.jira || null, generated: m.generated || null, pipeline: m.pipeline || null,
-      files: [...(m.files || []), ...(m.extras || [])].map(name => ({ name, url: dir + encodeURIComponent(name) })),
+      failed: m.failed || [],
+      files: [...(m.files || []), ...(m.extras || [])].map(name => ({ name, url: dir + encodePath(name) })),
     }));
     // Des dossiers de projets sans rapport d'ensemble : chargés, mais pas de provenance à montrer.
     if (!manifest) return null;
@@ -417,7 +421,7 @@ class CsvSource {
 
   /**
    * L'analyse ciblée d'un projet GitLab (ci/build-project.sh), si autoload en a trouvé une :
-   * { path, jira, generated, pipeline, files: [{ name, url }] }, ou null.
+   * { path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }, ou null.
    */
   projectAnalysis(path) {
     return (this._projects || []).find(p => p.path === path) || null;

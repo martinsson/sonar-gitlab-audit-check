@@ -4,7 +4,7 @@
 # in data/, and data/manifest.json, which the pages read when they open.
 #
 # The CI job `pages` (ci/audit-pages.yml) runs it; it runs the same way locally:
-#   SONAR_URL=... SONAR_TOKEN=... GITLAB_URL=... GITLAB_TOKEN=... ci/build-pages.sh
+#   SONAR_URL=... SONAR_TOKEN=... GITLAB_URL=... GITLAB_APP_TOKEN=... ci/build-pages.sh
 #   python3 -m http.server -d public   # then http://localhost:8000 (file:// cannot fetch the CSVs)
 #
 # Optional variables:
@@ -28,7 +28,7 @@ cd "$(dirname "$0")/.."
 WORK=${AUDIT_WORK:-target/pages-audit}
 PUBLIC=${PUBLIC_DIR:-public}
 
-require_vars SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_TOKEN
+require_vars SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_APP_TOKEN
 build_tools
 
 # The site is rebuilt, except projets/: the analyses of one project (ci/build-project.sh) stay.

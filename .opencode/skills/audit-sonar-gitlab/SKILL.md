@@ -25,7 +25,7 @@ relancent gratuitement. Méthode : `README.md`, `ANALYSIS.md`, `GITLAB_ANALYSIS.
 
 ```bash
 export SONAR_URL=https://sonar…   SONAR_TOKEN=squ_…      # User token, pas un jeton d'analyse
-export GITLAB_URL=https://gitlab… GITLAB_TOKEN=glpat-…   # portée read_api
+export GITLAB_URL=https://gitlab… GITLAB_APP_TOKEN=glpat-…   # portée read_api
 ```
 
 Vérifier qu'ils sont présents (`[ -n "$SONAR_TOKEN" ]`) sans jamais les afficher. JBang télécharge

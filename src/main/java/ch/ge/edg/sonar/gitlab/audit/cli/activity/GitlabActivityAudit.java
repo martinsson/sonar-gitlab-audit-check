@@ -42,7 +42,7 @@ import picocli.CommandLine.Option;
  *
  * <pre>
  * export GITLAB_URL=https://gitlab.example.com
- * export GITLAB_TOKEN=glpat-xxxxxxxx   # portée read_api suffit
+ * export GITLAB_APP_TOKEN=glpat-xxxxxxxx   # portée read_api suffit
  * jbang GitlabActivityAudit.java --group mon/groupe
  * jbang GitlabActivityAudit.java --top 200 --csv inventaire.csv
  * jbang GitlabActivityAudit.java --group mon/groupe --deep --pratiques prat.csv
@@ -85,7 +85,7 @@ import picocli.CommandLine.Option;
       "Le dictionnaire des colonnes est dans COLUMNS.md, la méthode dans",
       "GITLAB_ANALYSIS.md.",
       "",
-      "GITLAB_URL et GITLAB_TOKEN peuvent remplacer --url et --token.",
+      "GITLAB_URL et GITLAB_APP_TOKEN peuvent remplacer --url et --token.",
       "Le jeton n'a besoin que de la portée read_api ; son porteur doit être",
       "Reporter sur les projets à mesurer.",
     })

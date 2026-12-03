@@ -37,7 +37,7 @@ import picocli.CommandLine.Option;
  *
  * <pre>
  * export GITLAB_URL=https://gitlab.example.com   # défaut : gitlab.com
- * export GITLAB_TOKEN=glpat_xxxxxxxx             # PAT, portée read_api
+ * export GITLAB_APP_TOKEN=glpat_xxxxxxxx             # PAT, portée read_api
  * jbang GitLabProjectReport.java --path groupe/sous-groupe/projet
  * jbang GitLabProjectReport.java --path groupe/projet --days 365
  * </pre>

@@ -3,20 +3,31 @@
 # project, or rebuilding the whole report (ci/build-pages.sh), never touches it; analysing the same
 # project again replaces it.
 #
-#   GITLAB_URL=... GITLAB_TOKEN=... ci/build-project.sh group/sub/project
+#   GITLAB_URL=... GITLAB_APP_TOKEN=... ci/build-project.sh group/sub/project
 #   JIRA_URL=... JIRA_TOKEN=... ci/build-project.sh group/sub/project ABC     # with Jira project ABC
+#   (on Windows, from Git Bash)
 #   python3 -m http.server -d public   # then http://localhost:8000/projet.html
 #
-# The folder holds what projet.html shows for that project on top of the whole report:
+# The folder is the project's dossier (the recipe of the rapport-projet-gitlab skill), each piece
+# from one tool:
 #   rapport.txt        GitLabProjectReport: cadence, contributors, merge requests, findings
 #   jira-*.csv         JiraExtract --project <key>: tickets, status changes, versions (with a key)
-#   manifest.json      the project, the Jira key, when, and the files
-# and public/projets/index.json lists every project folder, for the pages to find them.
+#   dora/dora.html     DoraProject: the four DORA measures, a page of its own
+#   manifest.json      the project, the Jira key, when, the files, and the pieces that failed
+# and public/projets/index.json lists every project folder, for the pages to find them. projet.html
+# shows the folder on that project's page, on top of the whole report.
+#
+# The pieces are independent: one that fails is reported and the others are kept; the script then
+# ends with status 1.
 #
 # Optional variables:
-#   PROJECT_DAYS     window in days, for both tools (default: theirs, 180 and 365)
-#   PUBLIC_DIR       the site (default public)
-#   AUDIT_CP         classpath of tools already built (skips the Maven build)
+#   REPORT_DAYS        GitLabProjectReport window (default: its own, 180)
+#   JIRA_DAYS          JiraExtract window (default 90)
+#   DORA_DAYS          DoraProject period (default 365)
+#   DORA_TAG_PATTERN   release tags that count as deployments (default: DoraProject's, vYYYYMMDD)
+#   JIRA_INSECURE      true: accept the self-signed certificate of Jira (JiraExtract, DoraProject)
+#   PUBLIC_DIR         the site (default public)
+#   AUDIT_CP           classpath of tools already built (skips the Maven build)
 #
 # Tokens come from the environment and are never printed. The output is client data: never commit
 # it, and publish it only where access is limited to the project's members.
@@ -40,33 +51,57 @@ case "/$path/" in
   ;;
 esac
 
-require_vars GITLAB_URL GITLAB_TOKEN
+require_vars GITLAB_URL GITLAB_APP_TOKEN
 [ -z "$jira" ] || require_vars JIRA_URL JIRA_TOKEN
 build_tools
 
 PUBLIC=${PUBLIC_DIR:-public}
 OUT="$PUBLIC/projets/$path"
-days=()
-[ -n "${PROJECT_DAYS:-}" ] && days=(--days "$PROJECT_DAYS")
+insecure=()
+[ "${JIRA_INSECURE:-}" = true ] && insecure=(--insecure)
+report_days=()
+[ -n "${REPORT_DAYS:-}" ] && report_days=(--days "$REPORT_DAYS")
+tags=()
+[ -n "${DORA_TAG_PATTERN:-}" ] && tags=(--release-tag-pattern "$DORA_TAG_PATTERN")
+jira_args=()
+[ -n "$jira" ] && jira_args=(--jira "$jira" "${insecure[@]+"${insecure[@]}"}")
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
+failed=()
 
 step "GitLabProjectReport: $path"
 tool projectreport.GitLabProjectReport --path "$path" --color never \
-  "${days[@]+"${days[@]}"}" >"$OUT/rapport.txt"
+  "${report_days[@]+"${report_days[@]}"}" >"$OUT/rapport.txt" || failed+=(GitLabProjectReport)
 
 if [ -n "$jira" ]; then
   step "JiraExtract: $jira"
-  tool jiraextract.JiraExtract --project "$jira" --out-dir "$OUT" --no-raw \
-    "${days[@]+"${days[@]}"}"
+  tool jiraextract.JiraExtract --project "$jira" --days "${JIRA_DAYS:-90}" --out-dir "$OUT" --no-raw \
+    "${insecure[@]+"${insecure[@]}"}" || failed+=(JiraExtract)
 fi
+
+step "DoraProject: $path"
+tool doraproject.DoraProject --gitlab-project "$path" --days "${DORA_DAYS:-365}" --out-dir "$OUT/dora" \
+  "${jira_args[@]+"${jira_args[@]}"}" "${tags[@]+"${tags[@]}"}" || failed+=(DoraProject)
 
 files=""
 sep=""
 for f in "$OUT"/*.csv; do
   [ -f "$f" ] || continue
   files="$files$sep$(json_string "$(basename "$f")")"
+  sep=", "
+done
+extras=""
+sep=""
+for f in rapport.txt dora/dora.html; do
+  [ -s "$OUT/$f" ] || continue
+  extras="$extras$sep$(json_string "$f")"
+  sep=", "
+done
+failed_json=""
+sep=""
+for t in "${failed[@]+"${failed[@]}"}"; do
+  failed_json="$failed_json$sep$(json_string "$t")"
   sep=", "
 done
 cat >"$OUT/manifest.json" <<EOF
@@ -76,7 +111,8 @@ cat >"$OUT/manifest.json" <<EOF
   "generated": $(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)"),
   "pipeline": $(json_string "${CI_PIPELINE_URL:-}"),
   "files": [$files],
-  "extras": ["rapport.txt"]
+  "extras": [$extras],
+  "failed": [$failed_json]
 }
 EOF
 
@@ -91,4 +127,8 @@ done < <(find "$PUBLIC/projets" -name manifest.json | LC_ALL=C sort)
 printf '{ "projects": [%s] }\n' "$entries" >"$PUBLIC/projets/index.json"
 
 cat "$OUT/manifest.json"
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "PROJECT INCOMPLETE: $OUT (failed: ${failed[*]})" >&2
+  exit 1
+fi
 echo "PROJECT READY: $OUT"

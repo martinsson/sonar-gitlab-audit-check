@@ -36,7 +36,7 @@ rest works from the CSVs on disk and can be re-run freely.
 
 ```bash
 export SONAR_URL=https://sonar.example.com   SONAR_TOKEN=squ_xxxxxxxx
-export GITLAB_URL=https://gitlab.example.com GITLAB_TOKEN=glpat-xxxxxxxx
+export GITLAB_URL=https://gitlab.example.com GITLAB_APP_TOKEN=glpat-xxxxxxxx
 
 # 1. Sonar inventory: inventaire.csv, plus inventaire-historique.csv (the history series)
 jbang SonarAuditCheck.java --csv inventaire.csv
@@ -74,10 +74,12 @@ jbang GitLabProjectReport.java --path my/group/project          # one project, r
 **Every week, without anyone running it**: a pipeline schedule runs the same chain in GitLab CI and
 publishes the charts on GitLab Pages, with the CSVs already loaded (`ci/build-pages.sh`, `ci/audit-pages.yml`).
 
-**One project on its own**: `ci/build-project.sh group/sub/project [JIRA_KEY]` runs `GitLabProjectReport`
-and, with a Jira key, `JiraExtract --project` into `public/projets/<path>/`. Each project keeps its folder:
+**One project on its own**: `ci/build-project.sh group/sub/project [JIRA_KEY]` builds the project's
+dossier in `public/projets/<path>/`: `GitLabProjectReport`, `JiraExtract --project` over 90 days (with a
+key), and `DoraProject` over 365 days; a piece that fails is noted and the others kept. Each project keeps its folder:
 analysing another one, or rebuilding the whole report with `ci/build-pages.sh`, leaves it alone, and
-`viz/projet.html` shows it on that project's page (the report, and its Jira project preselected).
+`viz/projet.html` shows it on that project's page (links to the report and the DORA page, its Jira
+project preselected).
 For now this is local: GitLab Pages replaces the whole site at each deployment, so keeping these
 folders there needs the run history of issue #71.
 

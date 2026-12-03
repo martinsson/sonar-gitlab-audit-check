@@ -22,7 +22,7 @@ public final class GitlabConnectionOptions {
   @Option(
       names = "--token",
       order = 2,
-      defaultValue = "${env:GITLAB_TOKEN}",
+      defaultValue = "${env:GITLAB_APP_TOKEN}",
       description = "jeton personnel glpat-... (portée read_api)")
   @Nullable String token;
 
