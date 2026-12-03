@@ -36,3 +36,8 @@ target/
 
 # DevLake stack secrets
 devlake/.env
+
+# Agents: the shared config is committed (.claude/settings.json, .claude/skills/, .opencode/plugins/),
+# the personal and generated parts are not
+.claude/settings.local.json
+.claude/worktrees/

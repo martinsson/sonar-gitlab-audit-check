@@ -23,6 +23,19 @@
 set -uo pipefail
 cd "$(dirname "$0")" || exit 2
 
+# Points git at .githooks; silent when it already does. --worktree because a worktree may carry its
+# own core.hooksPath (config.worktree), which wins over the clone's. Without worktree config it is
+# the clone's. Runs before the JDK lookup: the agents' session start calls it (AGENTS.md).
+install_hooks() {
+  [ "$(git config core.hooksPath)" = .githooks ] && return 0
+  git config --worktree core.hooksPath .githooks
+  echo "HOOKS INSTALLED: pre-commit formats staged Java files, pre-push runs ./verify"
+}
+if [ "${1:-}" = --install-hooks ]; then
+  install_hooks
+  exit 0
+fi
+
 # Maven must run on the JDK the build targets (see .mvn/use-jdk.sh; ./mvnw does the same).
 # shellcheck source=.mvn/use-jdk.sh
 JDK_ROOT=$PWD . .mvn/use-jdk.sh
@@ -58,7 +71,6 @@ while [ $# -gt 0 ]; do
     --fix) action=fix ;;
     --snapshots) action=snapshots ;;
     --baseline) action=baseline ;;
-    --install-hooks) action=install-hooks ;;
     --format-staged) action=format-staged ;;
     -h | --help)
       sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
@@ -73,12 +85,6 @@ done
 
 mkdir -p target
 log=target/verify.log
-
-install_hooks() {
-  git config core.hooksPath .githooks
-  echo "HOOKS INSTALLED: pre-commit formats staged Java files, pre-push runs ./verify"
-  echo "Skip once with --no-verify; the pull request checks run every gate anyway."
-}
 
 # Formats the staged Java files and re-stages them. Lenient on purpose: committing to save work must
 # never be blocked, so every problem is a warning and pre-push / CI do the enforcing.
@@ -264,10 +270,6 @@ case "$action" in
     mutants
     exit 0
     ;;
-  install-hooks)
-    install_hooks
-    exit 0
-    ;;
   format-staged)
     format_staged
     exit 0
@@ -329,9 +331,7 @@ viz_status=$?
 
 # A fresh clone has no hooks, and a push that skips ./verify skips every gate. The first verify
 # run installs them, so nobody has to remember to.
-if [ -z "${CI:-}" ] && [ "$(git config core.hooksPath)" != .githooks ]; then
-  install_hooks
-fi
+[ -z "${CI:-}" ] && install_hooks
 
 if [ "$build" -eq 0 ] && [ "$checks_status" -eq 0 ]; then
   [ -n "$checks_out" ] && echo "$checks_out"

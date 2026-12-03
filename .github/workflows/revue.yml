@@ -1,0 +1,56 @@
+# The two automatic reviews of every pull request, classique and anti-slop (skill revue-pr): Claude
+# Code reads the diff with one lens and posts its report as a comment, a new one at each push. A
+# BLOQUANT verdict fails the check, and the main ruleset requires both checks, so the pull request
+# does not merge itself until it is fixed (skill suivre-pr). À CORRIGER and Mineur only comment.
+# Runs on the owner's Claude subscription: secret CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`).
+# Pull requests from forks get no secret, so their reviews fail; they never merge themselves anyway.
+name: revue
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: revue-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  revue:
+    # The job names are the status checks the ruleset requires: rename both together.
+    name: revue-${{ matrix.lentille }}
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lentille: [classique, anti-slop]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the diff and the commits since the base
+      - name: Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.335
+      - name: Revue ${{ matrix.lentille }}
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::secret CLAUDE_CODE_OAUTH_TOKEN manquant : pas de revue (voir AGENTS.md)"
+            exit 1
+          fi
+          ci/revue-pr.sh "${{ matrix.lentille }}" "$PR" "$BASE" "$HEAD"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revue-${{ matrix.lentille }}
+          path: target/revue/

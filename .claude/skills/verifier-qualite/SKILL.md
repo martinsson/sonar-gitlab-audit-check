@@ -11,21 +11,21 @@ metadata:
 `target/verify.log`. Le code de sortie 0 veut dire que tout est vert.
 
 ```bash
-./verify                 # gates rapides (~30 s) : à lancer avant chaque commit
+./verify                 # gates rapides (environ 1 min) : à lancer avant chaque push
 ./verify --fix           # formate (Spotless) puis lance les gates
 ./verify --snapshots     # ré-enregistre les snapshots Selfie après un changement voulu, puis relire le diff
-./verify --full          # en plus : tests Docker, mutation (PIT), copier-coller (CPD)
+./verify --full          # en plus : tests Docker, copier-coller (CPD)
+./verify --mutants       # mutation (PIT) des classes modifiées ; n'échoue jamais
 ```
 
 ## Hooks
 
-- **Installation.** Le premier `./verify` hors CI installe les hooks (`core.hooksPath=.githooks`).
+- **Installation.** Le premier `./verify` hors CI, et chaque ouverture de session d'agent
+  (`AGENTS.md`, « Garde-fous »), installent les hooks : `./verify --install-hooks`.
 - **pre-commit.** Formate les fichiers Java indexés, sans jamais bloquer.
 - **pre-push.** Lance `./verify` et bloque si c'est rouge. Refuse aussi si un rebase/merge/cherry-pick est
   en cours, si des fichiers suivis ont des modifications non commitées, ou si la réf poussée n'est pas `HEAD`
   (`./verify` contrôle l'arbre extrait, pas les commits poussés).
-- **Jamais `--no-verify`.** La CI rattrape un push qui l'utilise, mais seulement après coup.
-- **Vérifier qu'ils sont en place.** `git config core.hooksPath` doit répondre `.githooks`.
 
 ## JDK
 
@@ -61,14 +61,7 @@ complet avant tout push.
   `CrossAudit.java` à la racine. Les scripts plus anciens qui dérogent sont listés dans
   `config/baseline/jbang-scripts.txt`. Cette liste ne peut que rétrécir : après avoir migré un
   script, retirer sa ligne (le test échoue sinon).
-- **Ce que le dépôt ne contient jamais :**
-  - de données client : CSV d'audit, captures, `extraction/` ;
-  - de noms de projets ou de personnes du client, dans le code comme dans les messages de commit.
-- **Pousser.** Personne ne pousse sur `main`. On pousse une branche, puis on ouvre une PR (GitHub,
-  `gh pr create --fill`) ou une merge request (GitLab), et seulement quand l'utilisateur le demande.
-  Elle se merge seule, sans relecture humaine, quand `verify` est vert ; `verify-full` tourne
-  chaque nuit sur `main`. Si un
-  check est rouge, corriger sur la branche et pousser de nouveau (voir « CI » dans `TOOLS.md`).
+- **Pousser** : les règles sont dans `AGENTS.md` ; une fois la PR ouverte, skill `suivre-pr`.
 
 ## En cas d'échec
 
@@ -82,5 +75,5 @@ Lire les lignes affichées et les `HINT:`, qui disent quoi faire :
 | Mutants survivants | `target/pit-reports/index.html` |
 | Snapshot différent | `./verify --snapshots` si le changement est voulu |
 
-Relancer jusqu'à `VERIFY OK`, puis seulement commiter. Ce qui reste rouge doit être dit tel quel,
+Relancer jusqu'à `VERIFY OK`, puis seulement pousser. Ce qui reste rouge doit être dit tel quel,
 avec la sortie.

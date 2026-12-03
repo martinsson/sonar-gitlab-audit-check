@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the fast gates (./verify) before anything leaves the machine. Docker integration tests and
-# mutation testing are for ./verify --full and ./verify --mutants. Skip once with
-# `git push --no-verify`: the pull request checks still run everything.
+# mutation testing are for ./verify --full and ./verify --mutants. Never skipped with --no-verify:
+# the agents are refused it (AGENTS.md), and the pull request checks run everything again.
 #
 # ./verify checks the working tree, so the hook only runs it when the working tree IS what is being
 # pushed: every pushed ref points at HEAD, no rebase, merge, cherry-pick or revert is half done,
