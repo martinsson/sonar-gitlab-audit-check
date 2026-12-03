@@ -255,7 +255,9 @@ spec, or a sentence saying why there is nothing to draw. Shared helpers are in
 `viz/app.js`. Reading files is the job of `viz/source-csv.js` alone: a new CSV
 column is one line there, and a different source (an API) replaces that file
 without touching a chart. Each chart's `…` menu opens its
-spec in the Vega editor.
+spec in the Vega editor. A chart that answers the same question as a table of the
+*Correspondance* tab declares `place: '<section id>'` and is drawn there, above that
+table, instead of in the *Graphiques* tab (`non-apparies.js` does).
 
 The activity charts' measures are a list at the top of
 `viz/charts/quadrant.js`, with `lowerIsWorse` to flip an axis so the corner to

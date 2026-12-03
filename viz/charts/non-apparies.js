@@ -6,7 +6,10 @@ Viz.add({
   title: 'Projets actifs sans projet Sonar',
   help: `Les projets les plus actifs que rien n'apparie à Sonar, ${NON_APPARIES_MAX} à la fois : du travail que Sonar ne voit pas, `
       + `ou une clé à retrouver à la main dans ${source.short('appariement')}. Couleur = la CI mentionne-t-elle Sonar. `
-      + 'La liste complète des projets non appariés : la commande Vues (voir le README).',
+      + 'Seulement les projets de la sélection (croisement) ; la liste complète des dépôts actifs introuvables '
+      + 'dans Sonar, avec recherche et filtres, est le tableau juste en dessous.',
+  // Dans l'onglet Correspondance, au-dessus du tableau qui répond à la même question.
+  place: 'correspondance-gitlab',
   needs: ['croisement'],
   step: NON_APPARIES_MAX,
   limit: NON_APPARIES_MAX,
