@@ -127,6 +127,13 @@ repository allows auto-merge and deletes merged branches. Pull requests from
 forks run the checks but never merge themselves: on a public repository, that
 would let anyone land code that merely passes the tests.
 
+**SonarCloud.** `.github/workflows/sonar.yml` analyses the Java (with the JaCoCo coverage) and the
+`viz/` JavaScript on every pull request and on `main`. It is informational: not a required check,
+and the build never waits for the quality gate. Its settings (organization, project key, sources,
+exclusions) are the `sonar.*` properties of `pom.xml`. Without the `SONAR_TOKEN` repository secret
+(pull requests from forks, or before the project is set up on sonarcloud.io) the job skips the
+analysis, stays green and leaves a notice.
+
 **GitLab.** `.gitlab-ci.yml`, with the same two jobs, plus `auto-merge`.
 `verify-full` runs only on the default branch. Scheduled and manual pipelines run only the weekly
 report (`ci/audit-pages.yml`). Every image comes from the internal registry

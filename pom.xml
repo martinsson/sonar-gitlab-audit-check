@@ -44,6 +44,25 @@
     <coverage.line.minimum>0.90</coverage.line.minimum>
     <coverage.branch.minimum>0.85</coverage.branch.minimum>
     <mutation.score.minimum>85</mutation.score.minimum>
+
+    <!--
+      SonarCloud analysis (.github/workflows/sonar.yml, issue #65). The organization and project key
+      are the defaults SonarCloud gives when it imports the GitHub repository: change them here only.
+      Analysed: the Java of src/main/java and the JavaScript of viz/; tests: src/test/java and the
+      viz/*.check.js node checks. Left out: the root JBang scripts (launchers of 16 lines that call
+      src/main/java), tools/ (the ratchet), probes/ and frontend-inventory/ (stand-alone scripts),
+      the vendored minified libraries (Vega, Papa Parse) and the Selfie snapshots (*.ss).
+      The quality gate is informational: the build never waits for it.
+    -->
+    <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+    <sonar.organization>martinsson</sonar.organization>
+    <sonar.projectKey>martinsson_sonar-gitlab-audit-check</sonar.projectKey>
+    <sonar.sources>pom.xml,src/main/java,viz</sonar.sources>
+    <sonar.tests>src/test/java,viz</sonar.tests>
+    <sonar.exclusions>viz/**/*.min.js,viz/**/*.check.js</sonar.exclusions>
+    <sonar.test.inclusions>src/test/java/**,viz/**/*.check.js</sonar.test.inclusions>
+    <sonar.test.exclusions>**/*.ss</sonar.test.exclusions>
+    <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
   </properties>
 
   <dependencyManagement>
@@ -128,6 +147,16 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <!-- SonarCloud scanner, run only by .github/workflows/sonar.yml (settings: sonar.* above). -->
+        <plugin>
+          <groupId>org.sonarsource.scanner.maven</groupId>
+          <artifactId>sonar-maven-plugin</artifactId>
+          <version>5.9.0.7382</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <!--
         The ratchet tool (tools/) is compiled as test sources: every gate below applies to it too,
