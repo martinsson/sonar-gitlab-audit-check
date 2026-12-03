@@ -313,6 +313,7 @@ class CsvSource {
     this._typed = {};
     this._files = {};
     this._structure = null;
+    this._instances = { gitlabUrl: null, sonarUrl: null, pipelineUrl: null };
     this._model = this._build();
     /** Appelée après chaque chargement : les vues se redessinent. */
     this.changed = () => {};
@@ -322,6 +323,12 @@ class CsvSource {
 
   /** Le modèle de domaine ; chaque jeu absent est null. Un nouvel objet après chaque chargement. */
   get() { return this._model; }
+
+  /**
+   * Les adresses des instances que le manifeste donne (ci/build-pages.sh, depuis la CI), null tant
+   * qu'on ne les connaît pas : { gitlabUrl, sonarUrl, pipelineUrl } ; links.js en fait les liens.
+   */
+  instances() { return { ...this._instances }; }
 
   /** Les jeux de données que la source sait lire, chargés ou non : label, cmd, short, loaded, name, count. */
   datasets() { return CSV_KINDS.map(k => this.dataset(k.kind)); }
@@ -378,7 +385,7 @@ class CsvSource {
    * (ci/build-pages.sh) : on les charge comme des fichiers déposés, avec ceux des dossiers
    * projets/<chemin>/ que projets/index.json liste (ci/build-project.sh). Sans manifeste, ou ouverte en
    * file://, la page attend qu'on dépose les fichiers. Rend la provenance, ou null :
-   * { generated, group, pipeline, sonarUrl, gitlabUrl, files: [{ name, url }] }.
+   * { generated, group, pipeline, sonarUrl, gitlabUrl, pipelineUrl, files: [{ name, url }] }.
    */
   async autoload() {
     if (location.protocol === 'file:') return null;
@@ -393,6 +400,11 @@ class CsvSource {
     }
     // Le rapport d'ensemble d'abord, puis les dossiers des projets : un seul chargement, pour que
     // leurs fichiers Jira s'additionnent.
+    // Avant le chargement : les vues redessinées par load() ont déjà les adresses de leurs liens.
+    if (manifest) {
+      this._instances = { gitlabUrl: manifest.gitlab_url || null, sonarUrl: manifest.sonar_url || null,
+                          pipelineUrl: manifest.analysis_pipeline_url || null };
+    }
     const wanted = [
       ...((manifest && manifest.files) || []).map(name => ({ name, url: 'data/' + encodeURIComponent(name) })),
       ...projects.flatMap(p => (p.manifest.files || []).map(name => ({ name, url: p.dir + encodePath(name) }))),
@@ -413,7 +425,7 @@ class CsvSource {
     if (!manifest) return null;
     return {
       generated: manifest.generated || null, group: manifest.group || null, pipeline: manifest.pipeline || null,
-      sonarUrl: manifest.sonar_url || null, gitlabUrl: manifest.gitlab_url || null,
+      ...this._instances,
       files: [...(manifest.files || []), ...(manifest.extras || [])]
         .map(name => ({ name, url: 'data/' + encodeURIComponent(name) })),
     };

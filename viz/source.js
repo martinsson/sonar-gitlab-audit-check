@@ -15,6 +15,10 @@
  *   load(files)      donne des fichiers à lire ; autoload() va chercher ceux que le déploiement publie
  *                    et rend leur provenance, ou null ; bindUi(input, zone) branche le sélecteur et
  *                    le glisser-déposer. Une source sans fichiers les laisse vides, ou ne les fournit pas
+ *   instances()      les adresses que les liens d'un projet demandent (links.js), null si inconnues :
+ *                    { gitlabUrl, sonarUrl, pipelineUrl } ; pipelineUrl est le formulaire « nouveau
+ *                    pipeline » du projet de l'audit (ci/audit-pages.yml). Connues avant que load()
+ *                    n'appelle changed(), pour que les vues aient leurs liens dès le premier dessin
  *   projectAnalysis(path)  facultatif : l'analyse ciblée d'un projet GitLab, ou null :
  *                    { path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }
  *

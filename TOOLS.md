@@ -144,7 +144,13 @@ through the cluster proxy `PROXY_URL`: it sets the proxy env vars and generates
 `~/.m2/settings.xml` from it (Maven 3.9's transport ignores the JVM proxy properties). The
 weekly report also needs the
 CI/CD variables `SONAR_URL`, `SONAR_TOKEN`, `GITLAB_URL`, `GITLAB_APP_TOKEN` (masked for the
-tokens), or the `pages` job stops with "Missing variable(s)". Blocking
+tokens), or the `pages` job stops with "Missing variable(s)". The same job analyses one project
+on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path) and optionally
+`AUDIT_JIRA` (its Jira key, which then needs `JIRA_URL` and `JIRA_TOKEN`). That run does not run the
+whole audit: it restores the published site (`ci/restore-pages.sh`, the latest `pages` artifact of
+the default branch, read with the job token), runs `ci/build-project.sh`, and publishes; the weekly
+run restores it too, to keep the project folders. The rules and the reasons are in the comments of
+`ci/audit-pages.yml`. Blocking
 needs these project settings, which a file cannot set:
 
 - Settings → Repository → Protected branches: `main`, allowed to merge:
@@ -198,7 +204,8 @@ python3 -m http.server -d public                     # then projet.html#g:group/
 The script's header lists its variables (each tool's window, `DORA_TAG_PATTERN`, `JIRA_INSECURE`).
 The Jira key is not in the GitLab data: `DoraLocate` suggests it (`dora/README.md`). Another
 project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
-that project's page. Run a tool alone only when you want that piece alone.
+that project's page. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT` and
+`AUDIT_JIRA` (section "CI" above); the pages link to that form from every project. Run a tool alone only when you want that piece alone.
 
 ### `GitLabProjectReport.java` alone
 

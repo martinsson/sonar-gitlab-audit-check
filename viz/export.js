@@ -57,7 +57,7 @@ for (const c of CHARTS) {
   s.querySelector('.help').textContent = c.help;
   document.getElementById('charts').append(s);
   vegaEmbed(s.querySelector('.plot'), c.spec,
-    { theme: dark ? 'dark' : undefined, actions: { export: true, source: false, editor: false, compiled: false } });
+    { theme: dark ? 'dark' : undefined, loader: { target: '_blank', rel: 'noopener' }, actions: { export: true, source: false, editor: false, compiled: false } });
 }
 </script>
 </body>
