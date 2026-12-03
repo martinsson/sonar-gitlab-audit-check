@@ -16,6 +16,7 @@ either instance.
 | `viz/source.js`, `viz/source-csv.js` | The data-source layer of both pages: the only code that knows the data comes from CSV files |
 | `ci/build-pages.sh` | All of the above, every week, on GitLab Pages |
 | `GitLabProjectReport` | How one project you already picked is worked on |
+| `ci/build-project.sh` | One project analysed on its own, in its own folder, shown by `viz/projet.html` |
 
 Developing: `./verify` runs every gate, `./verify --test FooTest` one test in seconds, `./mvnw` is the Maven
 wrapper (picks JDK 25 itself); see the inner loop in `TOOLS.md`.
@@ -72,6 +73,13 @@ jbang GitLabProjectReport.java --path my/group/project          # one project, r
 
 **Every week, without anyone running it**: a pipeline schedule runs the same chain in GitLab CI and
 publishes the charts on GitLab Pages, with the CSVs already loaded (`ci/build-pages.sh`, `ci/audit-pages.yml`).
+
+**One project on its own**: `ci/build-project.sh group/sub/project [JIRA_KEY]` runs `GitLabProjectReport`
+and, with a Jira key, `JiraExtract --project` into `public/projets/<path>/`. Each project keeps its folder:
+analysing another one, or rebuilding the whole report with `ci/build-pages.sh`, leaves it alone, and
+`viz/projet.html` shows it on that project's page (the report, and its Jira project preselected).
+For now this is local: GitLab Pages replaces the whole site at each deployment, so keeping these
+folders there needs the run history of issue #71.
 
 Each tool's `--help` lists its options and ends with more recipes:
 whole-instance runs, longer windows, SonarQube Cloud.
@@ -263,7 +271,8 @@ autonome** downloads one HTML file with the charts, their data and the
 libraries, which opens offline: zip it before emailing (mail servers block
 `.html`), or publish it on GitLab Pages. It holds project names and quality
 figures, so check who receives it. Next to a `data/manifest.json` (what the weekly
-report publishes), both pages load the CSVs it lists on their own. Adding a chart: `TOOLS.md`.
+report publishes), both pages load the CSVs it lists on their own, and those of every
+`projets/<path>/` folder that `projets/index.json` lists; the Jira files of several folders add up. Adding a chart: `TOOLS.md`.
 
 ---
 

@@ -22,39 +22,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# shellcheck source=ci/tools.sh
+. ci/tools.sh
+
 WORK=${AUDIT_WORK:-target/pages-audit}
 PUBLIC=${PUBLIC_DIR:-public}
-PKG=ch.ge.edg.sonar.gitlab.audit.cli
 
-missing=""
-for v in SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_TOKEN; do
-  [ -n "${!v:-}" ] || missing="$missing $v"
-done
-if [ -n "$missing" ]; then
-  echo "Missing variable(s):$missing (CI/CD variables, masked for the tokens)." >&2
-  exit 2
-fi
+require_vars SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_TOKEN
+build_tools
 
-step() { printf '\n=== %s\n' "$1"; }
-
-# The tools, built once with the Maven wrapper (TOOLS.md, "Running without JBang").
-if [ -z "${AUDIT_CP:-}" ]; then
-  step "Build"
-  ./mvnw -q -B compile dependency:copy-dependencies -DoutputDirectory=target/libs -DincludeScope=runtime \
-    -Dspotless.check.skip=true -Dcheckstyle.skip=true
-  AUDIT_CP="target/classes:target/libs/*"
-fi
-# shellcheck source=.mvn/use-jdk.sh
-JDK_ROOT=$PWD . .mvn/use-jdk.sh
-JAVA=java
-[ -n "${JAVA_HOME:-}" ] && JAVA="$JAVA_HOME/bin/java"
-tool() {
-  local main=$1
-  shift
-  "$JAVA" -cp "$AUDIT_CP" "$PKG.$main" "$@"
-}
-
-rm -rf "$WORK" "$PUBLIC"
+# The site is rebuilt, except projets/: the analyses of one project (ci/build-project.sh) stay.
+rm -rf "$WORK"
+mkdir -p "$PUBLIC"
+find "$PUBLIC" -mindepth 1 -maxdepth 1 ! -name projets -exec rm -rf {} +
 mkdir -p "$WORK" "$PUBLIC/data"
 
 exclusions=()
@@ -103,7 +83,6 @@ json_list() {
   done
   printf '[%s]' "$out"
 }
-json_string() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
 
 files=$(json_list sonar-inventaire.csv sonar-inventaire-historique.csv inventaire.csv pratiques.csv \
   croisement.csv sonar-gitlab.csv gitlab-actifs-sans-sonar.csv sonar-sans-gitlab.csv appariement.csv)
