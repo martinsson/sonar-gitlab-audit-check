@@ -11,7 +11,7 @@ Lecture seule, autonome (voir `frontend-inventory/README.md`). La sortie est une
 ne pas la commiter, ne pas la publier.
 
 ```bash
-export GITLAB_URL=https://gitlab… GITLAB_TOKEN=glpat-…   # read_api
+export GITLAB_URL=https://gitlab… GITLAB_APP_TOKEN=glpat-…   # read_api
 
 cd frontend-inventory
 jbang FrontendInventory.java                              # → frontend.csv, fenêtre de 90 jours

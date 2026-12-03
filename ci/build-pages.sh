@@ -4,7 +4,7 @@
 # in data/, and data/manifest.json, which the pages read when they open.
 #
 # The CI job `pages` (ci/audit-pages.yml) runs it; it runs the same way locally:
-#   SONAR_URL=... SONAR_TOKEN=... GITLAB_URL=... GITLAB_TOKEN=... ci/build-pages.sh
+#   SONAR_URL=... SONAR_TOKEN=... GITLAB_URL=... GITLAB_APP_TOKEN=... ci/build-pages.sh
 #   python3 -m http.server -d public   # then http://localhost:8000 (file:// cannot fetch the CSVs)
 #
 # Optional variables:
@@ -27,7 +27,7 @@ PUBLIC=${PUBLIC_DIR:-public}
 PKG=ch.ge.edg.sonar.gitlab.audit.cli
 
 missing=""
-for v in SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_TOKEN; do
+for v in SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_APP_TOKEN; do
   [ -n "${!v:-}" ] || missing="$missing $v"
 done
 if [ -n "$missing" ]; then

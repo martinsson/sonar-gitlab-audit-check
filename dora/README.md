@@ -19,7 +19,7 @@ objects, so a new rule (what counts as a production incident, which pipeline
 is prod) can be applied without extracting again.
 
 ```bash
-export GITLAB_URL=… GITLAB_TOKEN=…
+export GITLAB_URL=… GITLAB_APP_TOKEN=…
 export JIRA_URL=…   JIRA_TOKEN=…     # Jira Data Center PAT, sent as Bearer
 export GOCD_URL=…   GOCD_TOKEN=…     # GoCD PAT, sent as Bearer
 

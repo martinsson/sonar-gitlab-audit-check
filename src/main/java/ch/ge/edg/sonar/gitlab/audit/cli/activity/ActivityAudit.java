@@ -76,7 +76,8 @@ final class ActivityAudit {
     if (connection.isEmpty()) {
       out.err()
           .println(
-              "GITLAB_URL et GITLAB_TOKEN sont requis " + "(variables d'env ou --url/--token).");
+              "GITLAB_URL et GITLAB_APP_TOKEN sont requis "
+                  + "(variables d'env ou --url/--token).");
       return 2;
     }
     Gitlab gitlab = new Gitlab(connection.get(), GitlabWarnings.onOutput(out), sleeper);

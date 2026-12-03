@@ -57,7 +57,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Lecture seule, que des GET. Seul lien avec le reste du dépôt : le comptage des lignes,
  * src/main/java/ch/ge/edg/sonar/gitlab/audit/text/FrontLines.java (JDK seul, testé par ./verify).
  *
- *   export GITLAB_URL=https://gitlab.example.com GITLAB_TOKEN=glpat-xxxx
+ *   export GITLAB_URL=https://gitlab.example.com GITLAB_APP_TOKEN=glpat-xxxx
  *   jbang FrontendInventory.java [--out frontend.csv] [--days 90] [--limit N] [--threads 10] [--seuil-front 5]
  *                                [--profondeur 3] [--sans-comptage] [--max-archive-mo 200]
  *                                [--archives-simultanees 2]
@@ -162,14 +162,14 @@ public class FrontendInventory {
                             + "  --sans-comptage : ne télécharge pas les archives, colonnes lignes_front vides\n"
                             + "  --max-archive-mo : au-delà (compressé, par dossier), le comptage s'arrête et le dit\n"
                             + "  --archives-simultanees : archives téléchargées en même temps, tous threads confondus\n"
-                            + "Env: GITLAB_URL, GITLAB_TOKEN");
+                            + "Env: GITLAB_URL, GITLAB_APP_TOKEN");
                     return;
                 }
                 default -> throw new IllegalArgumentException("Option inconnue : " + args[i]);
             }
         }
         String url = System.getenv("GITLAB_URL");
-        String token = System.getenv("GITLAB_TOKEN");
+        String token = System.getenv("GITLAB_APP_TOKEN");
         if (url == null || url.isBlank()) {
             System.err.println("GITLAB_URL manquant");
             System.exit(2);

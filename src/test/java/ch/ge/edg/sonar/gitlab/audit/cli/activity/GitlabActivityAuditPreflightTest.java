@@ -18,7 +18,7 @@ class GitlabActivityAuditPreflightTest extends GitlabActivityAuditTestBase {
     assertThat(r.exitCode()).isZero();
     assertThat(r.out())
         .startsWith("Usage : GitlabActivityAudit [--group <chemin>] [--deep] [--out-dir <rép>]")
-        .contains("GITLAB_URL et GITLAB_TOKEN peuvent remplacer --url et --token.")
+        .contains("GITLAB_URL et GITLAB_APP_TOKEN peuvent remplacer --url et --token.")
         .contains("(défaut : 90)", "(défaut : 200)", "(défaut : 30)")
         .contains("(défaut : auto)", "(défaut : true)");
     for (String option :
@@ -67,7 +67,7 @@ class GitlabActivityAuditPreflightTest extends GitlabActivityAuditTestBase {
       assertThat(r.out()).isEmpty();
       assertThat(r.err())
           .isEqualTo(
-              "GITLAB_URL et GITLAB_TOKEN sont requis (variables d'env ou --url/--token).\n");
+              "GITLAB_URL et GITLAB_APP_TOKEN sont requis (variables d'env ou --url/--token).\n");
     }
   }
 
