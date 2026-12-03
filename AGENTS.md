@@ -62,26 +62,19 @@ l'emporte sur elle.
 
 ## Fusion : l'agent `merger`
 
-`.claude/agents/merger.md`, de la bibliothèque, est lu par Claude Code et déclaré pour OpenCode
-dans `.opencode/opencode.json`. Le lancer sur une PR ouverte : dans Claude Code, demander l'agent
-`merger` ; dans OpenCode, `@merger` ou `opencode run --agent merger "PR <n>"`. Ce qui diffère ici
-de son texte, et l'emporte :
-
-- `auto-merge.yml` active déjà la fusion automatique, en commit de fusion. Jamais
-  `gh pr merge --squash` ; si elle a été retirée : `gh pr merge <n> --auto --merge`.
-- Aucune approbation humaine n'est requise : rien à demander quand tout est vert.
-- Les commentaires de revue postés par `github-actions` sont des revues à traiter, pas des
-  commentaires de bot à ignorer : corriger chaque Critical et Major, ou répondre pourquoi non.
-- `<run tests>` et `<run linters>` : `./verify` (`./verify --test FooTest` pour itérer).
-- Conflit : `git merge origin/main` plutôt qu'un rebase, pour ne pas forcer le push.
+`.claude/agents/merger.md` : lu par Claude Code, déclaré pour OpenCode dans
+`.opencode/opencode.json`. Il suit le `merger` de la bibliothèque (`.claude/library/merger.md`),
+avec les exceptions propres au dépôt écrites dans son propre texte. Le lancer sur une PR ouverte :
+dans Claude Code, demander l'agent `merger` ; dans OpenCode, `@merger` ou
+`opencode run --agent merger "PR <n>"`.
 
 ## Bibliothèque de skills
 
-`review-pr`, `review-slop`, l'agent `merger` et `.claude/docs/` sont copiés tels quels de
-[unlockers-skills-library](https://github.com/unlockers-ai/unlockers-skills-library) ; le commit et
-la licence sont dans `.claude/unlockers-skills-library.txt`. Mise à jour : `ci/library-sync.sh
-[<ref>]`, puis relire le diff. Ne jamais modifier ces copies : ce qui diffère ici va dans ce
-fichier.
+`review-pr`, `review-slop`, `.claude/docs/` et `.claude/library/merger.md` sont copiés tels quels de
+[unlockers-skills-library](https://github.com/unlockers-ai/unlockers-skills-library) ; le commit, la
+licence et l'empreinte de chaque copie sont dans `.claude/unlockers-skills-library.txt`. Mise à
+jour : `ci/library-sync.sh [<ref>]`, puis relire le diff. `./verify` refuse une copie modifiée à la
+main : ce qui diffère ici va dans ce fichier, ou dans `.claude/agents/merger.md` pour la fusion.
 
 ## Skills
 

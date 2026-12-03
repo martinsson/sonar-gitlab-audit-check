@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# One automatic review of a pull request, as .github/workflows/revue.yml runs it: Claude Code applies
-# one lens skill (review-pr or review-slop, from the Unlockers library) to the diff, the report is
-# posted as a new comment, and the exit code is the verdict: 1 on a Critical finding, or when no
-# report with a summary line came back ("not reviewed" is never "no finding").
+# One automatic review of a pull request, as .github/workflows/revue.yml runs it. Exits 1 on a
+# Critical finding, or when no report with a summary line came back: "not reviewed" is never "no
+# finding".
 #
 # The review runs with the base's rules (AGENTS.md, the lens skills, the docs, the Claude settings),
 # so a pull request that rewords a rule is not judged by its own wording. The model gets Read, Grep
@@ -11,11 +10,11 @@
 # workflow itself; forks get no secret. It overwrites those rule files in the working tree: run it
 # in CI or in a scratch worktree.
 #
-# Usage: ci/revue-pr.sh <review-pr|review-slop> <pr> <base sha> <head sha>
+# Usage: ci/revue-pr.sh <lens skill> <pr> <base sha> <head sha>
 # Needs: claude (Claude Code) logged in, or CLAUDE_CODE_OAUTH_TOKEN; gh with GH_TOKEN.
 set -euo pipefail
 
-[ $# -eq 4 ] || { echo "usage: ci/revue-pr.sh <review-pr|review-slop> <pr> <base sha> <head sha>" >&2; exit 2; }
+[ $# -eq 4 ] || { echo "usage: ci/revue-pr.sh <lens skill> <pr> <base sha> <head sha>" >&2; exit 2; }
 lens=$1 pr=$2 base=$3 head=$4
 cd "$(git rev-parse --show-toplevel)"
 
@@ -37,8 +36,7 @@ merge_base=$(git merge-base "$base" "$head")
   echo '```'
 } >"$context"
 
-for rules in AGENTS.md CLAUDE.md .claude/settings.json .claude/docs .claude/skills/review-pr \
-  .claude/skills/review-slop; do
+for rules in AGENTS.md CLAUDE.md .claude/settings.json .claude/docs ".claude/skills/$lens"; do
   # A rule the base does not have yet (the pull request that adds it) stays as the PR has it.
   git cat-file -e "$base:$rules" 2>/dev/null && git checkout -q "$base" -- "$rules"
 done

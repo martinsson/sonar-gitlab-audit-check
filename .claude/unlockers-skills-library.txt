@@ -1,7 +1,6 @@
 Copied by ci/library-sync.sh from https://github.com/unlockers-ai/unlockers-skills-library
 commit b163d8811e14bd78b5eda9b1e499c21a3a87e2c3
 
-blob 19e0b743e10a648013a19f3d260559711a0a88a8 .claude/agents/merger.md
 blob 8b8f4e5880929dc5c5b95bd21a358b3d8faa8585 .claude/docs/3p-protect-prepare-produce.md
 blob 08655adb15d712fc31051e206163ef7562f8f241 .claude/docs/accidental-complexity-guide.md
 blob ff7ca8aab52f42448f873eda71ed6143b8964be1 .claude/docs/adapter-contract-testing.md
@@ -16,6 +15,7 @@ blob c1ef0ead2aba20111047d64e20638e3f132d8cda .claude/docs/review-protocol.md
 blob b11ceb55601d5fe05cb7d1155a0966321ced42c4 .claude/docs/slop-review-guide.md
 blob a8ae6af65feaff41db747149b3615a33bdcc3a0a .claude/docs/testing-review-guide.md
 blob a10402de7267dd2418b74b4c9f76503d2313d7e0 .claude/docs/testing-rules.md
+blob 19e0b743e10a648013a19f3d260559711a0a88a8 .claude/library/merger.md
 blob 250ecaad22320e92efde4369b62f8bef4f082628 .claude/skills/review-pr/SKILL.md
 blob a2bd38be9b4627ca6f7c3b9571ec45102ed23ec2 .claude/skills/review-slop/SKILL.md
 
