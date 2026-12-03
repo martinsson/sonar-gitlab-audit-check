@@ -15,8 +15,7 @@ either instance.
 | `viz/projet.html` | One project, Sonar or GitLab, with everything the audit knows about it |
 | `viz/source.js`, `viz/source-csv.js` | The data-source layer of both pages: the only code that knows the data comes from CSV files |
 | `ci/build-pages.sh` | All of the above, every week, on GitLab Pages |
-| `GitLabProjectReport` | How one project you already picked is worked on |
-| `ci/build-project.sh` | One project analysed on its own, in its own folder, shown by `viz/projet.html` |
+| `ci/build-project.sh` | **Focus on one project**: its GitLab report, Jira and DORA in one command, in its own folder, shown by `viz/projet.html` |
 
 Developing: `./verify` runs every gate, `./verify --test FooTest` one test in seconds, `./mvnw` is the Maven
 wrapper (picks JDK 25 itself); see the inner loop in `TOOLS.md`.
@@ -68,15 +67,17 @@ Other entry points:
 
 ```bash
 jbang SonarRank.java --in inventaire.csv --out classement.csv   # Sonar shortlist, no API call
-jbang GitLabProjectReport.java --path my/group/project          # one project, read closely
+ci/build-project.sh my/group/project ABC                        # focus on one project (ABC: its Jira key)
 ```
 
 **Every week, without anyone running it**: a pipeline schedule runs the same chain in GitLab CI and
 publishes the charts on GitLab Pages, with the CSVs already loaded (`ci/build-pages.sh`, `ci/audit-pages.yml`).
 
-**One project on its own**: `ci/build-project.sh group/sub/project [JIRA_KEY]` builds the project's
-dossier in `public/projets/<path>/`: `GitLabProjectReport`, `JiraExtract --project` over 90 days (with a
-key), and `DoraProject` over 365 days; a piece that fails is noted and the others kept. Each project keeps its folder:
+**Focus on one project: one command.** The focus takes three tools, and `ci/build-project.sh
+group/sub/project [JIRA_KEY]` runs them all into the project's dossier in `public/projets/<path>/`:
+`GitLabProjectReport`, `JiraExtract --project` over 90 days (with a key), and `DoraProject` over 365
+days; a piece that fails is noted and the others kept. Run one of the tools alone only for that one
+piece (`TOOLS.md`, "One project up close"). Each project keeps its folder:
 analysing another one, or rebuilding the whole report with `ci/build-pages.sh`, leaves it alone, and
 `viz/projet.html` shows it on that project's page (links to the report and the DORA page, its Jira
 project preselected).
