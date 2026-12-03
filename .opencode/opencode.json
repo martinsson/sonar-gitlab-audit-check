@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "merger": {
+      "description": "Follows a pull request until it merges: CI failures, conflicts, review comments. Use once a PR is open.",
+      "mode": "all",
+      "prompt": "{file:../.claude/agents/merger.md}"
+    }
+  }
+}

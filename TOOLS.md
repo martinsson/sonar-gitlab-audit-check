@@ -95,8 +95,7 @@ and every pull request gets two automatic reviews (`.github/workflows/revue.yml`
 Nobody pushes to `main`. A change goes on a branch, then a pull request (GitHub)
 or a merge request (GitLab). It merges itself, without human review, once the
 **`verify`** job is green: `./verify`, the same gates as the pre-push hook, in
-about a minute; and on GitHub once neither automatic review (`revue-classique`, `revue-anti-slop`)
-concludes BLOQUANT. On Windows, `.\verify` in PowerShell or cmd runs `verify.cmd`,
+about a minute; on GitHub, also once the automatic reviews pass (`AGENTS.md`). On Windows, `.\verify` in PowerShell or cmd runs `verify.cmd`,
 which hands the bash script to Git Bash.
 
 The pre-push hook runs `./verify` on the checked-out tree, so it refuses (and says why) unless that tree
@@ -128,8 +127,8 @@ gh pr create --fill          # auto-merge.yml sets it to merge when green
 ```
 
 **GitHub.** `.github/workflows/verify.yml`, `revue.yml` and `auto-merge.yml`. The `main`
-ruleset requires a pull request (no approval) and the `verify`, `revue-classique` and
-`revue-anti-slop` checks. It also refuses force pushes and deletion, with no bypass. The
+ruleset requires a pull request (no approval) and the `verify`, `review-pr` and `review-slop`
+checks. It also refuses force pushes and deletion, with no bypass. The
 repository allows auto-merge and deletes merged branches. Pull requests from
 forks run the checks but never merge themselves: on a public repository, that
 would let anyone land code that merely passes the tests.

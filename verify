@@ -14,8 +14,8 @@
 #   ./verify --fix           auto-format with Spotless first, then run the fast gates
 #   ./verify --snapshots     re-record Selfie snapshots after an intentional behaviour change
 #   ./verify --baseline      record today's violations in config/baseline (adopting in a legacy repo)
-#   ./verify --install-hooks pre-commit formats staged files, pre-push runs ./verify (any verify
-#                            run outside CI installs them when they are missing)
+#   ./verify --install-hooks pre-commit formats staged files, pre-push runs ./verify; only as the
+#                            sole argument (any verify run outside CI installs them when missing)
 #   ./verify --format-staged what the pre-commit hook runs; never blocks a commit
 #
 # Exit code 0 = everything green. Output is deliberately short; full log: target/verify.log
@@ -23,17 +23,23 @@
 set -uo pipefail
 cd "$(dirname "$0")" || exit 2
 
-# Points git at .githooks; silent when it already does. --worktree because a worktree may carry its
-# own core.hooksPath (config.worktree), which wins over the clone's. Without worktree config it is
-# the clone's. Runs before the JDK lookup: the agents' session start calls it (AGENTS.md).
+# Points git at .githooks; silent when it already does, fails when it could not. With worktree config
+# on, a worktree may carry its own core.hooksPath, which wins over the clone's: set it there. Runs
+# before the JDK lookup, as the agents' session start calls it (AGENTS.md).
 install_hooks() {
   [ "$(git config core.hooksPath)" = .githooks ] && return 0
-  git config --worktree core.hooksPath .githooks
+  local scope=--local
+  [ "$(git config --bool extensions.worktreeConfig)" = true ] && scope=--worktree
+  git config "$scope" core.hooksPath .githooks
+  if [ "$(git config core.hooksPath)" != .githooks ]; then
+    echo "HOOKS NOT INSTALLED: core.hooksPath is still $(git config --show-origin core.hooksPath)" >&2
+    return 1
+  fi
   echo "HOOKS INSTALLED: pre-commit formats staged Java files, pre-push runs ./verify"
 }
 if [ "${1:-}" = --install-hooks ]; then
   install_hooks
-  exit 0
+  exit
 fi
 
 # Maven must run on the JDK the build targets (see .mvn/use-jdk.sh; ./mvnw does the same).

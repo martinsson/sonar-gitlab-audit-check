@@ -61,7 +61,7 @@ complet avant tout push.
   `CrossAudit.java` à la racine. Les scripts plus anciens qui dérogent sont listés dans
   `config/baseline/jbang-scripts.txt`. Cette liste ne peut que rétrécir : après avoir migré un
   script, retirer sa ligne (le test échoue sinon).
-- **Pousser** : les règles sont dans `AGENTS.md` ; une fois la PR ouverte, skill `suivre-pr`.
+- **Pousser** : les règles sont dans `AGENTS.md` ; une fois la PR ouverte, agent `merger`.
 
 ## En cas d'échec
 
