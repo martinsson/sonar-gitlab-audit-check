@@ -12,7 +12,6 @@ copies=(
   "docs .claude/docs"
   "skills/review-pr .claude/skills/review-pr"
   "skills/review-slop .claude/skills/review-slop"
-  "agents/merger.md .claude/library/merger.md"
 )
 
 ref=${1:-main}

@@ -22,7 +22,7 @@ avec JBang. Utilisation : `README.md`. Développement et CI : `TOOLS.md`. Struct
 - **Le journal de travail va dans la PR**, pas dans un fichier du dépôt : décisions, compromis,
   changements de comportement ou de gate, désaccords de revue. Une question qui survit à la PR va
   dans `ARCHITECTURE.md` (« Open questions for the owner »).
-- **Une PR est suivie jusqu'à sa fusion** par l'agent `merger` (voir « Fusion »).
+- **Une PR est suivie jusqu'à sa fusion** : échecs de CI, conflits avec `main`, constats de revue.
 
 ## Revue automatique des PR
 
@@ -31,7 +31,7 @@ sécurité, tests, en un passage) et `review-slop` (ce qui est juste mais ne dev
 
 - **Un constat Critical bloque la fusion.** Les checks `review-pr` et `review-slop` sont requis
   par le ruleset de `main` ; l'un échoue quand son rapport compte un Critical, ou quand la revue
-  n'a pas rendu de rapport. Les Major et Minor ne font que commenter : l'agent `merger` les traite.
+  n'a pas rendu de rapport. Les Major et Minor ne font que commenter : qui suit la PR les traite.
 - **Où.** GitHub Actions (`.github/workflows/revue.yml`, `ci/revue-pr.sh`), avec Claude Code et
   Sonnet sur l'abonnement du propriétaire : secret `CLAUDE_CODE_OAUTH_TOKEN`. Sans ce secret, les
   deux checks échouent. Pas de revue côté GitLab.
@@ -58,23 +58,15 @@ l'emporte sur elle.
   outil n'a pas pu lire (401, 403, colonne vide plutôt que zéro).
 - Les exemples de la bibliothèque sont en Python, le code ici est en Java. Les skills de la
   bibliothèque qui ne sont pas copiés ici (`review-complexity`, `review-testing`, `review-all`,
-  `azure-devops-pr`…) ne sont pas disponibles : ne pas les chercher.
-
-## Fusion : l'agent `merger`
-
-`.claude/agents/merger.md` : lu par Claude Code, déclaré pour OpenCode dans
-`.opencode/opencode.json`. Il suit le `merger` de la bibliothèque (`.claude/library/merger.md`),
-avec les exceptions propres au dépôt écrites dans son propre texte. Le lancer sur une PR ouverte :
-dans Claude Code, demander l'agent `merger` ; dans OpenCode, `@merger` ou
-`opencode run --agent merger "PR <n>"`.
+  `azure-devops-pr`…), ni son agent `merger`, ne sont pas disponibles : ne pas les chercher.
 
 ## Bibliothèque de skills
 
-`review-pr`, `review-slop`, `.claude/docs/` et `.claude/library/merger.md` sont copiés tels quels de
+`review-pr`, `review-slop` et `.claude/docs/` sont copiés tels quels de
 [unlockers-skills-library](https://github.com/unlockers-ai/unlockers-skills-library) ; le commit, la
 licence et l'empreinte de chaque copie sont dans `.claude/unlockers-skills-library.txt`. Mise à
 jour : `ci/library-sync.sh [<ref>]`, puis relire le diff. `./verify` refuse une copie modifiée à la
-main : ce qui diffère ici va dans ce fichier, ou dans `.claude/agents/merger.md` pour la fusion.
+main : ce qui diffère ici va dans ce fichier.
 
 ## Skills
 
