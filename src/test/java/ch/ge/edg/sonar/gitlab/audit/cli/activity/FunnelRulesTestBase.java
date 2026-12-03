@@ -67,7 +67,7 @@ abstract class FunnelRulesTestBase extends GitlabActivityAuditTestBase {
   }
 
   Cli.Result runTo(Path inventory, String... extra) {
-    fake.enterprise(false).group("team", park.toArray());
+    fake.enterprise(false).instance(park.toArray());
     List<String> args =
         new ArrayList<>(
             List.of(
@@ -77,8 +77,6 @@ abstract class FunnelRulesTestBase extends GitlabActivityAuditTestBase {
                 "glpat-test",
                 "--color",
                 "never",
-                "--group",
-                "team",
                 "--csv",
                 inventory.toString()));
     args.addAll(Arrays.asList(extra));

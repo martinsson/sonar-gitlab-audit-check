@@ -41,8 +41,7 @@ jbang SonarAuditCheck.java
 jbang SonarAuditCheck.java --csv inventaire.csv
 
 # 2. GitLab : sélection par activité puis pratiques → ./audit/inventaire.csv, ./audit/pratiques.csv
-jbang GitlabActivityAudit.java --deep --out-dir ./audit                 # toute l'instance
-jbang GitlabActivityAudit.java --group mon/groupe --deep --out-dir ./audit   # un groupe
+jbang GitlabActivityAudit.java --deep --out-dir ./audit                 # toujours toute l'instance
 
 # 3. Croisement → ./audit/croisement.csv, ./audit/sonar-gitlab.csv, ./audit/appariement.csv
 jbang CrossAudit.java --sonar inventaire.csv --gitlab ./audit/pratiques.csv --out ./audit/croisement.csv

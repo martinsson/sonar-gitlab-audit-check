@@ -661,7 +661,7 @@ Croise l'inventaire SonarQube et les pratiques GitLab.
 Les deux fichiers d'entrée viennent des deux autres outils :
 
   1. SonarAuditCheck --csv projets.csv
-  2. GitlabActivityAudit --group mon/groupe --deep --out-dir ./audit
+  2. GitlabActivityAudit --deep --out-dir ./audit
   3. CrossAudit --sonar projets.csv --gitlab ./audit/pratiques.csv \
          --out ./audit/croisement.csv
 

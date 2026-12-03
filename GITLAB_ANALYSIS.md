@@ -21,15 +21,15 @@ earlier are dropped in favour of the real measure.
 
 ---
 
-## 1. Scope — run it on a group, not the instance
+## 1. Scope — the whole instance
 
-A full-instance run is supported — §2 exists to make 2000 projects tractable —
-but a scoped run is the one you will actually iterate on. Every pass takes a
-scope and reports its own denominator.
+The audit always runs on the whole instance — §2 exists to make 2000 projects
+tractable. A narrower inventory is a trap: crossed with Sonar, every Sonar
+project outside it comes out as "not found in GitLab". Every pass reports its
+own denominator.
 
 ```
---group <full/path>        one group, --include-subgroups to descend
---projects <file>          explicit list of paths or numeric ids
+--projects <file>          explicit list of paths, for a quick or test run only
 --since <days>             activity window, default 90
 --top <N>                  size of the deep-analysis budget, default 200
 --floor <commits>          activity floor, default derived from the data
@@ -40,13 +40,11 @@ scope and reports its own denominator.
 buckets, namespaces and a random control slice, rather than handing it to the
 200 busiest projects.
 
-Group scope is one call: `GET /groups/:id/projects?include_subgroups=true&per_page=100&archived=false`.
-Instance scope is `GET /projects?per_page=100` with the same downstream handling.
-
-This matters beyond convenience. A 150-project group runs in ~2 minutes, which
-means the analysis can be iterated on — run it, read the shortlist, find out
-which signal misled you, change it, run again. A 1700-project instance sweep
-gets run once and then defended. Build for the first.
+Instance scope is `GET /projects?per_page=100&archived=false`. `--projects`
+reads each listed path with `GET /projects/:path` instead: a hand-picked list to
+iterate on a signal in minutes — run it, read the shortlist, find out which
+signal misled you, change it, run again. Its crossing with Sonar has the same
+side effect as any narrow inventory, and its help says so.
 
 **Always report, for any scope:** projects in scope, archived excluded, empty
 repos excluded, forks/mirrors excluded, and how many failed with 403 (a
@@ -64,7 +62,7 @@ the cut auditable.
 
 ### Stage 0 — inventory. ~20 calls, all 2000
 
-`GET /projects?per_page=100&statistics=true`, or group-scoped per §1. Hard
+`GET /projects?per_page=100&statistics=true`, or the `--projects` list per §1. Hard
 exclusions, each **counted and reported**, never silently dropped: `archived`,
 `empty_repo`, undiverged forks, pull-mirrors (their activity is someone else's),
 and 403s. Expect this to take 20–35% off before any activity measure is involved.
@@ -393,7 +391,7 @@ collecting.
 | Tier 4 file HEADs, 200 @ ~8 | ~1600 |
 | **Total** | **~5300 (GraphQL) / ~6000 (REST)** |
 
-A single group of 150 with `--top 60` runs the same code for ~1800.
+A list of 150 projects with `--top 60` runs the same code for ~1800.
 
 The shape to notice: **pre-selection is under 15% of the run in the worst case.**
 There is no reason to cheapen the funnel by guessing — measure commits properly

@@ -32,12 +32,10 @@ class GitlabActivityAuditSonarKeyTest extends GitlabActivityAuditTestBase {
   }
 
   private Cli.Result deep(String... extra) {
-    fake.enterprise(false).group("team-a", projects.toArray());
+    fake.enterprise(false).instance(projects.toArray());
     List<String> args =
         new ArrayList<>(
             List.of(
-                "--group",
-                "team-a",
                 "--deep",
                 "--out-dir",
                 tmp.toString(),
@@ -229,9 +227,7 @@ class GitlabActivityAuditSonarKeyTest extends GitlabActivityAuditTestBase {
   }
 
   private String[] argsAgain() {
-    return new String[] {
-      "--group", "team-a", "--deep", "--out-dir", tmp.toString(), "--graphql=false", "--floor", "0"
-    };
+    return new String[] {"--deep", "--out-dir", tmp.toString(), "--graphql=false", "--floor", "0"};
   }
 
   @Test
@@ -248,8 +244,8 @@ class GitlabActivityAuditSonarKeyTest extends GitlabActivityAuditTestBase {
         "/api/graphql",
         "{\"data\":{\"p0\":{\"repository\":{\"tree\":{\"lastCommit\":{\"sha\":\"gql-sha\","
             + "\"committedDate\":\"2099-01-01T10:00:00Z\"}}}},\"p1\":null}}");
-    fake.enterprise(false).group("team-a", projects.toArray());
-    run("--group", "team-a", "--deep", "--out-dir", tmp.toString(), "--floor", "0");
+    fake.enterprise(false).instance(projects.toArray());
+    run("--deep", "--out-dir", tmp.toString(), "--floor", "0");
     assertThat(file(tmp.resolve(".sonar-keys.json")))
         .contains("\"1@gql-sha\"")
         .contains("\"2@act:2099-01-01T10:00Z\"");

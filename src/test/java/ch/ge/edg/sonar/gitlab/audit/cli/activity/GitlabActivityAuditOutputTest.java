@@ -19,13 +19,13 @@ class GitlabActivityAuditOutputTest extends GitlabActivityAuditTestBase {
   @BeforeEach
   void oneSelectedProject() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .commits(1, daily("a", "alice", 6))
         .tree(1, "README.md");
   }
 
   private Cli.Result runDefault(String... extra) {
-    String[] base = {"--group", "team-a", "--graphql=false"};
+    String[] base = {"--graphql=false"};
     return super.run(Stream.concat(Stream.of(base), Stream.of(extra)).toArray(String[]::new));
   }
 
@@ -116,13 +116,13 @@ class GitlabActivityAuditOutputTest extends GitlabActivityAuditTestBase {
     Cli.Result r = runDefault("--dump-dir", dump.toString(), "--concurrency", "1");
     assertOk(r);
     // Named after the request, its parameters sorted: the commits query (whose "since" moves
-    // with the day) and the paged group listing are only checked by their readable prefix.
+    // with the day) and the paged instance listing are only checked by their readable prefix.
     String user = Capture.name("api/v4/user");
     try (Stream<Path> files = Files.list(dump)) {
       assertThat(files.map(p -> p.getFileName().toString()).sorted().toList())
           .hasSize(5)
           .contains("index.txt", user, Capture.name("api/v4/metadata"))
-          .anyMatch(n -> n.startsWith("v4_groups_team_a_projects-"))
+          .anyMatch(n -> n.startsWith("v4_projects-"))
           .anyMatch(n -> n.startsWith("v4_projects_1_repository_commits-"));
     }
     assertThat(dump.resolve(user)).hasContent("{\"username\":\"alice\",\"name\":\"Alice A\"}");
