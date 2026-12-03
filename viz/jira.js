@@ -418,10 +418,12 @@ function hygieneBlock(m) {
 }
 
 /** Choisir quel projet Jira va avec la fiche ; la page se souvient du choix. */
-function jiraSection(jira, ref, path) {
+function jiraSection(jira, ref, path, analysed = null) {
   const keys = [...new Set(jira.tickets.map(t => t.projet).filter(Boolean))].sort();
   const memo = `jira.${ref}`;
   let key = store.get(memo);
+  // Un choix fait sur la page l'emporte ; sinon le projet Jira de l'analyse ciblée de cette fiche.
+  if (!keys.includes(key) && keys.includes(analysed)) key = analysed;
   if (!keys.includes(key)) {
     // À défaut de choix : le projet dont la clé est un mot du chemin ou de la clé Sonar.
     const words = String(path).toLowerCase().split(/[^a-z0-9]+/);

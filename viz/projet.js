@@ -106,6 +106,8 @@ const Page = {
     const start = this.idx.nodes.get(this.selected);
     if (!start) {
       main.append(section('Projet introuvable', el('p', '', `${this.selected.slice(2)} n'est dans aucun fichier chargé.`)));
+      const own = this.selected.startsWith('g:') ? targetedAnalyses([this.selected.slice(2)]) : [];
+      if (own.length) main.append(targetedSection(own));
       return;
     }
     const group = component(this.idx, this.selected);
@@ -115,6 +117,8 @@ const Page = {
     const title = el('h1', '', start.id);
     main.append(title, el('p', '', relation(sonar, gitlab, group.truncated)));
     main.append(linksSection(this.idx, group, sonar, gitlab));
+    const targeted = targetedAnalyses(gitlab);
+    if (targeted.length) main.append(targetedSection(targeted));
     if (sonar.length) {
       main.append(sonarSection(this.idx, sonar));
       main.append(trendSection(this.idx, sonar));
@@ -124,7 +128,8 @@ const Page = {
       main.append(practiceSection(this.idx, gitlab));
       main.append(crossSection(this.idx, gitlab));
     }
-    if (jira) main.append(jiraSection(jira, this.selected, this.selected.slice(2)));
+    const jiraKey = (targeted.find(a => a.jira) || {}).jira || null;
+    if (jira) main.append(jiraSection(jira, this.selected, this.selected.slice(2), jiraKey));
     main.append(missingSection(sonar, gitlab));
   },
 };
@@ -229,6 +234,30 @@ function relation(sonar, gitlab, truncated) {
 }
 
 // ── Sections ───────────────────────────────────────────────────────────────
+
+/** Les analyses ciblées (ci/build-project.sh) des projets GitLab de la fiche, si la source en a. */
+function targetedAnalyses(paths) {
+  if (typeof source.projectAnalysis !== 'function') return [];
+  return paths.map(p => source.projectAnalysis(p)).filter(Boolean);
+}
+
+function targetedSection(analyses) {
+  const body = [el('p', 'help',
+    "Ce projet a été analysé seul (ci/build-project.sh) : son dossier garde le rapport GitLab, l'extraction Jira et la page DORA, sans toucher au reste.")];
+  for (const a of analyses) {
+    const t = new Date(a.generated);
+    const when = Number.isNaN(t.getTime()) ? String(a.generated || '?')
+      : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
+    const p = el('p', '', `${a.path} : analysé le ${when}${a.jira ? `, projet Jira ${a.jira}` : ''}. `);
+    a.files.forEach((f, i) => {
+      if (i) p.append(', ');
+      p.append(Object.assign(el('a', '', f.name), { href: f.url }));
+    });
+    body.push(p);
+    if (a.failed.length) body.push(el('p', 'note', `En échec lors de cette analyse : ${a.failed.join(', ')}.`));
+  }
+  return section('Analyse ciblée', ...body);
+}
 
 function linksSection(idx, group, sonar, gitlab) {
   const safe = group.pairs.filter(p => SAFE.has(p.confiance));

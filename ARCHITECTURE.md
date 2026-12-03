@@ -41,7 +41,7 @@ date out of a JSON node is the client's job, next to the response (`Gitlab.insta
 |---|---|---|
 | `cli.sonaraudit` | SonarAuditCheck | Sonar inventory, history, trends |
 | `cli.activity` | GitlabActivityAudit | GitLab funnel, one sub-package per stage: `model` (shared records), `inventory`, `commits`, `selection`, `preflight`, `practices`, `report`. The root holds the command and the stage order |
-| `cli.projectreport` | GitLabProjectReport | One project up close |
+| `cli.projectreport` | GitLabProjectReport | One project up close: its GitLab piece (`ci/build-project.sh` runs it with Jira and DORA) |
 | `cli.rank` | SonarRank | Ranking of the Sonar inventory |
 | `cli.mapper` | ProjectMapper | The matcher on its own |
 | `cli.cross` | CrossAudit | Crossing Sonar and GitLab, including the SonarToGitlab wide pass |

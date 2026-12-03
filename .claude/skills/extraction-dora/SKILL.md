@@ -27,7 +27,7 @@ Scripts JBang en lecture seule (GET seulement), authentifiés par PAT. Détails 
 ## Prérequis
 
 ```bash
-export GITLAB_URL=… GITLAB_TOKEN=…   # read_api
+export GITLAB_URL=… GITLAB_APP_TOKEN=…   # read_api
 export JIRA_URL=…   JIRA_TOKEN=…     # PAT Jira Data Center (profil > Personal Access Tokens)
 export GOCD_URL=…   GOCD_TOKEN=…     # PAT GoCD (menu utilisateur > Personal Access Tokens)
 ```
@@ -60,6 +60,10 @@ jbang dora/DoraLocate.java --gitlab-project groupe/projet
   `extraction/gocd-index.json`, réutilisé pendant un jour (`--refresh-index` pour le reconstruire).
 
 ## 3. Extraire
+
+Pour le **focus sur un projet** (rapport GitLab + Jira + DORA ensemble), ne pas enchaîner les
+outils à la main : `ci/build-project.sh groupe/projet <clé Jira>` fait tout, dans un dossier par
+projet (skill `rapport-projet-gitlab`). Ce qui suit sert aux extractions DORA à part, GoCD compris.
 
 ```bash
 jbang dora/JiraExtract.java --project ABC --out-dir extraction/<projet>/jira

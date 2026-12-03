@@ -50,7 +50,7 @@ run() {
     fi
 }
 
-GITLAB_URL="http://127.0.0.1:$PORT" GITLAB_TOKEN=faux \
+GITLAB_URL="http://127.0.0.1:$PORT" GITLAB_APP_TOKEN=faux \
     run --top 6 --pratiques "$OUT/pratiques.csv"
 
 # --pratiques seul doit tout de même déposer l'inventaire à côté : sans lui, le
@@ -65,13 +65,13 @@ fi
 # Deuxième passage, console cp850 simulée : c'est le cas PowerShell, où envoyer
 # de l'UTF-8 affiche « Ã© » au lieu de « é ». On vérifie que la sortie est bien
 # dans la page de code demandée et que le tiret cadratin est translittéré.
-JVM_OPTS="-Daudit.console.charset=IBM850" GITLAB_URL="http://127.0.0.1:$PORT" GITLAB_TOKEN=faux \
+JVM_OPTS="-Daudit.console.charset=IBM850" GITLAB_URL="http://127.0.0.1:$PORT" GITLAB_APP_TOKEN=faux \
     run --top 4 > "$OUT/cp850.txt" 2>&1 || true
 iconv -f CP850 -t UTF-8 "$OUT/cp850.txt" > "$OUT/cp850-relu.txt"
 
 # Liste d'exclusion : glob sur le chemin, commentaire après #.
 printf '%s\n' '# projets hors audit' 'EQUIPE-A/**   # casse ignorée' > "$OUT/exclusions.txt"
-GITLAB_URL="http://127.0.0.1:$PORT" GITLAB_TOKEN=faux \
+GITLAB_URL="http://127.0.0.1:$PORT" GITLAB_APP_TOKEN=faux \
     run --top 4 --exclusions "$OUT/exclusions.txt" --csv "$OUT/inventaire-exclu.csv" \
     > "$OUT/exclu.txt" 2>&1 || true
 
@@ -126,7 +126,7 @@ check "$OUT/pratiques.csv" '"equipe-a/monolithe";.*;"";""[[:space:]]*$' \
 python3 "$HERE/fake-gitlab.py" "$((PORT + 1))" refuse &
 REFUSE_PID=$!
 sleep 1
-GITLAB_URL="http://127.0.0.1:$((PORT + 1))" GITLAB_TOKEN=faux \
+GITLAB_URL="http://127.0.0.1:$((PORT + 1))" GITLAB_APP_TOKEN=faux \
     run --top 6 --no-cache --pratiques "$OUT/repli/pratiques.csv" > "$OUT/repli.txt" 2>&1 || true
 kill "$REFUSE_PID" 2>/dev/null || true
 check "$OUT/repli.txt" "ci/lint refusé" "repli annoncé, pas silencieux"

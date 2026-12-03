@@ -44,7 +44,7 @@ final class LeftoverWords {
 
   /**
    * Côté droit, les préfixes des clés restées seules : une convention de nommage ({@code
-   * ch.ge.afc.}, {@code dsi_}) s'y lit d'un coup d'œil.
+   * ch.ge.equipe-a.}, {@code acme_}) s'y lit d'un coup d'œil.
    */
   private static List<TokenCount> rightPrefixes(Result r) {
     Spec s = r.spec();

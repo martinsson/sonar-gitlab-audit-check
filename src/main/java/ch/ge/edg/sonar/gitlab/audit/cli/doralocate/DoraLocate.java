@@ -61,7 +61,7 @@ public class DoraLocate implements Callable<Integer> {
   @Option(names = "--gitlab-url", defaultValue = "${env:GITLAB_URL}")
   @Nullable String gitlabUrl;
 
-  @Option(names = "--gitlab-token", defaultValue = "${env:GITLAB_TOKEN}")
+  @Option(names = "--gitlab-token", defaultValue = "${env:GITLAB_APP_TOKEN}")
   @Nullable String gitlabToken;
 
   @Option(names = "--jira-url", defaultValue = "${env:JIRA_URL}")

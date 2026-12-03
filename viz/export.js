@@ -11,10 +11,10 @@ Viz.export = async function () {
   const shown = this.charts.filter(c => this.specs[c.id]);
   if (!shown.length) { alertLike('Aucun graphique à exporter : fournir d\'abord les données.'); return; }
 
-  // Les bibliothèques, recopiées depuis jsDelivr. Sans réseau, la page exportée
-  // les appellera en ligne, comme celle-ci.
+  // Les bibliothèques de graphiques (data-lib), recopiées dans la page exportée
+  // pour qu'elle s'ouvre hors ligne.
   // Sauf celles de la source de données (data-source) : la page exportée ne lit rien.
-  const libs = [...document.querySelectorAll('script[src^="https://"]:not([data-source])')].map(s => s.src);
+  const libs = [...document.querySelectorAll('script[data-lib]')].map(s => s.src);
   const scripts = await Promise.all(libs.map(async src => {
     try {
       const r = await fetch(src);

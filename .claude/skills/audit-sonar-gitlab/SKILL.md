@@ -24,7 +24,7 @@ relancent gratuitement. Méthode : `README.md`, `ANALYSIS.md`, `GITLAB_ANALYSIS.
 
 ```bash
 export SONAR_URL=https://sonar…   SONAR_TOKEN=squ_…      # User token, pas un jeton d'analyse
-export GITLAB_URL=https://gitlab… GITLAB_TOKEN=glpat-…   # portée read_api
+export GITLAB_URL=https://gitlab… GITLAB_APP_TOKEN=glpat-…   # portée read_api
 ```
 
 Vérifier qu'ils sont présents (`[ -n "$SONAR_TOKEN" ]`) sans jamais les afficher. JBang télécharge
@@ -80,7 +80,9 @@ Pour apparier deux CSV quelconques, voir `ProjectMapper` dans `TOOLS.md`.
 ## Graphiques
 
 Ouvrir `viz/index.html` (parc) ou `viz/projet.html` (un projet) et y déposer les CSV : ils sont
-lus dans le navigateur, jamais envoyés. L'export « page autonome » contient des noms et des
+lus dans le navigateur, jamais envoyés. Pour aller plus loin sur un projet repéré ici (rapport
+GitLab, Jira, DORA), une commande : `ci/build-project.sh groupe/projet <clé Jira>` (skill
+`rapport-projet-gitlab`). L'export « page autonome » contient des noms et des
 chiffres : vérifier qui le reçoit.
 
 Le rapport hebdomadaire (job `pages`, `ci/build-pages.sh`) fait la même chaîne sans LLM dans la CI
