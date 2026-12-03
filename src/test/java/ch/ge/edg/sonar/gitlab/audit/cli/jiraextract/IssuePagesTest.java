@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.ge.edg.sonar.gitlab.audit.rest.Stop;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
 import ch.ge.edg.sonar.gitlab.audit.testing.FakeHttpServer;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.ByteArrayOutputStream;
@@ -108,8 +109,8 @@ class IssuePagesTest {
 
   @Test
   void aRequiredValueIsTrimmed() throws Stop {
-    assertThat(Stop.require("  http://jira  ", "JIRA_URL")).isEqualTo("http://jira");
-    assertThatThrownBy(() -> Stop.require(null, "JIRA_TOKEN")).hasMessage("JIRA_TOKEN manquant");
+    assertThat(Stop.require("  http://jira  ", Env.JIRA_URL)).isEqualTo("http://jira");
+    assertThatThrownBy(() -> Stop.require(null, Env.JIRA_TOKEN)).hasMessage("JIRA_TOKEN manquant");
   }
 
   @Test

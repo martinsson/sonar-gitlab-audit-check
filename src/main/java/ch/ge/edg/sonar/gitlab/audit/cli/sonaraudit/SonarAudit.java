@@ -7,6 +7,7 @@ import static ch.ge.edg.sonar.gitlab.audit.text.Text.isBlank;
 
 import ch.ge.edg.sonar.gitlab.audit.console.Console;
 import ch.ge.edg.sonar.gitlab.audit.exclusions.Exclusions;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Sleeper;
 import ch.ge.edg.sonar.gitlab.audit.sonar.Sonar;
 import ch.ge.edg.sonar.gitlab.audit.text.Text;
@@ -89,7 +90,11 @@ final class SonarAudit {
     // En rejeu, l'instance n'est jamais appelée : exiger une URL et un jeton
     // interdirait le seul mode qui tourne sans elle.
     if (replayDir == null && (isBlank(instance.url) || isBlank(instance.token))) {
-      err.println("SONAR_URL et SONAR_TOKEN sont requis " + "(variables d'env ou --url/--token).");
+      err.println(
+          Env.SONAR_URL.variable()
+              + " et "
+              + Env.SONAR_TOKEN.variable()
+              + " sont requis (variables d'env ou --url/--token).");
       return false;
     }
     if (replayDir != null && !Files.isDirectory(replayDir)) {

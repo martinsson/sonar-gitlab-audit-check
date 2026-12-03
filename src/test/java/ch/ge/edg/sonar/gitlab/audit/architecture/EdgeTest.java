@@ -9,9 +9,11 @@ import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.ObjectWriter;
 import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitAccessTarget;
 import com.tngtech.archunit.core.domain.JavaAccess;
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -30,6 +32,8 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -66,6 +70,17 @@ class EdgeTest {
               "a class that prints on System.out or reads the environment cannot be tested"
                   + " without swapping global state, and two such tests cannot run side by side."
                   + " Host.system() reads them once; main may still exit the process");
+
+  @ArchTest
+  static final ArchRule NO_OPTION_READS_THE_ENVIRONMENT_ITSELF =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage(RUNTIME)
+          .should(carryAnEnvironmentLookup())
+          .because(
+              "picocli resolves ${env:...} with System.getenv, behind the Host's back: a test"
+                  + " cannot set it, and the machine's variables leak into the run. Mark the"
+                  + " option @FromEnv(Env.X): Host.commandLine reads it from the Host's env");
 
   @ArchTest
   static final ArchRule TIME_AND_SLEEP_COME_FROM_RUNTIME =
@@ -220,6 +235,43 @@ class EdgeTest {
 
   private static boolean isMain(JavaCodeUnit origin) {
     return origin.getName().equals("main") && origin.getModifiers().contains(JavaModifier.STATIC);
+  }
+
+  private static final String ENV_LOOKUP = "${env:";
+
+  /**
+   * An annotation on the class or one of its members, picocli's or any other, with a string value
+   * that holds "${env:": the lookups picocli does when it builds the command line.
+   */
+  private static ArchCondition<JavaClass> carryAnEnvironmentLookup() {
+    return new ArchCondition<>("carry an annotation with " + ENV_LOOKUP + "...}") {
+      @Override
+      public void check(JavaClass javaClass, ConditionEvents events) {
+        List<JavaAnnotation<?>> annotations = new ArrayList<>(javaClass.getAnnotations());
+        for (JavaMember member : javaClass.getMembers())
+          annotations.addAll(member.getAnnotations());
+        for (JavaAnnotation<?> annotation : annotations) {
+          if (!holdsALookup(annotation.getProperties().values())) continue;
+          events.add(
+              SimpleConditionEvent.satisfied(
+                  annotation, annotation.getDescription() + " holds " + ENV_LOOKUP + "...}"));
+        }
+      }
+    };
+  }
+
+  private static boolean holdsALookup(Collection<?> values) {
+    return values.stream()
+        .anyMatch(
+            value ->
+                switch (value) {
+                  case String s -> s.contains(ENV_LOOKUP);
+                  case String[] strings ->
+                      Arrays.stream(strings).anyMatch(s -> s.contains(ENV_LOOKUP));
+                  case JavaAnnotation<?> nested -> holdsALookup(nested.getProperties().values());
+                  case Object[] nested -> holdsALookup(Arrays.asList(nested));
+                  default -> false;
+                });
   }
 
   // ----------------------------------------------------------------------

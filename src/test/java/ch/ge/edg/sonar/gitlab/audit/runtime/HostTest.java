@@ -15,6 +15,8 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Mixin;
+import picocli.CommandLine.Option;
 
 /**
  * The edge: charset choice, colour detection and what {@link Host#system()} installs. A forked test
@@ -118,8 +120,59 @@ class HostTest {
     }
   }
 
+  @Test
+  void anOptionMarkedFromEnvDefaultsToTheHostEnvironment() {
+    Connect c = parse(Map.of("GOCD_URL", "https://gocd.example.com", "GOCD_TOKEN", "t"));
+    assertThat(c.url).isEqualTo("https://gocd.example.com");
+    assertThat(c.mixin.token).isEqualTo("t");
+    assertThat(c.timeout).isEqualTo(30);
+  }
+
+  @Test
+  void theOptionWinsOverTheEnvironmentAndAnAbsentVariableLeavesNothing() {
+    Connect c = parse(Map.of("GOCD_URL", "https://gocd.example.com"), "--url", "https://other");
+    assertThat(c.url).isEqualTo("https://other");
+    assertThat(c.mixin.token).isNull();
+  }
+
+  @Test
+  void theProcessEnvironmentIsNotReadByTheCommandLine() {
+    // Whatever the machine exports, a Host without variables gives no default.
+    Connect c = parse(Map.of());
+    assertThat(c.url).isNull();
+    assertThat(c.mixin.token).isNull();
+  }
+
   @Command(name = "nothing")
   static final class Nothing {}
+
+  @Command(name = "connect")
+  static final class Connect {
+    @FromEnv(Env.GOCD_URL)
+    @Option(names = "--url")
+    @Nullable String url;
+
+    @Option(names = "--timeout", defaultValue = "30")
+    int timeout;
+
+    @Mixin TokenOption mixin = new TokenOption();
+  }
+
+  static final class TokenOption {
+    @FromEnv(Env.GOCD_TOKEN)
+    @Option(names = "--token")
+    @Nullable String token;
+  }
+
+  private static Connect parse(Map<String, String> env, String... args) {
+    Connect command = new Connect();
+    PrintStream nowhere =
+        new PrintStream(OutputStream.nullOutputStream(), true, StandardCharsets.UTF_8);
+    new Host(nowhere, nowhere, env, Clock.systemUTC(), pause -> {}, Path.of(""), Terminal.NONE)
+        .commandLine(command)
+        .parseArgs(args);
+    return command;
+  }
 
   private static String help(Terminal terminal, Map<String, String> env) {
     ByteArrayOutputStream out = new ByteArrayOutputStream();

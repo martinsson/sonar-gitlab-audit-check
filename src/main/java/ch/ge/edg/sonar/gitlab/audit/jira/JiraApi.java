@@ -8,6 +8,7 @@ import ch.ge.edg.sonar.gitlab.audit.rest.RestClient.Endpoint;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestClient.Transport;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestResponse;
 import ch.ge.edg.sonar.gitlab.audit.rest.Stop;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Sleeper;
 import ch.ge.edg.sonar.gitlab.audit.text.Times;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -40,9 +41,9 @@ public final class JiraApi {
   public static JiraApi connect(
       @Nullable String url, @Nullable String token, boolean insecure, Sleeper sleeper)
       throws Stop, IOException {
-    String base = Stop.require(url, "JIRA_URL");
+    String base = Stop.require(url, Env.JIRA_URL);
     Map<String, String> headers =
-        new HashMap<>(AuthHeaders.bearer(Stop.require(token, "JIRA_TOKEN")));
+        new HashMap<>(AuthHeaders.bearer(Stop.require(token, Env.JIRA_TOKEN)));
     headers.put("Accept", "application/json");
     return new JiraApi(
         new RestClient(
