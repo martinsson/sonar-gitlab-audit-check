@@ -284,7 +284,7 @@ class DoraProjectTest {
     Cli.Result noToken =
         run("--gitlab-project", "a/b", "--gitlab-url", "http://127.0.0.1:9", "--gitlab-token", "");
     assertThat(noToken.exitCode()).isEqualTo(2);
-    assertThat(noToken.err()).contains("GITLAB_TOKEN");
+    assertThat(noToken.err()).contains("GITLAB_APP_TOKEN");
   }
 
   @Test

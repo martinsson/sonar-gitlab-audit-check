@@ -27,7 +27,7 @@ Scripts JBang en lecture seule (GET seulement), authentifiés par PAT. Détails 
 ## Prérequis
 
 ```bash
-export GITLAB_URL=… GITLAB_TOKEN=…   # read_api
+export GITLAB_URL=… GITLAB_APP_TOKEN=…   # read_api
 export JIRA_URL=…   JIRA_TOKEN=…     # PAT Jira Data Center (profil > Personal Access Tokens)
 export GOCD_URL=…   GOCD_TOKEN=…     # PAT GoCD (menu utilisateur > Personal Access Tokens)
 ```

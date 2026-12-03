@@ -35,7 +35,7 @@ rest works from the CSVs on disk and can be re-run freely.
 
 ```bash
 export SONAR_URL=https://sonar.example.com   SONAR_TOKEN=squ_xxxxxxxx
-export GITLAB_URL=https://gitlab.example.com GITLAB_TOKEN=glpat-xxxxxxxx
+export GITLAB_URL=https://gitlab.example.com GITLAB_APP_TOKEN=glpat-xxxxxxxx
 
 # 1. Sonar inventory: inventaire.csv, plus inventaire-historique.csv (the history series)
 jbang SonarAuditCheck.java --csv inventaire.csv
