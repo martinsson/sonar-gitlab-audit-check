@@ -1,6 +1,8 @@
 /*
  * L'onglet « Correspondance » : deux listes complètes de ce que les graphiques ne peuvent pas montrer,
- * parce qu'ils partent de ce qui est trouvé des deux côtés.
+ * parce qu'ils partent de ce qui est trouvé des deux côtés. Un graphique peut s'y tracer au-dessus d'un
+ * tableau (`place` dans Viz.add) : « Projets actifs sans projet Sonar » montre les plus actifs, le
+ * tableau en dessous la liste complète.
  *
  *   - les dépôts GitLab actifs qu'aucun projet Sonar ne désigne sûrement ;
  *   - les projets Sonar qu'aucun dépôt GitLab ne porte.
@@ -77,7 +79,8 @@ const Correspondance = {
       help: 'Chaque dépôt de l\'inventaire GitLab qui a au moins 5 commits humains sur la fenêtre et qu\'aucun '
           + 'projet Sonar ne désigne sûrement, hors liste d\'exclusion. « CI et pom lus : non » veut dire que '
           + 'la CI et le pom n\'ont pas été lus : seuls les noms et la liaison DevOps de Sonar ont pu le trouver, '
-          + 'donc « introuvable » y est moins sûr. Fichier : gitlab-actifs-sans-sonar.csv.',
+          + 'donc « introuvable » y est moins sûr. Le graphique au-dessus en montre les plus actifs parmi '
+          + 'les projets de la sélection, et si leur CI mentionne Sonar. Fichier : gitlab-actifs-sans-sonar.csv.',
     },
     {
       id: 'correspondance-sonar', kind: 'sonarSansGitlab', columns: 'sonarColumns', facet: 'state',
@@ -96,6 +99,8 @@ const Correspondance = {
     if (!main) return;
     main.innerHTML = '';
     for (const sec of this.sections) {
+      // Un graphique qui déclare `place: <id de section>` se trace juste au-dessus du tableau.
+      for (const c of Viz.charts.filter(c => c.place === sec.id)) main.append(Viz.section(c, model));
       const s = document.createElement('section');
       s.id = sec.id;
       main.append(s);

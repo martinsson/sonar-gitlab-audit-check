@@ -243,7 +243,6 @@ command that writes them.
 |---|---|
 | Coverage funnel | How many GitLab projects make it to a recent Sonar measure |
 | Activity × *measure* | Lines changed against issues/kLOC, coverage, new-code coverage, debt ratio… one dot per paired project; the top-right corner is where to act |
-| Active projects without Sonar | The most active unpaired projects, 40 at a time ("40 de plus"), and whether their CI mentions Sonar |
 | Issue density drift | Where each project's issue density started and where it is now |
 | Practices by namespace | Share of each team's projects following each practice |
 | Map of the estate | Commits by namespace, coloured by quality gate, dark where Sonar sees nothing |
@@ -266,7 +265,9 @@ of `viz/source.js`. `node viz/source-csv.check.js` checks the typing; `./verify`
 front-end checks.
 
 The **Correspondance** tab holds two full, searchable tables: active GitLab repositories Sonar does not see,
-and Sonar projects no repository carries. They need `gitlab-actifs-sans-sonar.csv` and
+and Sonar projects no repository carries. Above the first, the chart *Projets actifs sans projet Sonar*
+shows the most active unpaired projects of the selection, 40 at a time ("40 de plus"), coloured by
+whether their CI mentions Sonar (it needs `croisement.csv`). They need `gitlab-actifs-sans-sonar.csv` and
 `sonar-sans-gitlab.csv`, written by `CrossAudit` next to `sonar-gitlab.csv`.
 
 The wheel zooms the y axis only; double-click resets. **Exporter une page
