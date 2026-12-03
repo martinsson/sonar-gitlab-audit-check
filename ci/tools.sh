@@ -37,3 +37,17 @@ tool() {
 }
 
 json_string() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
+
+# Percent-encodes one URL component (a path segment, a query value): everything but A-Z a-z 0-9 - _ . ~
+url_encode() {
+  local s=$1 out="" c i
+  local LC_ALL=C
+  for ((i = 0; i < ${#s}; i++)); do
+    c=${s:i:1}
+    case "$c" in
+    [A-Za-z0-9._~-]) out+=$c ;;
+    *) out+=$(printf '%%%02X' "'$c") ;;
+    esac
+  done
+  printf '%s' "$out"
+}

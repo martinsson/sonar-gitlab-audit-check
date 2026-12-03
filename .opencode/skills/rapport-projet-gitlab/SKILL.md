@@ -68,6 +68,10 @@ python -m http.server 8000 -d public      # en file:// la page ne peut pas lire 
   dossier : la reconstruction garde `public/projets/`.
 - Plus besoin de copier les `jira-*.csv` dans `public/data/` : les pages chargent tous les
   dossiers de `public/projets/`.
+- **Sur GitLab Pages**, sans rien lancer en local : Build → Pipelines → Run pipeline sur la branche
+  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet` et, si on l'a, `AUDIT_JIRA=<clé>`.
+  Seul ce projet est analysé, le reste du site est gardé. Chaque projet affiché par les pages a un
+  lien « Analyser » vers ce formulaire déjà rempli (`ci/audit-pages.yml`).
 
 ## 3. Une pièce seule (seulement si on ne veut que celle-là)
 

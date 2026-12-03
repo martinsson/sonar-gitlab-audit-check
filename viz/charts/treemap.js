@@ -20,6 +20,7 @@ Viz.add({
         size: Math.max(1, r.gitlab.commitsWindow || 0),
         statut: !h.paired(r) ? 'non apparié' : ({ OK: 'gate OK', ERROR: 'gate en échec', WARN: 'gate en alerte' }[r.sonar && r.sonar.alertStatus] || 'sans gate'),
         cle: r.sonar && r.sonar.key || '', ncloc: r.sonar && r.sonar.ncloc || '', commits: r.gitlab.commitsWindow || '',
+        ...h.links(r.projet, h.paired(r) && r.sonar ? r.sonar.key : null),
       });
     }
     return {
@@ -50,7 +51,9 @@ Viz.add({
         { type: 'rect', from: { data: 'leaves' }, encode: {
             enter: { x: { field: 'x0' }, y: { field: 'y0' }, x2: { field: 'x1' }, y2: { field: 'y1' },
                      fill: { scale: 'color', field: 'statut' }, stroke: { value: 'white' },
-                     tooltip: { signal: "{'projet': datum.projet, 'statut': datum.statut, 'commits': datum.commits, 'clé Sonar': datum.cle, 'lignes de code': datum.ncloc}" } },
+                     href: { field: 'href' }, cursor: { signal: "datum.href ? 'pointer' : 'default'" },
+                     tooltip: { signal: "{'projet': datum.projet, 'statut': datum.statut, 'commits': datum.commits, 'clé Sonar': datum.cle, 'lignes de code': datum.ncloc"
+                       + (h.linkTooltip().length ? ", 'clic': datum.clic" : '') + '}' } },
             hover: { fillOpacity: { value: 0.7 } }, update: { fillOpacity: { value: 1 } } } },
         { type: 'text', from: { data: 'leaves' }, interactive: false, encode: { enter: {
             x: { signal: 'datum.x0 + 3' }, y: { signal: 'datum.y0 + 12' }, text: { field: 'name' },

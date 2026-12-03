@@ -581,19 +581,27 @@ function cell(v, fmt, unit) {
   }
 }
 
+/** Les adresses des liens (links.js) : celles saisies dans la page, sinon celles du manifeste. */
+function instances() {
+  return { ...source.instances(),
+           sonarUrl: document.getElementById('sonar-url').value, gitlabUrl: document.getElementById('gitlab-url').value };
+}
+
 function sonarLink(key) {
-  const base = document.getElementById('sonar-url').value.replace(/\/+$/, '');
+  const href = Links.sonar(instances().sonarUrl, key);
   const span = el('span');
-  span.append(base ? Object.assign(el('a', '', key), { href: `${base}/dashboard?id=${encodeURIComponent(key)}`, target: '_blank', rel: 'noopener' }) : el('code', '', key));
+  span.append(href ? Object.assign(el('a', '', key), { href, target: '_blank', rel: 'noopener' }) : el('code', '', key));
   span.append(' ', ficheLink(`s:${key}`, '↗'));
   return span;
 }
 
 function gitlabLink(path) {
-  const base = document.getElementById('gitlab-url').value.replace(/\/+$/, '');
+  const inst = instances(), href = Links.gitlab(inst.gitlabUrl, path);
   const span = el('span');
-  span.append(base ? Object.assign(el('a', '', path), { href: `${base}/${path}`, target: '_blank', rel: 'noopener' }) : el('code', '', path));
+  span.append(href ? Object.assign(el('a', '', path), { href, target: '_blank', rel: 'noopener' }) : el('code', '', path));
   span.append(' ', ficheLink(`g:${path}`, '↗'));
+  const run = Links.forProject(inst, path, null).filter(l => l.id === 'pipeline');
+  if (run.length) span.append(' ', Links.anchors(run));
   return span;
 }
 
