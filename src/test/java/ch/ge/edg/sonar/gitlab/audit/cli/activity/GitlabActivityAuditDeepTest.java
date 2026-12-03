@@ -25,8 +25,6 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
     List<String> args =
         new ArrayList<>(
             List.of(
-                "--group",
-                "team-a",
                 "--deep",
                 "--out-dir",
                 tmp.toString(),
@@ -106,8 +104,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
   void anEnterpriseProjectGetsEveryPracticeSignal() {
     ObjectNode witness = project(4, "team-a/witness");
     fake.enterprise(true)
-        .group(
-            "team-a",
+        .instance(
             project(1, "team-a/alpha"),
             project(2, "team-a/beta"),
             project(3, "team-a/gamma"),
@@ -127,7 +124,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
 
   @Test
   void theDeepPassAsksWhatItShould() {
-    fake.enterprise(true).group("team-a", project(1, "team-a/alpha"));
+    fake.enterprise(true).instance(project(1, "team-a/alpha"));
     enterpriseAlpha();
     deep();
     Request mrs = fake.server().requests("/api/v4/projects/1/merge_requests").getFirst();
@@ -155,7 +152,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
   @Test
   void aCommunityProjectWithNothingReadable() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .json("/api/v4/projects/1/environments", "[]")
         .route(
             "/api/v4/projects/1/repository/commits",
@@ -176,7 +173,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
   @Test
   void manyMergeRequestsArePagedThreeTimesAndTenAreSampled() {
     fake.enterprise(true)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .commits(1, daily("h", "alice", 3))
         .route(
             "/api/v4/projects/1/merge_requests",
@@ -209,7 +206,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
   @Test
   void doraRefusedIsMarkedUnavailable() {
     fake.enterprise(true)
-        .group("team-a", project(1, "team-a/alpha"), project(2, "team-a/beta"))
+        .instance(project(1, "team-a/alpha"), project(2, "team-a/beta"))
         .commits(1, daily("h", "alice", 3))
         .commits(2, daily("b", "bob", 3))
         .route("/api/v4/projects/1/dora/metrics", r -> Response.status(403, "{}"))
@@ -221,7 +218,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
   @Test
   void doraAnswerThatIsNotAListIsIgnored() {
     fake.enterprise(true)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .commits(1, daily("h", "alice", 3))
         .json("/api/v4/projects/1/dora/metrics", "{\"not\":\"an array\"}");
     deep();
@@ -232,7 +229,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
   @Test
   void churnStopsAtTheCommitPageCap() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .commits(1, daily("h", "alice", 100).stream().map(c -> stats(c, 1, 1)).toList());
     deep("--max-commit-pages", "1");
     expectSelfie(file(tmp.resolve("pratiques.csv"))).toMatchDisk();
@@ -240,7 +237,7 @@ class GitlabActivityAuditDeepTest extends GitlabActivityAuditTestBase {
 
   @Test
   void noSelectedProjectMeansNoPracticesFile() {
-    fake.enterprise(false).group("team-a", project(1, "team-a/alpha"));
+    fake.enterprise(false).instance(project(1, "team-a/alpha"));
     Cli.Result r = deep();
     assertOk(r);
     assertThat(r.out())

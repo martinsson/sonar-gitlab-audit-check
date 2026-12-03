@@ -17,16 +17,14 @@ class GitlabActivityAuditPreflightTest extends GitlabActivityAuditTestBase {
     // Not a golden master: usageHelpAutoWidth makes the layout depend on the terminal.
     assertThat(r.exitCode()).isZero();
     assertThat(r.out())
-        .startsWith("Usage : GitlabActivityAudit [--group <chemin>] [--deep] [--out-dir <rép>]")
+        .startsWith("Usage : GitlabActivityAudit [--deep] [--out-dir <rép>] [autres options]")
         .contains("GITLAB_URL et GITLAB_APP_TOKEN peuvent remplacer --url et --token.")
         .contains("(défaut : 90)", "(défaut : 200)", "(défaut : 30)")
-        .contains("(défaut : auto)", "(défaut : true)");
+        .contains("(défaut : auto)");
     for (String option :
         new String[] {
           "--url",
           "--token",
-          "--group",
-          "--include-subgroups",
           "--projects",
           "--exclusions",
           "--since",
@@ -103,24 +101,24 @@ class GitlabActivityAuditPreflightTest extends GitlabActivityAuditTestBase {
 
   @Test
   void anEmptyGroupStopsWithExitOneAfterSayingSo() {
-    fake.enterprise(false).group("team-a");
-    Cli.Result r = run("--group", "team-a");
+    fake.enterprise(false).instance();
+    Cli.Result r = run();
     assertThat(r.exitCode()).isEqualTo(1);
     expectSelfie(out(r)).toMatchDisk();
   }
 
   @Test
   void anEnterpriseInstanceIsAnnounced() {
-    fake.enterprise(true).group("team-a");
-    Cli.Result r = run("--group", "team-a");
+    fake.enterprise(true).instance();
+    Cli.Result r = run();
     assertThat(fake.normalize(r.out(), tmp))
         .contains("api/v4/metadata                  [OK]  GitLab 17.0.0 · Enterprise\n");
   }
 
   @Test
   void anUnknownPlanIsAssumedCommunity() {
-    fake.group("team-a");
-    Cli.Result r = run("--group", "team-a");
+    fake.instance();
+    Cli.Result r = run();
     assertThat(fake.normalize(r.out(), tmp))
         .contains(
             "api/v4/metadata                  [ABSENT]  HTTP 404 — plan inconnu, on suppose"

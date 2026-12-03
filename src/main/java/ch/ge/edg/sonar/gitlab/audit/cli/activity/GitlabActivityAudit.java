@@ -43,9 +43,9 @@ import picocli.CommandLine.Option;
  * <pre>
  * export GITLAB_URL=https://gitlab.example.com
  * export GITLAB_APP_TOKEN=glpat-xxxxxxxx   # portée read_api suffit
- * jbang GitlabActivityAudit.java --group mon/groupe
+ * jbang GitlabActivityAudit.java
  * jbang GitlabActivityAudit.java --top 200 --csv inventaire.csv
- * jbang GitlabActivityAudit.java --group mon/groupe --deep --pratiques prat.csv
+ * jbang GitlabActivityAudit.java --deep --pratiques prat.csv
  * </pre>
  *
  * <p>Lecture seule de bout en bout : aucune requête autre que GET (et le POST GraphQL de l'étape 2,
@@ -58,23 +58,22 @@ import picocli.CommandLine.Option;
     description = "Pré-sélection par activité de commits, puis signaux de pratique.",
     synopsisHeading = "",
     customSynopsis = {
-      "Usage : GitlabActivityAudit [--group <chemin>] [--deep] [--out-dir <rép>]",
-      "                            [autres options]",
+      "Usage : GitlabActivityAudit [--deep] [--out-dir <rép>] [autres options]",
     },
     footer = {
       "",
       "Cas d'usage courants :",
       "",
-      "  L'audit complet d'un groupe — c'est la commande à retenir :",
-      "    GitlabActivityAudit --group mon/groupe --deep --out-dir ./audit",
+      "  L'audit complet, toute l'instance — c'est la commande à retenir :",
+      "    GitlabActivityAudit --deep --out-dir ./audit",
       "",
       "  La sélection seule, sans la passe coûteuse — pour dimensionner :",
-      "    GitlabActivityAudit --group mon/groupe --out-dir ./audit",
+      "    GitlabActivityAudit --out-dir ./audit",
       "",
-      "  Tout l'instance, budget réduit parce que la passe profonde coûte cher :",
+      "  Budget réduit parce que la passe profonde coûte cher :",
       "    GitlabActivityAudit --deep --top 150 --out-dir ./audit",
       "",
-      "  Une liste de projets, sur un an au lieu de 90 jours :",
+      "  Un essai rapide sur une liste de projets, sur un an au lieu de 90 jours :",
       "    GitlabActivityAudit --projects liste.txt --since 365 \\",
       "        --deep --out-dir ./audit",
       "",

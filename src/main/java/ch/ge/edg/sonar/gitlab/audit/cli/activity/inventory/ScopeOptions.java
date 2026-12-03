@@ -10,22 +10,12 @@ import picocli.CommandLine.Option;
 public final class ScopeOptions {
 
   @Option(
-      names = "--group",
-      order = 3,
-      description = "chemin complet d'un groupe (sinon : toute l'instance)")
-  public @Nullable String group;
-
-  @Option(
-      names = "--include-subgroups",
-      order = 4,
-      defaultValue = "true",
-      description = "descendre dans les sous-groupes (défaut : ${DEFAULT-VALUE})")
-  boolean includeSubgroups = true;
-
-  @Option(
       names = "--projects",
       order = 5,
-      description = "fichier de chemins de projets, un par ligne")
+      description =
+          "fichier de chemins de projets, un par ligne (sinon : toute l'instance), pour un"
+              + " essai rapide ; croisé avec Sonar, tout projet Sonar hors liste sort comme"
+              + " introuvable dans GitLab")
   @Nullable Path projectsFile;
 
   public @Mixin ExclusionsOption exclusions = new ExclusionsOption();

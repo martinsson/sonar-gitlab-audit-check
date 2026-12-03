@@ -111,11 +111,6 @@ public final class GitlabFake implements AutoCloseable {
   // Projects, commits, files
   // ----------------------------------------------------------------------
 
-  /** The project list of a group, one page. */
-  public GitlabFake group(String path, Object... projects) {
-    return serve("/api/v4/groups/" + Gitlab.enc(path) + "/projects", List.of(projects), false);
-  }
-
   /** The project list of the whole instance, one page. */
   public GitlabFake instance(Object... projects) {
     return serve("/api/v4/projects", List.of(projects), false);

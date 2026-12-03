@@ -12,7 +12,7 @@ avec JBang. Utilisation : `README.md`. Développement et CI : `TOOLS.md`. Struct
 
 - **Jamais de push sur `main`.** Une branche, puis une PR (`gh pr create --fill`). On ne pousse que
   si l'utilisateur l'a demandé. La PR se fusionne seule quand les checks requis sont verts (voir
-  « Revue automatique des PR »).
+  « Revue automatique des PR »). L'analyse SonarCloud (`sonar.yml`) est informative et ne bloque rien.
 - **`./verify` vert avant tout push.** Le hook `pre-push` le lance. Jamais `--no-verify` : les deux
   outils le refusent (voir « Garde-fous »). Comment faire passer les gates sans les assouplir :
   skill `verifier-qualite`.

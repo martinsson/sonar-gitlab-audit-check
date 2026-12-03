@@ -18,6 +18,8 @@ const Viz = {
    * { id, title, help, needs: ['croisement', …], spec: (model, h) => spec }
    * `model` est celui de source.get(). `needs` liste les jeux de données sans lesquels
    * le graphique n'a pas de sens, `uses` ceux qu'il lit en plus s'ils sont là.
+   * `place`, facultatif : l'id d'une section de l'onglet Correspondance, au-dessus de laquelle le
+   * graphique se trace au lieu de l'onglet Graphiques (correspondance.js le pose).
    */
   add(chart) { this.charts.push(chart); },
 
@@ -40,7 +42,7 @@ const Viz = {
     const t = new Date(m.generated);
     const when = Number.isNaN(t.getTime()) ? String(m.generated || '?')
       : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
-    p.textContent = `Généré le ${when}${m.group ? `, groupe ${m.group}` : ''}. `;
+    p.textContent = `Généré le ${when}. `;
     if (m.pipeline) {
       const a = document.createElement('a');
       a.href = m.pipeline;
@@ -66,8 +68,9 @@ const Viz = {
     const tbody = document.querySelector('#files-needed tbody');
     tbody.innerHTML = '';
     for (const k of source.datasets().filter(k => used.has(k.kind))) {
-      const charts = this.charts.filter(c => (c.needs || []).includes(k.kind)).map(c => c.title);
-      const optional = this.charts.filter(c => (c.uses || []).includes(k.kind)).map(c => c.title);
+      const name = c => c.place ? `${c.title} (onglet Correspondance)` : c.title;
+      const charts = this.charts.filter(c => (c.needs || []).includes(k.kind)).map(name);
+      const optional = this.charts.filter(c => (c.uses || []).includes(k.kind)).map(name);
       if (this.tabKinds[k.kind]) charts.push(this.tabKinds[k.kind]);
       const tr = document.createElement('tr');
       tr.className = k.loaded ? 'ok' : 'absent';
@@ -90,16 +93,19 @@ const Viz = {
     main.innerHTML = '';
     this.specs = {};
     Correspondance.render(model);
-    for (const c of this.charts) {
-      if (c.step) c.limit = c.step;
-      const s = document.createElement('section');
-      s.id = c.id;
-      s.innerHTML = `<h2></h2><div class="help"></div><div class="plot"></div><div class="more" hidden></div>`;
-      s.querySelector('h2').textContent = c.title;
-      s.querySelector('.help').textContent = c.help || '';
-      main.append(s);
-      this.draw(c, s, model);
-    }
+    for (const c of this.charts.filter(c => !c.place)) main.append(this.section(c, model));
+  },
+
+  /** La section d'un graphique, tracée : l'onglet Graphiques ou Correspondance (c.place) l'insère. */
+  section(c, model) {
+    if (c.step) c.limit = c.step;
+    const s = document.createElement('section');
+    s.id = c.id;
+    s.innerHTML = `<h2></h2><div class="help"></div><div class="plot"></div><div class="more" hidden></div>`;
+    s.querySelector('h2').textContent = c.title;
+    s.querySelector('.help').textContent = c.help || '';
+    this.draw(c, s, model);
+    return s;
   },
 
   /** Trace un graphique dans sa section ; rappelé seul quand « de plus » en élargit la liste. */
