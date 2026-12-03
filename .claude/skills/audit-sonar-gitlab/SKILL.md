@@ -14,9 +14,8 @@ relancent gratuitement. Méthode : `README.md`, `ANALYSIS.md`, `GITLAB_ANALYSIS.
 
 ## Règles à respecter
 
-- Ces outils ne tournent que sur le réseau du client. Les CSV, captures et rapports sont des
-  données client : ne jamais les commiter (ils sont dans `.gitignore`), ne jamais les publier, ne
-  pas recopier de noms de projets ou de personnes hors de l'entreprise.
+- Les CSV, captures et rapports produits sont des données client (`AGENTS.md`) : ils restent sur
+  le poste (ils sont dans `.gitignore`) et ne se publient pas.
 - Ne pas modifier le code pour faire passer une exécution : signaler le problème. Une
   modification de code suit le skill `verifier-qualite`.
 - Un jeton ne se colle pas dans une commande : il vient de l'environnement.

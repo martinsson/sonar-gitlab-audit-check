@@ -14,14 +14,33 @@
 #   ./verify --fix           auto-format with Spotless first, then run the fast gates
 #   ./verify --snapshots     re-record Selfie snapshots after an intentional behaviour change
 #   ./verify --baseline      record today's violations in config/baseline (adopting in a legacy repo)
-#   ./verify --install-hooks pre-commit formats staged files, pre-push runs ./verify (any verify
-#                            run outside CI installs them when they are missing)
+#   ./verify --install-hooks pre-commit formats staged files, pre-push runs ./verify; only as the
+#                            sole argument (any verify run outside CI installs them when missing)
 #   ./verify --format-staged what the pre-commit hook runs; never blocks a commit
 #
 # Exit code 0 = everything green. Output is deliberately short; full log: target/verify.log
 # RATCHET_BASE=<git ref> sets what the ratchet compares with (default: merge-base with origin).
 set -uo pipefail
 cd "$(dirname "$0")" || exit 2
+
+# Points git at .githooks; silent when it already does, fails when it could not. With worktree config
+# on, a worktree may carry its own core.hooksPath, which wins over the clone's: set it there. Runs
+# before the JDK lookup, as the agents' session start calls it (AGENTS.md).
+install_hooks() {
+  [ "$(git config core.hooksPath)" = .githooks ] && return 0
+  local scope=--local
+  [ "$(git config --bool extensions.worktreeConfig)" = true ] && scope=--worktree
+  git config "$scope" core.hooksPath .githooks
+  if [ "$(git config core.hooksPath)" != .githooks ]; then
+    echo "HOOKS NOT INSTALLED: core.hooksPath is still $(git config --show-origin core.hooksPath)" >&2
+    return 1
+  fi
+  echo "HOOKS INSTALLED: pre-commit formats staged Java files, pre-push runs ./verify"
+}
+if [ "${1:-}" = --install-hooks ]; then
+  install_hooks
+  exit
+fi
 
 # Maven must run on the JDK the build targets (see .mvn/use-jdk.sh; ./mvnw does the same).
 # shellcheck source=.mvn/use-jdk.sh
@@ -58,7 +77,6 @@ while [ $# -gt 0 ]; do
     --fix) action=fix ;;
     --snapshots) action=snapshots ;;
     --baseline) action=baseline ;;
-    --install-hooks) action=install-hooks ;;
     --format-staged) action=format-staged ;;
     -h | --help)
       sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
@@ -73,12 +91,6 @@ done
 
 mkdir -p target
 log=target/verify.log
-
-install_hooks() {
-  git config core.hooksPath .githooks
-  echo "HOOKS INSTALLED: pre-commit formats staged Java files, pre-push runs ./verify"
-  echo "Skip once with --no-verify; the pull request checks run every gate anyway."
-}
 
 # Formats the staged Java files and re-stages them. Lenient on purpose: committing to save work must
 # never be blocked, so every problem is a warning and pre-push / CI do the enforcing.
@@ -194,6 +206,16 @@ lint_scripts() {
   shellcheck -x -f gcc verify mvnw .mvn/use-jdk.sh .githooks/* ci/*.sh
 }
 
+# The files copied from the Unlockers skills library stay as synced: ci/library-sync.sh would erase
+# an edit. What this repository does differently goes in AGENTS.md.
+library_copies() {
+  local sha path
+  sed -n 's/^blob //p' .claude/unlockers-skills-library.txt | while read -r sha path; do
+    [ "$(git hash-object "$path" 2>/dev/null)" = "$sha" ] ||
+      echo "$path: not the synced library copy; put the change in AGENTS.md (ci/library-sync.sh)"
+  done
+}
+
 # The front-end's pure functions have node checks next to them (viz/*.check.js), run when node is
 # installed (it is on GitHub runners).
 viz_checks() {
@@ -264,10 +286,6 @@ case "$action" in
     mutants
     exit 0
     ;;
-  install-hooks)
-    install_hooks
-    exit 0
-    ;;
   format-staged)
     format_staged
     exit 0
@@ -316,8 +334,8 @@ grep -q -E 'Unsupported class file major version|Parsing failed in ParseLock' "$
 say "ratchet (no gate got looser)"
 checks_out=$(ratchet)
 checks_status=$?
-say "shell scripts (ShellCheck)"
-lint_out=$(lint_scripts)
+say "shell scripts (ShellCheck), library copies"
+lint_out=$(lint_scripts; library_copies)
 say "front-end checks (node)"
 viz_out=$(viz_checks)
 viz_status=$?
@@ -329,9 +347,7 @@ viz_status=$?
 
 # A fresh clone has no hooks, and a push that skips ./verify skips every gate. The first verify
 # run installs them, so nobody has to remember to.
-if [ -z "${CI:-}" ] && [ "$(git config core.hooksPath)" != .githooks ]; then
-  install_hooks
-fi
+[ -z "${CI:-}" ] && install_hooks
 
 if [ "$build" -eq 0 ] && [ "$checks_status" -eq 0 ]; then
   [ -n "$checks_out" ] && echo "$checks_out"
