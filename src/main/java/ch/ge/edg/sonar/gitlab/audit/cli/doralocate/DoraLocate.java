@@ -5,6 +5,8 @@ import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
 import ch.ge.edg.sonar.gitlab.audit.gocd.GocdApi;
 import ch.ge.edg.sonar.gitlab.audit.jira.JiraApi;
 import ch.ge.edg.sonar.gitlab.audit.rest.Stop;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
+import ch.ge.edg.sonar.gitlab.audit.runtime.FromEnv;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Host;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -58,22 +60,28 @@ public class DoraLocate implements Callable<Integer> {
       description = "Reconstruit l'index GoCD même s'il a moins d'un jour")
   boolean refresh;
 
-  @Option(names = "--gitlab-url", defaultValue = "${env:GITLAB_URL}")
+  @FromEnv(Env.GITLAB_URL)
+  @Option(names = "--gitlab-url")
   @Nullable String gitlabUrl;
 
-  @Option(names = "--gitlab-token", defaultValue = "${env:GITLAB_APP_TOKEN}")
+  @FromEnv(Env.GITLAB_APP_TOKEN)
+  @Option(names = "--gitlab-token")
   @Nullable String gitlabToken;
 
-  @Option(names = "--jira-url", defaultValue = "${env:JIRA_URL}")
+  @FromEnv(Env.JIRA_URL)
+  @Option(names = "--jira-url")
   @Nullable String jiraUrl;
 
-  @Option(names = "--jira-token", defaultValue = "${env:JIRA_TOKEN}")
+  @FromEnv(Env.JIRA_TOKEN)
+  @Option(names = "--jira-token")
   @Nullable String jiraToken;
 
-  @Option(names = "--gocd-url", defaultValue = "${env:GOCD_URL}")
+  @FromEnv(Env.GOCD_URL)
+  @Option(names = "--gocd-url")
   @Nullable String gocdUrl;
 
-  @Option(names = "--gocd-token", defaultValue = "${env:GOCD_TOKEN}")
+  @FromEnv(Env.GOCD_TOKEN)
+  @Option(names = "--gocd-token")
   @Nullable String gocdToken;
 
   @Option(names = "--insecure", description = "Accepte un certificat auto-signé")
@@ -109,13 +117,13 @@ public class DoraLocate implements Callable<Integer> {
         new JiraSection(gitlab, JiraApi.connect(jiraUrl, jiraToken, insecure, host.sleeper()), ctx)
             .run(p, days, maxCommits);
       } else {
-        out.println("\n(Jira ignoré : JIRA_URL / JIRA_TOKEN absents)");
+        out.println(ignored("Jira", Env.JIRA_URL, Env.JIRA_TOKEN));
       }
       if (present(gocdUrl) && present(gocdToken)) {
         new GocdSection(GocdApi.connect(gocdUrl, gocdToken, insecure, host.sleeper()), ctx)
             .run(p, index, refresh);
       } else {
-        out.println("\n(GoCD ignoré : GOCD_URL / GOCD_TOKEN absents)");
+        out.println(ignored("GoCD", Env.GOCD_URL, Env.GOCD_TOKEN));
       }
       ctx.suggestions().print(out);
       return 0;
@@ -123,6 +131,10 @@ public class DoraLocate implements Callable<Integer> {
       err.println("Arrêt : " + e.getMessage());
       return 2;
     }
+  }
+
+  private static String ignored(String tool, Env url, Env token) {
+    return "\n(" + tool + " ignoré : " + url.variable() + " / " + token.variable() + " absents)";
   }
 
   static boolean present(@Nullable String s) {

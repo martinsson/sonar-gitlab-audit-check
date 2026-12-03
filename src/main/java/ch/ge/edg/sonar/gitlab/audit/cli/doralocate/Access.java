@@ -5,6 +5,7 @@ import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.GitlabWarnings;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestResponse;
 import ch.ge.edg.sonar.gitlab.audit.rest.Stop;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Sleeper;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
@@ -30,8 +31,8 @@ final class Access {
       throws Stop, IOException, GeneralSecurityException {
     Gitlab.Connection c =
         new Gitlab.Connection(
-            Stop.require(url, "GITLAB_URL"),
-            Stop.require(token, "GITLAB_APP_TOKEN"),
+            Stop.require(url, Env.GITLAB_URL),
+            Stop.require(token, Env.GITLAB_APP_TOKEN),
             TIMEOUT_SECONDS,
             insecure,
             null);

@@ -23,6 +23,7 @@ import ch.ge.edg.sonar.gitlab.audit.csv.Column;
 import ch.ge.edg.sonar.gitlab.audit.exclusions.Exclusions;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.GitlabWarnings;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Sleeper;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -76,8 +77,10 @@ final class ActivityAudit {
     if (connection.isEmpty()) {
       out.err()
           .println(
-              "GITLAB_URL et GITLAB_APP_TOKEN sont requis "
-                  + "(variables d'env ou --url/--token).");
+              Env.GITLAB_URL.variable()
+                  + " et "
+                  + Env.GITLAB_APP_TOKEN.variable()
+                  + " sont requis (variables d'env ou --url/--token).");
       return 2;
     }
     Gitlab gitlab = new Gitlab(connection.get(), GitlabWarnings.onOutput(out), sleeper);

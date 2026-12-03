@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -174,6 +175,36 @@ class GocdExtractTest {
       assertThat(r.exitCode()).isEqualTo(2);
       assertThat(r.err()).contains("Arrêt : " + gocd.url() + " : jeton refusé (401)");
     }
+  }
+
+  @Test
+  void theUrlAndTokenComeFromTheHostEnvironmentWithoutOptions() {
+    try (FakeHttpServer gocd = GocdFixtures.serve(new FakeHttpServer())) {
+      Cli.Result r =
+          Cli.run(
+              Map.of("GOCD_URL", gocd.url(), "GOCD_TOKEN", "from-env"),
+              GocdExtract::new,
+              "--out-dir",
+              dir.toString(),
+              "--group",
+              "hello");
+      assertThat(r.exitCode()).isZero();
+      assertThat(gocd.requests().getFirst().header("Authorization")).isEqualTo("Bearer from-env");
+    }
+  }
+
+  @Test
+  void anOptionWinsOverTheHostEnvironment() {
+    Cli.Result r =
+        Cli.run(
+            Map.of("GOCD_URL", "http://gocd.example.com", "GOCD_TOKEN", "t"),
+            GocdExtract::new,
+            "--url",
+            "",
+            "--pipeline",
+            "p");
+    assertThat(r.exitCode()).isEqualTo(2);
+    assertThat(r.err()).contains("Arrêt : GOCD_URL manquant");
   }
 
   @Test
