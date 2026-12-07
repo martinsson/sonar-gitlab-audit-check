@@ -1,6 +1,7 @@
 package ch.ge.edg.sonar.gitlab.audit.testing;
 
 import java.io.BufferedReader;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -13,13 +14,14 @@ import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** Reads one HTTP/1.1 request head and writes one response, for {@link FakeHttpServer}. */
+/** Reads one HTTP/1.1 request and writes one response, for {@link FakeHttpServer}. */
 final class HttpWire {
 
   private HttpWire() {}
 
   static FakeHttpServer.@Nullable Request read(InputStream raw) throws IOException {
-    BufferedReader in = new BufferedReader(new InputStreamReader(raw, StandardCharsets.UTF_8));
+    // One char per byte, so that Content-Length also counts the chars of the body.
+    BufferedReader in = new BufferedReader(new InputStreamReader(raw, StandardCharsets.ISO_8859_1));
     String line = in.readLine();
     if (line == null || line.isBlank()) return null;
     String[] parts = line.split(" ", 3);
@@ -29,7 +31,16 @@ final class HttpWire {
       if (c > 0)
         headers.put(h.substring(0, c).trim().toLowerCase(Locale.ROOT), h.substring(c + 1).trim());
     }
+    skipBody(in, Long.parseLong(headers.getOrDefault("content-length", "0")));
     return new FakeHttpServer.Request(parts[0], parts.length > 1 ? parts[1] : "/", headers);
+  }
+
+  /**
+   * The body is not kept, but it must be read: closing a socket with unread bytes, or receiving
+   * some once closed, resets the connection, and the client can then lose the response.
+   */
+  private static void skipBody(BufferedReader in, long length) throws IOException {
+    if (in.skip(length) < length) throw new EOFException("the request body is cut short");
   }
 
   static void write(OutputStream out, FakeHttpServer.Response r) throws IOException {
