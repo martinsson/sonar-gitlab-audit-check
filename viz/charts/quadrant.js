@@ -45,7 +45,7 @@ for (const axis of QUADRANT_AXES) {
       values.forEach(v => { v.hors = cap !== null && v.y > cap; });
       return {
         $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
-        width: 800, height: 500, data: { values },
+        width: 'container', height: 460, data: { values },
         layer: [
           {
             params: [
@@ -53,7 +53,7 @@ for (const axis of QUADRANT_AXES) {
               // Zoom sur l'axe des y seulement : x reste l'activité, lue en entier.
               { name: 'zoom', select: { type: 'interval', encodings: ['y'] }, bind: 'scales' },
             ],
-            mark: { type: 'point', filled: true, stroke: 'white', strokeWidth: 0.5, clip: true },
+            mark: { type: 'point', filled: true, stroke: Theme.color('card'), strokeWidth: 1, clip: true },
             encoding: {
               x: { field: 'churn', type: 'quantitative', scale: { type: 'log' },
                    axis: h.logAxis('lignes modifiées sur la fenêtre GitLab') },
@@ -75,9 +75,9 @@ for (const axis of QUADRANT_AXES) {
               ],
             },
           },
-          { mark: { type: 'rule', color: 'gray', strokeDash: [4, 4], clip: true },
+          { mark: { type: 'rule', color: Theme.color('chart-rule'), strokeDash: [4, 4], clip: true },
             encoding: { x: { aggregate: 'median', field: 'churn', type: 'quantitative' } } },
-          { mark: { type: 'rule', color: 'gray', strokeDash: [4, 4], clip: true },
+          { mark: { type: 'rule', color: Theme.color('chart-rule'), strokeDash: [4, 4], clip: true },
             encoding: { y: { aggregate: 'median', field: 'y', type: 'quantitative' } } },
         ],
       };

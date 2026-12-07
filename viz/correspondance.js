@@ -221,6 +221,8 @@ const Correspondance = {
       buttons.forEach(b => b.classList.toggle('on', b.dataset.tab === name));
       document.getElementById('charts').hidden = name !== 'graphiques';
       document.getElementById('correspondance').hidden = name !== 'correspondance';
+      // Un graphique tracé dans un onglet caché a une largeur nulle : qu'il se remesure.
+      dispatchEvent(new Event('resize'));
     };
     buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
     show('graphiques');

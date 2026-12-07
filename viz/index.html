@@ -8,72 +8,58 @@
 <script src="vega-lite.min.js" data-lib></script>
 <script src="vega-embed.min.js" data-lib></script>
 <script src="papaparse.min.js" data-source></script>
-<style>
-:root { --fg: #1d2330; --muted: #5b6475; --bg: #f7f8fa; --card: #fff; --line: #dde1e8; }
-@media (prefers-color-scheme: dark) {
-  :root { --fg: #e6e9ef; --muted: #9aa3b2; --bg: #14171c; --card: #1c2027; --line: #2c323c; }
-}
-body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-button { font: inherit; margin-right: 16px; }
-header, main { max-width: 1200px; margin: 0 auto; padding: 16px; }
-header.dragging { outline: 2px dashed var(--muted); }
-h1 { margin: 0 0 4px; font-size: 22px; }
-h2 { margin: 0 0 4px; font-size: 17px; }
-p, .help { color: var(--muted); margin: 0 0 12px; }
-#generated { color: var(--fg); }
-#files-needed { border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-#files-needed th, #files-needed td { text-align: left; padding: 4px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-#files-needed th { color: var(--muted); font-weight: 600; }
-#files-needed tr.absent td:first-child { color: #c0392b; }
-#files-needed tr.ok td:first-child { color: #2e8b57; }
-#files-needed .cmd { font-family: ui-monospace, monospace; font-size: 12px; }
-section { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-          padding: 16px; margin-bottom: 20px; overflow-x: auto; }
-.missing { font-style: italic; color: var(--muted); }
-#tabs { display: flex; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--line); }
-#tabs button { margin: 0; padding: 6px 14px; border: 1px solid var(--line); border-bottom: 0;
-               border-radius: 6px 6px 0 0; background: var(--bg); color: var(--muted); cursor: pointer; }
-#tabs button.on { background: var(--card); color: var(--fg); font-weight: 600; }
-.more { margin-top: 8px; color: var(--muted); }
-.more button { margin: 0 0 0 8px; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.controls input, .controls select { font: inherit; padding: 4px 8px; border: 1px solid var(--line);
-  border-radius: 4px; background: var(--card); color: var(--fg); }
-.controls input { min-width: 280px; }
-table.list { border-collapse: collapse; font-size: 13px; width: 100%; }
-table.list th, table.list td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.list th { color: var(--muted); font-weight: 600; cursor: pointer; white-space: nowrap; }
-.picked { margin: 0 0 8px; color: var(--fg); }
-.links { white-space: nowrap; }
-.error { color: #c0392b; white-space: pre-wrap; }
-</style>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/pages.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <header>
-  <h1>Audit Sonar × GitLab</h1>
-  <p>Déposer ici, ou choisir, les CSV de l'audit. Ils sont lus dans le navigateur, rien n'est envoyé.
-     <a href="projet.html">Fiche d'un projet</a></p>
-  <p id="generated" hidden></p>
-  <input type="file" id="files" multiple>
-  <button id="export" type="button">Exporter une page autonome</button>
-  <label>Regrouper les namespaces sur
-    <select id="depth"><option>1</option><option selected>2</option><option>3</option></select>
-    niveau(x)</label>
-  <table id="files-needed">
-    <thead><tr><th>état</th><th>fichier</th><th>produit par</th><th>graphiques</th></tr></thead>
-    <tbody></tbody>
-  </table>
-  <nav id="tabs">
-    <button type="button" data-tab="graphiques">Graphiques</button>
-    <button type="button" data-tab="correspondance">Correspondance</button>
-  </nav>
+  <div class="masthead">
+    <div class="wrap">
+      <nav class="pages">
+        <a href="index.html" aria-current="page">Vue d'ensemble</a>
+        <a href="projet.html">Fiche d'un projet</a>
+      </nav>
+      <h1>Audit Sonar × GitLab</h1>
+      <p>Ce que Sonar mesure, face à ce qui bouge dans GitLab.</p>
+      <p id="generated" hidden></p>
+    </div>
+  </div>
+  <div class="wrap figures" id="figures"></div>
 </header>
+<div class="bar">
+  <div class="wrap">
+    <nav id="tabs">
+      <button type="button" data-tab="graphiques">Graphiques</button>
+      <button type="button" data-tab="correspondance">Correspondance</button>
+    </nav>
+    <div class="actions">
+      <label>Regrouper les namespaces sur
+        <select id="depth"><option>1</option><option selected>2</option><option>3</option></select>
+        niveau(x)</label>
+      <button id="export" type="button">Exporter une page autonome</button>
+    </div>
+  </div>
+</div>
+<div class="wrap data-wrap">
+  <details id="data" open>
+    <summary>Données</summary>
+    <p>Déposer sur la page, ou choisir, les CSV de l'audit. Ils sont lus dans le navigateur, rien n'est envoyé.</p>
+    <input type="file" id="files" multiple>
+    <p id="generated-files" hidden></p>
+    <table id="files-needed">
+      <thead><tr><th>état</th><th>fichier</th><th>produit par</th><th>graphiques</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </details>
+</div>
 <main id="charts"></main>
 <main id="correspondance" hidden></main>
 
 <script src="source-csv.js"></script>
 <script src="source.js"></script>
 <script src="links.js"></script>
+<script src="figures.js"></script>
 <script src="app.js"></script>
 <script src="correspondance.js"></script>
 <script src="export.js"></script>

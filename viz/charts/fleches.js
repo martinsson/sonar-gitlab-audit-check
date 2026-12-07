@@ -33,10 +33,10 @@ Viz.add({
     const cap = h.cap(values.flatMap(v => [v.avant, v.maintenant]));
     const yScale = { clamp: true, ...(cap !== null ? { domain: [0, cap] } : {}) };
     const color = { field: 'sens', type: 'nominal', title: null,
-                    scale: { domain: ['se charge', 's\'allège'], range: ['#d62728', '#2ca02c'] } };
+                    scale: { domain: ['se charge', 's\'allège'], range: [Theme.color('chart-bad'), Theme.color('chart-good')] } };
     return {
       $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
-      width: 800, height: 500, data: { values },
+      width: 'container', height: 460, data: { values },
       layer: [
         { params: [{ name: 'zoom', select: { type: 'interval', encodings: ['y'] }, bind: 'scales' }],
           mark: { type: 'rule', strokeWidth: 2, clip: true },

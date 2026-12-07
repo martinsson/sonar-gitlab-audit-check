@@ -32,10 +32,10 @@ const JiraMetrics = {
 
   /** Les familles, dans l'ordre d'affichage, avec leur couleur. */
   families: [
-    { name: 'Fonctionnel', color: '#4e79a7' },
-    { name: 'Technique', color: '#f28e2b' },
-    { name: 'Correction', color: '#e15759' },
-    { name: 'Autre', color: '#bab0ac' },
+    { name: 'Fonctionnel', color: 'var(--family-functional)' },
+    { name: 'Technique', color: 'var(--family-technical)' },
+    { name: 'Correction', color: 'var(--family-fix)' },
+    { name: 'Autre', color: 'var(--family-other)' },
   ],
 
   isEpic(type) {

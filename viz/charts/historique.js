@@ -39,7 +39,7 @@ Viz.add({
       facet: { field: 'projet', type: 'nominal', title: null, header: { labelLimit: 180 } },
       columns: 4,
       spec: {
-        width: 200, height: 90,
+        width: 220, height: 100,
         mark: { type: 'line', point: { size: 12 } },
         encoding: {
           href: { field: 'href' },

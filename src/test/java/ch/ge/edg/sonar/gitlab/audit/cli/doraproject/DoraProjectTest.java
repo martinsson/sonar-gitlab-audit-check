@@ -88,7 +88,9 @@ class DoraProjectTest {
       expectSelfie(fixed(file("dora-donnees.json"), gocd, jira)).toMatchDisk("json");
       String html = fixed(file("dora.html"), gocd, jira);
       thePageShowsTheMeasuresAndEscapesTheText(html);
-      expectSelfie(html).toMatchDisk("html");
+      assertThat(html).contains("--brand:", ".masthead", ".band{");
+      // The snapshot is of the page, not of its look: a change of colours is read in the CSS files.
+      expectSelfie(html.replaceFirst("(?s)<style>.*?</style>", "<style/>")).toMatchDisk("html");
       assertThat(jira.requests().get(0).param("jql"))
           .isEqualTo("project in (\"ABC\") AND created >= -90d ORDER BY created ASC");
       assertThat(gitlab.requests().get(1).param("updated_after")).isEqualTo("2026-07-23T00:00:00Z");
@@ -98,15 +100,30 @@ class DoraProjectTest {
   private static void thePageShowsTheMeasuresAndEscapesTheText(String html) {
     assertThat(html)
         .contains("<title>DORA octocat/Hello-World</title>")
-        .contains("<div class=\"v\">0,2 / sem.</div><span class=\"band LOW\">niveau bas")
-        .contains("<div class=\"v\">26,5 h</div><span class=\"band HIGH\">niveau haut")
-        .contains("<div class=\"v\">33 %</div><span class=\"band LOW\">niveau bas")
-        .contains("<div class=\"v\">4,0 h</div><span class=\"band HIGH\">niveau haut")
+        .contains("<strong>0,2 / sem.</strong><span class=\"band LOW\">niveau bas")
+        .contains("<strong>26,5 h</strong><span class=\"band HIGH\">niveau haut")
+        .contains("<strong>33 %</strong><span class=\"band LOW\">niveau bas")
+        .contains("<strong>4,0 h</strong><span class=\"band HIGH\">niveau haut")
         .contains("Deuxième &lt;b&gt;")
         .contains("Premier l&#39;essai")
         .contains("un ticket de type Incident ou Bug créé dans ABC")
         .contains("<script type=\"application/json\" id=\"donnees\">")
         .doesNotContain("Trop ancienne");
+  }
+
+  /** JBang compiles the sources alone: a stylesheet it is not told of is missing at run time. */
+  @Test
+  void theJbangLauncherShipsEveryStylesheetOfThePage() throws IOException {
+    String launcher = Files.readString(Path.of("dora/DoraProject.java"), StandardCharsets.UTF_8);
+    String target = "//FILES " + HtmlPage.class.getPackageName().replace('.', '/') + "/";
+    for (String name : HtmlPage.STYLESHEETS) {
+      String prefix = target + name + "=";
+      assertThat(launcher.lines().filter(l -> l.startsWith(prefix)))
+          .as(prefix)
+          .singleElement()
+          .satisfies(
+              l -> assertThat(Path.of("dora", l.substring(prefix.length()))).isRegularFile());
+    }
   }
 
   /** Six days of {@link ReleaseHistory}, with one incident after v20261113.1.2. */
@@ -144,9 +161,9 @@ class DoraProjectTest {
       // Four tags in six days; leads 32 min, 3 h 02, 17 h 12, 40 h 05; ABC-900 follows
       // v20261113.1.2, one of four.
       assertThat(html)
-          .contains("<div class=\"v\">4,7 / sem.</div><span class=\"band HIGH\">")
-          .contains("<div class=\"v\">10,1 h</div><span class=\"band ELITE\">")
-          .contains("<div class=\"v\">25 %</div>")
+          .contains("<strong>4,7 / sem.</strong><span class=\"band HIGH\">")
+          .contains("<strong>10,1 h</strong><span class=\"band ELITE\">")
+          .contains("<strong>25 %</strong>")
           .contains("un tag de version de main (nom qui contient ^v\\d{8})")
           .contains("<td><a href=\"https://gitlab.test/octocat/Hello-World/-/merge_requests/7\">!7")
           .doesNotContain("v20261114.9.9")
