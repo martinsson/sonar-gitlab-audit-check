@@ -85,12 +85,17 @@ a file in the repository. The lead agent keeps them in its session memory or scr
 in the pull request (description, or a comment or attachment) when it opens it. Open questions that
 outlive the PR go in `ARCHITECTURE.md` ("Open questions for the owner"). Details there.
 
+## Agents
+
+`AGENTS.md` holds the instructions for Claude Code and OpenCode, the skills are in `.claude/skills/`,
+and every pull request gets two automatic reviews (`.github/workflows/revue.yml`). Details there.
+
 ## CI: every change lands on main through a green pipeline
 
 Nobody pushes to `main`. A change goes on a branch, then a pull request (GitHub)
 or a merge request (GitLab). It merges itself, without human review, once the
 **`verify`** job is green: `./verify`, the same gates as the pre-push hook, in
-about a minute. On Windows, `.\verify` in PowerShell or cmd runs `verify.cmd`,
+about a minute; on GitHub, also once the automatic reviews pass (`AGENTS.md`). On Windows, `.\verify` in PowerShell or cmd runs `verify.cmd`,
 which hands the bash script to Git Bash.
 
 The pre-push hook runs `./verify` on the checked-out tree, so it refuses (and says why) unless that tree
@@ -121,8 +126,9 @@ git push -u origin my-change
 gh pr create --fill          # auto-merge.yml sets it to merge when green
 ```
 
-**GitHub.** `.github/workflows/verify.yml` and `auto-merge.yml`. The `main`
-ruleset requires a pull request (no approval) and the `verify` check. It also refuses force pushes and deletion, with no bypass. The
+**GitHub.** `.github/workflows/verify.yml`, `revue.yml` and `auto-merge.yml`. The `main`
+ruleset requires a pull request (no approval) and the `verify` check, plus the two review checks
+(`AGENTS.md`). It also refuses force pushes and deletion, with no bypass. The
 repository allows auto-merge and deletes merged branches. Pull requests from
 forks run the checks but never merge themselves: on a public repository, that
 would let anyone land code that merely passes the tests.
@@ -144,12 +150,11 @@ through the cluster proxy `PROXY_URL`: it sets the proxy env vars and generates
 `~/.m2/settings.xml` from it (Maven 3.9's transport ignores the JVM proxy properties). The
 weekly report also needs the
 CI/CD variables `SONAR_URL`, `SONAR_TOKEN`, `GITLAB_URL`, `GITLAB_APP_TOKEN` (masked for the
-tokens), or the `pages` job stops with "Missing variable(s)". The same job analyses one project
+tokens), or the `pages` job stops with "Missing variable(s)". The user of `GITLAB_APP_TOKEN` also
+needs the Reporter role or higher on this project, to read the published site back. The same job analyses one project
 on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path) and optionally
-`AUDIT_JIRA` (its Jira key, which needs `JIRA_URL` and `JIRA_TOKEN`) and `AUDIT_GOCD` (its production
-pipeline, which needs `GOCD_URL` and `GOCD_TOKEN`), each given once. That run does not run the
-whole audit: it restores the published site (`ci/restore-pages.sh`, the latest `pages` artifact of
-the default branch, read with the job token), runs `ci/build-project.sh`, and publishes; the weekly
+`AUDIT_JIRA` (its Jira key, which then needs `JIRA_URL` and `JIRA_TOKEN`). That run does not run the
+whole audit: it restores the published site (`ci/restore-pages.sh`), runs `ci/build-project.sh`, and publishes; the weekly
 run restores it too, to keep the project folders. The rules and the reasons are in the comments of
 `ci/audit-pages.yml`. Blocking
 needs these project settings, which a file cannot set:
@@ -191,24 +196,21 @@ read as zero. The method is in `ANALYSIS.md`.
 A focus on one project takes three tools; one command runs them, into a folder of its own:
 
 ```bash
-export GITLAB_URL=... GITLAB_APP_TOKEN=... JIRA_URL=... JIRA_TOKEN=... GOCD_URL=... GOCD_TOKEN=...
-ci/build-project.sh group/subgroup/project ABC app-deploy-prod   # first time: Jira key, GoCD pipeline
-ci/build-project.sh group/subgroup/project                       # then the path is enough
+GITLAB_URL=... GITLAB_APP_TOKEN=... JIRA_URL=... JIRA_TOKEN=... \
+  ci/build-project.sh group/subgroup/project ABC      # ABC: the project's Jira key, optional
 python3 -m http.server -d public                     # then projet.html#g:group/subgroup/project
 ```
 
 | Piece | Tool | In `public/projets/<path>/` |
 |---|---|---|
-| The project's keys, kept in `appariement.csv` | `ProjectKeys` | `manifest.json` |
 | How the project is worked on | `GitLabProjectReport` (below) | `rapport.txt` |
 | Work received, cycle, versions | `JiraExtract --project ABC --days 90` (`dora/README.md`) | `jira-*.csv` |
 | The four DORA measures | `DoraProject --days 365` (`dora/README.md`) | `dora/dora.html` |
 
 The script's header lists its variables (each tool's window, `DORA_TAG_PATTERN`, `JIRA_INSECURE`).
-The Jira key and the GoCD pipeline are not in the GitLab data: `DoraLocate` suggests them
-(`dora/README.md`). Another
+The Jira key is not in the GitLab data: `DoraLocate` suggests it (`dora/README.md`). Another
 project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
-that project's page, with one button per analysed project. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT` and
+that project's page. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT` and
 `AUDIT_JIRA` (section "CI" above); the pages link to that form from every project. Run a tool alone only when you want that piece alone.
 
 ### `GitLabProjectReport.java` alone

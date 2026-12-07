@@ -38,3 +38,10 @@ target/
 
 # DevLake stack secrets
 devlake/.env
+
+# Agents: personal and generated files
+.claude/settings.local.json
+.claude/worktrees/
+
+# Review reports written by the review skills (docs/review-protocol.md § 6)
+/reviews/

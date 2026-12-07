@@ -415,10 +415,8 @@ class CsvSource {
       console.warn('Fichier du manifeste introuvable :', url, r.status);
       return null;
     }));
-    // Avant le chargement aussi : le premier dessin a déjà la liste des projets analysés.
     this._projects = projects.map(({ dir, manifest: m }) => ({
-      path: m.project, sonar: m.sonar || null, jira: m.jira || null, gocd: m.gocd || null,
-      generated: m.generated || null, pipeline: m.pipeline || null,
+      path: m.project, jira: m.jira || null, generated: m.generated || null, pipeline: m.pipeline || null,
       failed: m.failed || [],
       files: [...(m.files || []), ...(m.extras || [])].map(name => ({ name, url: dir + encodePath(name) })),
     }));
@@ -433,15 +431,12 @@ class CsvSource {
     };
   }
 
-  /** Les analyses ciblées qu'autoload a trouvées dans projets/, dans l'ordre de l'index. */
-  projects() { return [...(this._projects || [])]; }
-
   /**
-   * L'analyse ciblée d'un projet GitLab (ci/build-project.sh), si autoload en a trouvé une :
-   * { path, sonar, jira, gocd, generated, pipeline, failed: [outil], files: [{ name, url }] }, ou null.
+   * Les analyses ciblées (ci/build-project.sh) que autoload a trouvées :
+   * [{ path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }].
    */
-  projectAnalysis(path) {
-    return (this._projects || []).find(p => p.path === path) || null;
+  projectAnalyses() {
+    return this._projects || [];
   }
 
   /** Branche le dépôt de fichiers : le sélecteur `input`, et le glisser-déposer sur la page (`zone` s'illumine). */

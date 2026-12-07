@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What ci/build-pages.sh and ci/build-project.sh share. Sourced from the repository root, it only
+# What the ci/ scripts share. Sourced from the repository root, it only
 # defines functions: `build_tools` builds the tools once with the Maven wrapper (TOOLS.md, "Running
 # without JBang") unless AUDIT_CP is already the classpath of tools built, and `tool` runs one.
 

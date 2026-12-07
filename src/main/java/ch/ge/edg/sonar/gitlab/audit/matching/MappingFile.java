@@ -49,7 +49,6 @@ public record MappingFile(Path path, boolean comma, boolean recomputeAll) {
     Spec spec = fresh.spec();
     Result r = fresh;
     Reuse stats = Reuse.NONE;
-    HandColumns hand = HandColumns.NONE;
     boolean existed = Files.exists(path);
     if (existed) {
       Csv.Table prev = Csv.read(path);
@@ -60,7 +59,6 @@ public record MappingFile(Path path, boolean comma, boolean recomputeAll) {
           Mapping.right(spec.rightKey()),
           Mapping.CONFIDENCE);
       Replay.Outcome replayed = Replay.run(fresh, prev, recomputeAll);
-      hand = HandColumns.of(prev, Mapping.left(spec.leftKey()));
       r = replayed.result();
       stats = replayed.stats();
       Files.copy(
@@ -68,11 +66,11 @@ public record MappingFile(Path path, boolean comma, boolean recomputeAll) {
           path.resolveSibling(path.getFileName() + ".bak"),
           StandardCopyOption.REPLACE_EXISTING);
     }
-    write(r, stats.orphans(), hand);
+    write(r, stats.orphans());
     return new Kept(this, r, existed, stats);
   }
 
-  private void write(Result r, List<String[]> orphans, HandColumns hand) throws IOException {
+  private void write(Result r, List<String[]> orphans) throws IOException {
     Path dir = path.toAbsolutePath().getParent();
     if (dir != null) Files.createDirectories(dir);
     Spec s = r.spec();
@@ -84,7 +82,6 @@ public record MappingFile(Path path, boolean comma, boolean recomputeAll) {
                 Mapping.METHOD,
                 Mapping.CONFIDENCE));
     header.addAll(DetailColumns.header(r));
-    header.addAll(hand.names());
     try (CSVWriter w = Csv.writer(path, comma)) {
       w.writeNext(header.toArray(String[]::new));
       for (Match p : r.matches()) {
@@ -93,7 +90,6 @@ public record MappingFile(Path path, boolean comma, boolean recomputeAll) {
                 List.of(
                     p.left().str(s.leftKey()), p.writtenKey(s), p.label(), p.confidence().code()));
         row.addAll(DetailColumns.cells(r, p));
-        row.addAll(hand.cells(p.left().str(s.leftKey())));
         w.writeNext(row.toArray(String[]::new));
       }
       // Les lignes d'un appariement précédent dont le projet a quitté la
@@ -103,8 +99,6 @@ public record MappingFile(Path path, boolean comma, boolean recomputeAll) {
         String[] row = new String[header.size()];
         Arrays.fill(row, "");
         System.arraycopy(o, 0, row, 0, Math.min(o.length, 4));
-        List<String> kept = hand.cells(o[0]);
-        for (int i = 0; i < kept.size(); i++) row[header.size() - kept.size() + i] = kept.get(i);
         w.writeNext(row);
       }
     }

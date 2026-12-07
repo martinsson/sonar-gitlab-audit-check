@@ -3,45 +3,65 @@
 # GitLab Pages replaces the whole site at each deployment: without this, a run that analyses one
 # project would publish that project alone, and the weekly report would drop every project folder.
 #
-# The site is the artifact of the latest successful `pages` job on the default branch, downloaded
-# with the job's own token (the job token may read its own project's artifacts):
-#   GET $CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/artifacts/<default branch>/download?job=pages
-#   with the header JOB-TOKEN: $CI_JOB_TOKEN
+# The site is the artifact of the latest successful `pages` job on the default branch. LastPagesJob
+# finds that job in the list of jobs, whatever ran since: GitLab's "artifacts of a ref" endpoint only
+# looks in the latest successful pipeline, which after a merge holds no `pages` job. The job token may
+# not list jobs, so both reads use GITLAB_APP_TOKEN.
 #
 #   ci/restore-pages.sh
 #
-# Exit status: 0 restored; 3 nothing to restore (no such artifact yet, or it expired); 1 the download
-# or the extraction failed. The caller decides what each means for its run (ci/pages.sh).
+# Exit status: 0 restored; 3 no `pages` job ever succeeded, so there is no site; 4 that job's artifact
+# is gone (404); 1 or other, it could not be read. The caller decides what each means for its run
+# (ci/pages.sh).
 #
-# Variables: CI_API_V4_URL CI_PROJECT_ID CI_DEFAULT_BRANCH CI_JOB_TOKEN (set by GitLab CI);
-# PUBLIC_DIR, the site (default public); PAGES_JOB, the job whose artifact holds it (default pages).
-# The token is never printed.
+# Variables: GITLAB_URL (the instance running this pipeline) GITLAB_APP_TOKEN; CI_PROJECT_PATH
+# CI_DEFAULT_BRANCH (set by GitLab CI); PUBLIC_DIR, the site (default public). The token is never
+# printed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # shellcheck source=ci/tools.sh
 . ci/tools.sh
 
-require_vars CI_API_V4_URL CI_PROJECT_ID CI_DEFAULT_BRANCH CI_JOB_TOKEN
+require_vars GITLAB_URL GITLAB_APP_TOKEN CI_PROJECT_PATH CI_DEFAULT_BRANCH
 PUBLIC=${PUBLIC_DIR:-public}
-job=${PAGES_JOB:-pages}
-url="${CI_API_V4_URL%/}/projects/$(url_encode "$CI_PROJECT_ID")/jobs/artifacts/$(url_encode "$CI_DEFAULT_BRANCH")/download?job=$(url_encode "$job")"
+build_tools
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-step "Restore the published site: job $job, branch $CI_DEFAULT_BRANCH"
-# The header comes from a file descriptor, so the token is in no command line (ps) and no log.
-status=$(curl -sS -L -o "$tmp/site.zip" -w '%{http_code}' \
-  -H @<(printf 'JOB-TOKEN: %s\n' "$CI_JOB_TOKEN") "$url") || {
+step "Restore the published site: job pages, branch $CI_DEFAULT_BRANCH"
+found=0
+id=$(tool pagesjob.LastPagesJob --project "$CI_PROJECT_PATH" --branch "$CI_DEFAULT_BRANCH") ||
+  found=$?
+case "$found" in
+0) ;;
+3)
+  echo "No successful job pages on $CI_DEFAULT_BRANCH yet: nothing to restore."
+  exit 3
+  ;;
+*) exit 1 ;;
+esac
+url="${GITLAB_URL%/}/api/v4/projects/$(url_encode "$CI_PROJECT_PATH")/jobs/${id//$'\r'/}/artifacts"
+
+# The header comes from a file descriptor, so the token is in no command line (ps) and no log. A
+# redirect (object storage) is followed without it: curl would send it to the other host.
+answer=$(curl -sS -o "$tmp/site.zip" -w '%{http_code} %{redirect_url}' \
+  -H @<(printf 'PRIVATE-TOKEN: %s\n' "$GITLAB_APP_TOKEN") "$url") || {
   echo "Download failed: $url" >&2
   exit 1
 }
+status=${answer%% *}
+case "$status" in
+30[1278])
+  status=$(curl -sS -L -o "$tmp/site.zip" -w '%{http_code}' "${answer#* }") || status=000
+  ;;
+esac
 case "$status" in
 200) ;;
 404)
-  echo "No artifact of job $job on $CI_DEFAULT_BRANCH (none yet, or expired): nothing to restore."
-  exit 3
+  echo "The artifact of job ${id//$'\r'/} is gone (expired?): $url" >&2
+  exit 4
   ;;
 *)
   echo "Download refused (HTTP $status): $url" >&2

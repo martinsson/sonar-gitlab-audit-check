@@ -34,11 +34,7 @@ class LayersTest {
           .definedBy(ROOT + "cli.shared..")
           .layer("Domain")
           .definedBy(
-              ROOT + "matching..",
-              ROOT + "exclusions..",
-              ROOT + "dora..",
-              ROOT + "contributors..",
-              ROOT + "sonarkeys..")
+              ROOT + "matching..", ROOT + "exclusions..", ROOT + "dora..", ROOT + "contributors..")
           .layer("Exchange")
           .definedBy(ROOT + "exchange..")
           .layer("Clients")

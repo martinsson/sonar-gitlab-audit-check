@@ -11,22 +11,19 @@
 #
 # - One project (PAGES_RUN=project): Run pipeline on the default branch with the variable
 #   AUDIT_PROJECT = the project's GitLab path (group/sub/project), and optionally AUDIT_JIRA = its
-#   Jira key and AUDIT_GOCD = its GoCD production pipeline(s): each given once, then read back from
-#   the mapping, as is the Sonar key it finds. Runs ci/build-project.sh on that project alone, into projets/<path>/; the rest of the
+#   Jira key. Runs ci/build-project.sh on that project alone, into projets/<path>/; the rest of the
 #   site is kept as it was, and the full audit does not run. The pages link to this form, prefilled,
 #   from every project they show (viz/links.js): <project URL>/-/pipelines/new?ref=<default
 #   branch>&var[AUDIT_PROJECT]=<path>. Who may run it: whoever may run pipelines on this project
-#   (Developer and above). It needs JIRA_URL and JIRA_TOKEN only for a project with a Jira key, and
-#   GOCD_URL and GOCD_TOKEN only for one with a pipeline.
+#   (Developer and above). It needs JIRA_URL and JIRA_TOKEN only with AUDIT_JIRA.
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.
 #
 # GitLab Pages replaces the whole site at each deployment, so each run first restores the site it
-# serves (ci/restore-pages.sh: the artifact of the latest successful `pages` job of the default
-# branch, read with the job token), then adds to it. A one-project run that finds no site to restore
-# stops instead of publishing that project alone: run the whole report first. The artifacts expire
-# after 30 days; GitLab keeps the latest successful one anyway while "Keep artifacts from most recent
-# successful jobs" (Settings → CI/CD → Artifacts) is on, its default. `resource_group` runs one
-# `pages` job at a time, so two runs do not restore the same site and drop each other's work.
+# serves (ci/restore-pages.sh), then adds to it. Before any `pages` job has succeeded there is nothing
+# to restore, and either run publishes. The copy expires after 30 days without a successful run: the
+# whole report then publishes without the project folders, and a one-project run stops. A copy that
+# cannot be read (token, network) stops both. GITLAB_URL must be this instance. `resource_group` runs
+# one `pages` job at a time, so two runs do not restore the same site and drop each other's work.
 
 pages:
   stage: report
