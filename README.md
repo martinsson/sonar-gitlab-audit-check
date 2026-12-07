@@ -33,6 +33,11 @@ The most common use: inventory Sonar, audit GitLab, cross the two, then read
 the result as views and charts. The first two steps call the instances; the
 rest works from the CSVs on disk and can be re-run freely.
 
+The URLs of the instances can be written once in `instances.env` (copy `instances.env.example`; git
+ignores it). The Java tools read it in the folder you run from, the `ci/` scripts at the repository
+root; the scripts in `probes/` and `frontend-inventory/` do not. An option wins over an environment
+variable, which wins over the file. Tokens are read from the environment or the command line only.
+
 ```bash
 export SONAR_URL=https://sonar.example.com   SONAR_TOKEN=squ_xxxxxxxx
 export GITLAB_URL=https://gitlab.example.com GITLAB_APP_TOKEN=glpat-xxxxxxxx
@@ -67,22 +72,23 @@ Other entry points:
 
 ```bash
 jbang SonarRank.java --in inventaire.csv --out classement.csv   # Sonar shortlist, no API call
-ci/build-project.sh my/group/project ABC                        # focus on one project (ABC: its Jira key)
+ci/build-project.sh my/group/project                            # focus on one project
 ```
 
 **Every week, without anyone running it**: a pipeline schedule runs the same chain in GitLab CI and
 publishes the charts on GitLab Pages, with the CSVs already loaded (`ci/build-pages.sh`, `ci/audit-pages.yml`).
 
 **Focus on one project: one command.** The focus takes three tools, and `ci/build-project.sh
-group/sub/project [JIRA_KEY]` runs them all into the project's dossier in `public/projets/<path>/`:
-`GitLabProjectReport`, `JiraExtract --project` over 90 days (with a key), and `DoraProject` over 365
-days; a piece that fails is noted and the others kept. Run one of the tools alone only for that one
+group/sub/project` runs them all into the project's dossier in `public/projets/<path>/`:
+`GitLabProjectReport`, `JiraExtract --project` over 90 days (when the project mapping,
+`mapping-projets.csv`, gives its Jira keys), and `DoraProject` over 365 days, with the GoCD pipelines
+the mapping gives; a piece that fails is noted and the others kept. Run one of the tools alone only for that one
 piece (`TOOLS.md`, "One project up close"). Each project keeps its folder:
 analysing another one, or rebuilding the whole report with `ci/build-pages.sh`, leaves it alone, and
 `viz/projet.html` shows it on that project's page (links to the report and the DORA page, its Jira
 project preselected).
 On GitLab Pages, the same focus runs from the pipeline form: **Run pipeline** on the default
-branch with `AUDIT_PROJECT=group/sub/project` (and optionally `AUDIT_JIRA=ABC`) analyses that
+branch with `AUDIT_PROJECT=group/sub/project` analyses that
 project alone and keeps the rest of the site; every project the pages show links to that form,
 prefilled (`ci/audit-pages.yml`).
 

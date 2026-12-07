@@ -68,7 +68,7 @@ public class GocdExtract implements Callable<Integer> {
   @Mixin CommaOption comma = new CommaOption();
 
   @FromEnv(Env.GOCD_URL)
-  @Option(names = "--url", description = "env GOCD_URL")
+  @Option(names = "--url", description = "env GOCD_URL ou instances.env")
   @Nullable String url;
 
   @FromEnv(Env.GOCD_TOKEN)

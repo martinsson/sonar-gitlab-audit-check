@@ -47,6 +47,7 @@ date out of a JSON node is the client's job, next to the response (`Gitlab.insta
 | `cli.cross` | CrossAudit | Crossing Sonar and GitLab, including the SonarToGitlab wide pass |
 | `cli.vues` | Vues | Views over the CSVs |
 | `cli.pagesjob` | (CI only) LastPagesJob | The job whose artifact holds the published site, for `ci/restore-pages.sh` |
+| `cli.projectmapping` | (CI only) ProjectResources | The Jira projects and GoCD pipelines the hand-kept mapping gives a GitLab project, for `ci/build-project.sh` |
 | `cli.doralocate` | dora/DoraLocate | Where the DORA data lives: finds the Jira and GoCD sources of the projects |
 | `cli.doraproject` | dora/DoraProject | The four DORA measures of one project: a page, and an import for Middleware HQ |
 | `cli.gocdextract` | dora/GocdExtract | GoCD pipeline runs extracted for the DORA measures |
@@ -67,7 +68,8 @@ time, a `Sleeper` to the HTTP clients. Nothing below a command sees `Host`.
 Tests build it with fixed values.
 
 - The environment variables the tools read (`GITLAB_URL`, `SONAR_TOKEN`, …) are listed once, in
-  `runtime.Env`: name, role, secret or not. An option takes one as its default with
+  `runtime.Env`: name, role, secret or not. The URLs among them may also come from `instances.env`
+  (`runtime.InstancesFile`, and `load_instances` in `ci/tools.sh`); a set variable wins. An option takes one as its default with
   `@FromEnv(Env.X)`, which `Host.commandLine` resolves from the Host's `env`, never picocli's
   `${env:…}` (which calls `System.getenv`); a "X manquant" or "X est requis" message names the
   variable from `Env` too. EdgeTest fails on `System.getenv` or `${env:` outside `runtime`.

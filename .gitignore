@@ -2,6 +2,7 @@
 *.csv
 .sonar-keys.json
 namespace-mapping.yaml
+instances.env
 captures/
 dumps/
 

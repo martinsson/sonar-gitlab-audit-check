@@ -13,45 +13,24 @@ trouver). Les données sont celles du client : rien ne se commite ni ne sort de 
 **Le focus, c'est une commande, pas trois.** Le dossier d'un projet vient de trois outils, et
 `ci/build-project.sh` les lance tous. Ne pas lancer les outils un par un pour faire un focus.
 
-## 0. Les clés, avant de lancer (une fois par projet)
+## 0. Inscrire le projet dans le mapping (une fois par projet)
 
-**Les clés ne se donnent qu'une fois.** `appariement.csv` est né pour l'appariement GitLab ↔ Sonar
-(les colonnes `gauche_chemin`/`droite_key`), mais il tient aussi les clés que seul un humain peut
-donner, dans ses colonnes `jira` et `gocd` : la clé Jira (2e argument) et le pipeline GoCD de mise
-en production (3e argument) y sont écrits par `ProjectKeys` et relus aux lancements suivants — le
-calcul d'appariement n'y touche pas. Regarder d'abord si la ligne du projet les a déjà. La clé
-Sonar ne se donne pas : `ProjectKeys` la trouve (appariement, CSV de l'inventaire global, sinon la
-CI ou le pom du dépôt) et la garde. Ces fichiers sont dans `public/data/`, ou dans `./audit`
-(`AUDIT_DATA` pour un autre dossier).
-
-Avant de lancer `ci/build-project.sh`, passer en revue les trois clés :
-
-1. **Clé Jira.** Si la ligne du projet dans `appariement.csv` n'a pas de `jira`, la proposer avec
-   `DoraLocate` et la faire confirmer par l'utilisateur :
-
-   ```bash
-   jbang dora/DoraLocate.java --gitlab-project groupe/projet
-   ```
-
-2. **Pipeline GoCD.** Si la ligne n'a pas de `gocd`, demander à l'utilisateur (le lien GitLab →
-   GoCD n'est pas dans les données). Sans GoCD, les déploiements DORA sont les release tags de la
-   branche par défaut : c'est acceptable, le dire.
-3. **Clé Sonar.** `ProjectKeys` la cherche tout seul ; si elle n'est pas dans la config (appariement,
-   CSV de l'inventaire global) et qu'elle n'est pas trouvée dans le dépôt, la demander à
-   l'utilisateur.
-
-**Tester que les clés marchent avant de lancer l'analyse pour rien.** Avec la clé Jira :
+Les liens GitLab → Jira et GoCD ne sont pas dans les données : ils sont tenus à la main dans
+`mapping-projets.csv`, à la racine du dépôt (ignoré par git). `DoraLocate` les propose :
 
 ```bash
-jbang dora/JiraExtract.java --project <clé Jira> --days 1 --insecure
+jbang dora/DoraLocate.java --gitlab-project groupe/projet
 ```
 
-un ticket ou une erreur claire en 10 secondes ; avec GoCD, que `GOCD_URL`/`GOCD_TOKEN` répondent
-pour le pipeline. Une clé qui échoue se corrige avant le run, pas après.
+Faire confirmer par l'utilisateur, puis ajouter au fichier, une valeur par cellule (plusieurs
+lignes si le projet en a plusieurs ; `sonar` n'est pas encore lue) :
 
-**On n'empêche pas de lancer sans clés.** Si l'utilisateur veut lancer sans clé Jira,
-c'est possible : le dossier se fait quand même, sans les pièces qui en dépendent (elles sont
-notées dans `manifest.json`).
+```
+gitlab;sonar;jira;gocd
+groupe/projet;;ABC;projet-prod
+```
+
+Sans ligne pour le projet, le dossier se fait quand même, avec GitLab seul.
 
 ## 1. Le dossier, en une commande
 
@@ -60,8 +39,9 @@ Bash (Git Bash sous Windows), depuis la racine du dépôt :
 ```bash
 export GITLAB_URL=https://gitlab… GITLAB_APP_TOKEN=glpat-…   # portée read_api
 export JIRA_URL=https://jira… JIRA_TOKEN=…                   # Jira Data Center du client
+export GOCD_URL=https://gocd… GOCD_TOKEN=…                   # si le mapping donne un pipeline
 
-JIRA_INSECURE=true DORA_TAG_PATTERN='^\d+\.\d+\.\d+\.\d+$' ci/build-project.sh groupe/projet <clé Jira>
+JIRA_INSECURE=true DORA_TAG_PATTERN='^\d+\.\d+\.\d+\.\d+$' ci/build-project.sh groupe/projet
 ```
 
 - **`JIRA_INSECURE=true` est requis** pour ce Jira (certificat auto-signé, erreur PKIX sans).
@@ -99,7 +79,8 @@ python -m http.server 8000 -d public      # en file:// la page ne peut pas lire 
 - Plus besoin de copier les `jira-*.csv` dans `public/data/` : les pages chargent tous les
   dossiers de `public/projets/`.
 - **Sur GitLab Pages**, sans rien lancer en local : Build → Pipelines → Run pipeline sur la branche
-  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet` et, si on l'a, `AUDIT_JIRA=<clé>`.
+  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet`. Les clés Jira et les
+  pipelines GoCD viennent de la variable `AUDIT_MAPPING` (`TOOLS.md`, « One project up close »).
   Seul ce projet est analysé, le reste du site est gardé. Chaque projet affiché par les pages a un
   lien « Analyser » vers ce formulaire déjà rempli (`ci/audit-pages.yml`).
 
