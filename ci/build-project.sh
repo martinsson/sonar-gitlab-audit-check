@@ -8,8 +8,9 @@
 # Only the GitLab path is given. The project's Jira keys and GoCD pipelines come from the project
 # mapping, maintained by hand: $AUDIT_MAPPING, else mapping-projets.csv at the repository root, with
 # the columns gitlab, sonar, jira, gocd (one value per cell, several lines for several values; sonar
-# is not read yet). Reading them also needs JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without
-# a mapping, or for a project it does not list, the analysis uses GitLab alone.
+# is not read yet), and optionally deploiement, a value of DoraProject --deploy-mapping (empty:
+# auto). Reading Jira and GoCD also needs JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without a
+# mapping, or for a project it does not list, the analysis uses GitLab alone.
 #   (on Windows, from Git Bash)
 #   python3 -m http.server -d public   # then http://localhost:8000/projet.html
 #
@@ -67,6 +68,7 @@ build_tools
 
 jira=""
 gocd=""
+deploy=""
 if [ -f "$mapping" ]; then
   step "Mapping: $path"
   resources=$(tool projectmapping.ProjectResources --mapping "$mapping" --gitlab-project "$path")
@@ -74,6 +76,7 @@ if [ -f "$mapping" ]; then
     case "$name" in
     jira) jira=$value ;;
     gocd) gocd=$value ;;
+    deploiement) deploy=$value ;;
     esac
   done <<<"${resources//$'\r'/}"
 else
@@ -95,6 +98,7 @@ failed=()
 # Listed in the mapping without access to its instance: reported as failed, the rest still runs.
 read_jira=""
 dora_args=()
+[ -n "$deploy" ] && dora_args+=(--deploy-mapping "$deploy")
 if [ -n "$jira" ]; then
   if [ -n "${JIRA_URL:-}" ] && [ -n "${JIRA_TOKEN:-}" ]; then
     read_jira=true

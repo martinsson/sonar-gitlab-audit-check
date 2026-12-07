@@ -15,7 +15,7 @@
 #   does not run. The pages link to this form, prefilled, from every project they show
 #   (viz/links.js): <project URL>/-/pipelines/new?ref=<default branch>&var[AUDIT_PROJECT]=<path>. Who may run it: whoever may run pipelines on this project
 #   (Developer and above). Its Jira keys and GoCD pipelines come from the project mapping, the CI/CD
-#   variable AUDIT_MAPPING of type File (columns gitlab, sonar, jira, gocd; header of
+#   variable AUDIT_MAPPING of type File (columns gitlab, sonar, jira, gocd, deploiement; header of
 #   ci/build-project.sh), and are read with JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without
 #   AUDIT_MAPPING the analysis uses GitLab alone.
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.

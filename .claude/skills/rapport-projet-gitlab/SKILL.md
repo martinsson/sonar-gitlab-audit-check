@@ -26,9 +26,12 @@ Faire confirmer par l'utilisateur, puis ajouter au fichier, une valeur par cellu
 lignes si le projet en a plusieurs ; `sonar` n'est pas encore lue) :
 
 ```
-gitlab;sonar;jira;gocd
-groupe/projet;;ABC;projet-prod
+gitlab;sonar;jira;gocd;deploiement
+groupe/projet;;ABC;projet-prod;
 ```
+
+`deploiement` reste vide (l'outil choisit) sauf si l'utilisateur en impose une : `materials`,
+`reachable` (chaque MR fusionnée va au run réussi suivant) ou `tags` (`dora/README.md`).
 
 Sans ligne pour le projet, le dossier se fait quand même, avec GitLab seul.
 
