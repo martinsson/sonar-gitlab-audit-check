@@ -1,4 +1,4 @@
-package ch.ge.edg.sonar.gitlab.audit.sonarkeys;
+package ch.ge.edg.sonar.gitlab.audit.cli.activity.model;
 
 import org.jspecify.annotations.Nullable;
 

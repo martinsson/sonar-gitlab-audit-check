@@ -1,11 +1,13 @@
-package ch.ge.edg.sonar.gitlab.audit.sonarkeys;
+package ch.ge.edg.sonar.gitlab.audit.cli.activity.practices;
 
+import static ch.ge.edg.sonar.gitlab.audit.cli.activity.practices.SonarKeys.firstMatch;
+import static ch.ge.edg.sonar.gitlab.audit.cli.activity.practices.SonarKeys.unquote;
 import static ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab.enc;
 import static ch.ge.edg.sonar.gitlab.audit.rest.Query.params;
-import static ch.ge.edg.sonar.gitlab.audit.sonarkeys.SonarKeys.firstMatch;
-import static ch.ge.edg.sonar.gitlab.audit.sonarkeys.SonarKeys.unquote;
 import static ch.ge.edg.sonar.gitlab.audit.text.Text.isBlank;
 
+import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.GitlabProject;
+import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Practices;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestResponse;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -80,9 +82,9 @@ final class CiConfig {
   /** ci/lint refusé une fois l'est pour tout le parc : le droit est sur le jeton. */
   private volatile int lintRefusedStatus;
 
-  CiConfig(Gitlab gitlab, List<Repo> all) {
+  CiConfig(Gitlab gitlab, List<GitlabProject> all) {
     this.gitlab = gitlab;
-    for (Repo p : all) {
+    for (GitlabProject p : all) {
       if (!p.path().isEmpty()) projPathToId.put(p.path(), String.valueOf(p.id()));
     }
   }
@@ -93,12 +95,12 @@ final class CiConfig {
   }
 
   /** Le YAML de CI du projet, ou null quand ni ci/lint ni le fichier brut ne le donnent. */
-  @Nullable Ci read(Repo p) {
+  @Nullable Ci read(GitlabProject p) {
     Ci merged = lintRefusedStatus == 0 ? lint(p) : null;
     return merged != null ? merged : readWithIncludes(p);
   }
 
-  private @Nullable Ci lint(Repo p) {
+  private @Nullable Ci lint(GitlabProject p) {
     RestResponse lint =
         gitlab.get(
             "projects/" + p.id() + "/ci/lint",
@@ -121,7 +123,7 @@ final class CiConfig {
    */
   private static @Nullable Ci mergedCi(JsonNode lint) {
     String merged = mergedYaml(lint);
-    return merged == null || merged.isBlank() ? null : new Ci(merged, KeyReader.LINT);
+    return merged == null || merged.isBlank() ? null : new Ci(merged, Practices.Sonar.LINT);
   }
 
   /** Le merged_yaml à la racine, ou sous `content` selon la version de GitLab. */
@@ -130,14 +132,14 @@ final class CiConfig {
     return isBlank(top) ? lint.path("content").path("merged_yaml").asText(null) : top;
   }
 
-  private @Nullable Ci readWithIncludes(Repo p) {
+  private @Nullable Ci readWithIncludes(GitlabProject p) {
     RepoFile ciFile = new RepoFile(String.valueOf(p.id()), CI_FILE, p.defaultBranch());
     RestResponse raw = requestRaw(ciFile);
     if (!raw.is(200)) return null;
     String body = raw.body();
     StringBuilder all = new StringBuilder(body);
     chaseIncludes(body, new Chase(all, new HashSet<>()), 0);
-    return new Ci(all.toString(), KeyReader.FALLBACK);
+    return new Ci(all.toString(), Practices.Sonar.FALLBACK);
   }
 
   /**

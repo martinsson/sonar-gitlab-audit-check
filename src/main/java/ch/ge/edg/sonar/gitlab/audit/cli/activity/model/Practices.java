@@ -1,7 +1,5 @@
 package ch.ge.edg.sonar.gitlab.audit.cli.activity.model;
 
-import ch.ge.edg.sonar.gitlab.audit.sonarkeys.CiFacts;
-import ch.ge.edg.sonar.gitlab.audit.sonarkeys.KeyReader;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -86,10 +84,10 @@ public record Practices(
     public static final String CACHE = "cache";
 
     /** La route de lecture qui voit tout l'arbre d'inclusion. */
-    public static final String LINT = KeyReader.LINT;
+    public static final String LINT = "ci/lint";
 
     /** Le repli, qui ne voit que les includes qu'il sait suivre. */
-    public static final String FALLBACK = KeyReader.FALLBACK;
+    public static final String FALLBACK = "includes suivis";
 
     /** Par où la CI a été lue : depuis le cache, ou par la route de lecture ; null sans lecture. */
     public @Nullable String ciRoute() {

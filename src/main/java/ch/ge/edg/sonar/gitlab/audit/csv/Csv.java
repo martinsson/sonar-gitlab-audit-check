@@ -67,9 +67,12 @@ public final class Csv {
    * nom ne la trouve.
    */
   public static Table read(Path path) throws IOException {
-    String head = firstLine(path);
+    String head;
+    try (BufferedReader r = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+      head = r.readLine();
+    }
     if (head == null) return new Table(Map.of(), List.of());
-    char sep = separator(head);
+    char sep = count(head, ';') > count(head, ',') ? ';' : ',';
 
     try (BufferedReader r = Files.newBufferedReader(path, StandardCharsets.UTF_8);
         var csv =
@@ -97,22 +100,6 @@ public final class Csv {
     }
   }
 
-  /** Le fichier est-il séparé par des virgules ? Pour le réécrire comme il était. */
-  public static boolean commaSeparated(Path path) throws IOException {
-    String head = firstLine(path);
-    return head != null && separator(head) == ',';
-  }
-
-  private static @Nullable String firstLine(Path path) throws IOException {
-    try (BufferedReader r = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-      return r.readLine();
-    }
-  }
-
-  private static char separator(String header) {
-    return count(header, ';') > count(header, ',') ? ';' : ',';
-  }
-
   private static Map<String, Integer> index(String[] header) {
     header[0] = stripBom(header[0]);
     Map<String, Integer> index = new HashMap<>();
@@ -137,14 +124,6 @@ public final class Csv {
   }
 
   public record Table(Map<String, Integer> index, List<Row> rows) {
-
-    /** Les noms de colonnes, dans l'ordre du fichier. */
-    public List<String> header() {
-      return index.entrySet().stream()
-          .sorted(Map.Entry.comparingByValue())
-          .map(Map.Entry::getKey)
-          .toList();
-    }
 
     public boolean has(String column) {
       return index.containsKey(column);
