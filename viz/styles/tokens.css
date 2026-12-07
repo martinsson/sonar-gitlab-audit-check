@@ -1,0 +1,41 @@
+/*
+ * Les couleurs et les mesures du style « Marine » : le bleu de ge.ch, l'or et le rouge des armoiries.
+ * Essayer une autre version, c'est changer ce fichier. Les pages, les graphiques (theme.js) et la page
+ * DORA (que le build Java recopie) lisent les mêmes.
+ */
+:root {
+  --fg: #12202f; --muted: #4d5f73; --bg: #eef3f8; --card: #fff; --line: #dbe4ee; --line-strong: #b3c4d6;
+  --hl: #e8f2fb; --title: #003355;
+  --brand: linear-gradient(115deg, #00243d 0%, #003355 55%, #01629d 130%);
+  --brand-fg: #fff; --brand-soft: #c3dcf3;
+  --gold: #fcbf0f; --red: #d0112b;
+  --accent: #01629d; --accent-fg: #fff;
+  --ok: #177245; --bad: #c2263a; --warn: #8f5500;
+  --font: Roboto, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, monospace;
+  --radius: 16px; --radius-small: 10px;
+  --shadow: 0 1px 2px rgb(10 30 55 / .08), 0 8px 28px rgb(10 30 55 / .09);
+
+  /* Les graphiques : une série seule, puis les séries nommées (les 10 namespaces) et « autres ». */
+  --chart-bar: #01629d; --chart-good: #1a7f4e; --chart-bad: #c8283c;
+  --series-1: #4e79a7; --series-2: #f28e2b; --series-3: #e15759; --series-4: #76b7b2; --series-5: #59a14f;
+  --series-6: #edc948; --series-7: #b07aa1; --series-8: #ff9da7; --series-9: #9c755f; --series-10: #17becf;
+  --series-other: #bab0ac;
+  /* Les pratiques : du plus rare au plus répandu, et le texte lisible sur chacun. */
+  --heat-low: #e9f1f9; --heat-high: #00497a; --heat-low-fg: #12202f; --heat-high-fg: #fff;
+  /* La carte du parc : le quality gate, et ses groupes de namespaces. */
+  --gate-ok: #1a7f4e; --gate-warn: #b36b00; --gate-error: #c8283c; --gate-none: #7d8da0;
+  --gate-unmatched: #33465e; --treemap-fill: #8882; --treemap-stroke: #8886; --treemap-label: #4d5f73;
+  /* Les familles de tickets Jira. */
+  --family-functional: #01629d; --family-technical: #e39b0a; --family-fix: #c8283c; --family-other: #aab6c4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6eef7; --muted: #9db0c6; --bg: #0b121b; --card: #142030; --line: #25364b; --line-strong: #3c5370;
+    --hl: #1c2d43; --title: #cfe4fb; --accent: #8cc4ff; --accent-fg: #00243d;
+    --ok: #5cc98f; --bad: #ff8794; --warn: #f0b552;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4);
+    --chart-bar: #4a9be0; --heat-low: #1b2a3f; --heat-high: #8cc4ff; --heat-low-fg: #e6eef7; --heat-high-fg: #00243d;
+    --treemap-label: #aab9cc;
+  }
+}

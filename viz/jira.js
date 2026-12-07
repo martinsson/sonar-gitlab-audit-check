@@ -207,8 +207,7 @@ function thresholdsEditor(redraw) {
   for (const th of JiraSignals.thresholds) {
     const tr = el('tr');
     const input = Object.assign(el('input'), { type: 'number', step: 'any', value: Jira.th[th.key] });
-    input.style.width = '5em';
-    input.addEventListener('change', () => {
+      input.addEventListener('change', () => {
       const v = Number(input.value);
       Jira.th[th.key] = Number.isFinite(v) ? v : th.value;
       try { localStorage.setItem('fiche.jira.seuils', JSON.stringify(Jira.th)); } catch { /* sans mémoire */ }
@@ -254,7 +253,7 @@ function barChart(labels, series, opts = {}) {
     const x0 = pad.l + i * slot + (slot - bw * series.length) / 2;
     series.forEach((s, j) => {
       const v = s.values[i];
-      const r = add('rect', { x: x0 + j * bw, y: y(v), width: bw - 1, height: h - pad.b - y(v), fill: s.color });
+      const r = add('rect', { x: x0 + j * bw, y: y(v), width: bw - 1, height: h - pad.b - y(v), style: `fill: ${s.color}` });
       r.append(Object.assign(document.createElementNS(NS, 'title'), { textContent: `${lab} · ${s.label} : ${v}` }));
     });
     if (labels.length <= 16 || i % Math.ceil(labels.length / 12) === 0) {
@@ -271,7 +270,7 @@ function barChart(labels, series, opts = {}) {
   return wrap;
 }
 
-const CREATED = '#4e79a7', RESOLVED = '#59a14f';
+const CREATED = 'var(--series-1)', RESOLVED = 'var(--series-5)';
 
 function flowBlock(m, c) {
   const f = m.flow;
@@ -497,7 +496,7 @@ function jiraOverviewSection(jira) {
     legend.append(sw, `${f.name}   `);
   }
   const min = Object.assign(el('input'), { type: 'number', min: 1, value: Jira.minTickets });
-  min.style.width = '4em';
+  min.className = 'narrow';
   min.addEventListener('input', () => { Jira.minTickets = Math.max(1, +min.value || 1); draw(); });
   const minLabel = el('label'); minLabel.append('Actif : au moins ', min, ' tickets créés ou terminés');
   const sortLabel = el('label'); sortLabel.append('Trier par ', sortBy);

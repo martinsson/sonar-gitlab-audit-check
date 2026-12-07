@@ -88,7 +88,9 @@ class DoraProjectTest {
       expectSelfie(fixed(file("dora-donnees.json"), gocd, jira)).toMatchDisk("json");
       String html = fixed(file("dora.html"), gocd, jira);
       thePageShowsTheMeasuresAndEscapesTheText(html);
-      expectSelfie(html).toMatchDisk("html");
+      assertThat(html).contains("--brand:", ".tiles{");
+      // The snapshot is of the page, not of its look: a change of colours is read in the CSS files.
+      expectSelfie(html.replaceFirst("(?s)<style>.*?</style>", "<style/>")).toMatchDisk("html");
       assertThat(jira.requests().get(0).param("jql"))
           .isEqualTo("project in (\"ABC\") AND created >= -90d ORDER BY created ASC");
       assertThat(gitlab.requests().get(1).param("updated_after")).isEqualTo("2026-07-23T00:00:00Z");

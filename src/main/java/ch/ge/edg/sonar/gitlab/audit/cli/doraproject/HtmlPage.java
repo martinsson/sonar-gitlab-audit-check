@@ -2,9 +2,14 @@ package ch.ge.edg.sonar.gitlab.audit.cli.doraproject;
 
 import static ch.ge.edg.sonar.gitlab.audit.cli.doraproject.Show.html;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -15,59 +20,6 @@ import org.jspecify.annotations.Nullable;
  */
 final class HtmlPage {
 
-  private static final String STYLE =
-      """
-      :root{--bg:#f6f7f9;--fg:#16181d;--muted:#5f6672;--line:#e3e6eb;--card:#fff;--accent:#2457c5;
-      --ok:#1f7a4a;--ko:#b3392b;--warn:#946200;--elite:#1f7a4a;--high:#3d8b2f;--medium:#b07800;
-      --low:#b3392b;--chip:#eef1f5;--shadow:0 1px 2px rgba(20,24,32,.06),0 4px 16px rgba(20,24,32,.04)}
-      @media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e9ebef;--muted:#9aa2ae;
-      --line:#2a2e35;--card:#1a1d22;--accent:#8fb2f5;--ok:#6fcf97;--ko:#f08a7c;--warn:#e7b65a;
-      --elite:#6fcf97;--high:#a5d96a;--medium:#e7b65a;--low:#f08a7c;--chip:#23272e;--shadow:none}}
-      *{box-sizing:border-box}
-      body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,
-      "Segoe UI",Roboto,sans-serif}
-      main{max-width:1180px;margin:0 auto;padding:28px 16px 56px}
-      header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
-      h1{font-size:26px;margin:0;letter-spacing:-.01em}h1 small{color:var(--muted);font-weight:500;
-      font-size:15px;display:block;text-transform:uppercase;letter-spacing:.08em}
-      h2{font-size:18px;margin:36px 0 10px}
-      a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-      .sub,.note{color:var(--muted)}.note{font-size:13px;margin:8px 2px 0}
-      .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;
-      margin-top:22px}
-      .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
-      box-shadow:var(--shadow);border-top:4px solid var(--line)}
-      .tile.ELITE{border-top-color:var(--elite)}.tile.HIGH{border-top-color:var(--high)}
-      .tile.MEDIUM{border-top-color:var(--medium)}.tile.LOW{border-top-color:var(--low)}
-      .tile h3{font-size:12px;font-weight:650;color:var(--muted);margin:0;text-transform:uppercase;
-      letter-spacing:.06em}
-      .tile .v{font-size:34px;font-weight:700;margin:6px 0 4px;font-variant-numeric:tabular-nums;
-      letter-spacing:-.02em}
-      .tile p{margin:8px 0 0;font-size:13px;color:var(--muted)}
-      .band{display:inline-block;font-size:12px;font-weight:650;padding:2px 9px;border-radius:99px;
-      background:var(--chip);color:var(--muted)}
-      .band.ELITE{color:var(--elite)}.band.HIGH{color:var(--high)}.band.MEDIUM{color:var(--medium)}
-      .band.LOW{color:var(--low)}
-      .scale{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:10px}
-      .scale span{height:6px;border-radius:3px;background:var(--chip)}
-      .scale span.on.ELITE{background:var(--elite)}.scale span.on.HIGH{background:var(--high)}
-      .scale span.on.MEDIUM{background:var(--medium)}.scale span.on.LOW{background:var(--low)}
-      .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);
-      box-shadow:var(--shadow)}
-      table{border-collapse:collapse;width:100%;font-size:14px}
-      th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;
-      white-space:nowrap}
-      td.t{white-space:normal;min-width:220px}
-      th{font-weight:600;color:var(--muted);background:var(--card);position:sticky;top:0;font-size:13px}
-      tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--chip) 45%,transparent)}
-      tr:last-child td{border-bottom:0}
-      td.n{text-align:right;font-variant-numeric:tabular-nums}
-      .SUCCESS{color:var(--ok)}.FAILURE{color:var(--ko)}.CANCELLED,.PENDING{color:var(--warn)}
-      td.SUCCESS,td.FAILURE,td.CANCELLED,td.PENDING{font-weight:600}
-      .empty{padding:12px 16px;color:var(--muted)}
-      .rules td:first-child{font-weight:600;white-space:nowrap}.rules td{white-space:normal}
-      """;
-
   private final Snapshot s;
   private final Metrics m;
   private final ZoneId zone;
@@ -77,6 +29,19 @@ final class HtmlPage {
     this.s = s;
     this.m = Metrics.of(s);
     this.zone = zone;
+  }
+
+  /** Les couleurs des pages web, puis dora.css : le style voyage dans la page. */
+  private static String style() {
+    return resource("tokens.css") + resource("dora.css");
+  }
+
+  private static String resource(String name) {
+    try (InputStream in = Objects.requireNonNull(HtmlPage.class.getResourceAsStream(name), name)) {
+      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   /**
@@ -94,8 +59,8 @@ final class HtmlPage {
     out.line("<html lang=\"fr\"><head><meta charset=\"utf-8\">");
     out.line("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
     out.line("<title>DORA " + html(path) + "</title>");
-    out.line("<style>" + STYLE + "</style></head><body><main>");
-    out.line("<header><h1><small>Mesures DORA</small>");
+    out.line("<style>" + style() + "</style></head><body>");
+    out.line("<header class=\"masthead\"><div class=\"wrap\"><h1><small>Mesures DORA</small>");
     out.line("<a href=\"" + html(s.project().webUrl()) + "\">" + html(path) + "</a></h1>");
     out.line(
         "<p class=\"sub\">Du "
@@ -106,7 +71,8 @@ final class HtmlPage {
             + m.days()
             + " jours), extrait le "
             + Show.dateTime(s.to(), zone)
-            + ".</p></header>");
+            + ".</p></div></header>");
+    out.line("<main>");
     tiles();
     new RulesSection(s, m, zone, out).write();
     deployments();

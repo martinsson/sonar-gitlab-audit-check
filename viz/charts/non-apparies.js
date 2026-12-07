@@ -32,14 +32,14 @@ Viz.add({
     values.forEach(v => { v.libelle = h.short(v.projet, seen); });
     return {
       $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
-      width: 600, data: { values },
+      width: 'container', data: { values },
       mark: 'bar',
       encoding: {
         href: { field: 'href' },
         y: { field: 'libelle', type: 'nominal', sort: '-x', title: null, axis: { labelLimit: 360 } },
         x: { field: 'commits', type: 'quantitative', title: 'commits sur la fenêtre GitLab' },
         color: { field: 'sonar_ci', type: 'nominal', title: null,
-                 scale: { domain: ['Sonar dans la CI', 'pas de Sonar dans la CI'], range: ['#f28e2b', '#4e79a7'] } },
+                 scale: { domain: ['Sonar dans la CI', 'pas de Sonar dans la CI'], range: [Theme.color('series-2'), Theme.color('chart-bar')] } },
         tooltip: [{ field: 'projet' }, { field: 'commits' }, { field: 'lignes', title: 'lignes modifiées' },
                   { field: 'confiance' }, { field: 'cle', title: 'clé lue (CI ou pom)' },
                   { field: 'indice', title: 'candidat par le nom' }, ...h.linkTooltip()],

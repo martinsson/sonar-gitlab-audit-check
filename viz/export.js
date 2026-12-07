@@ -11,45 +11,44 @@ Viz.export = async function () {
   const shown = this.charts.filter(c => this.specs[c.id]);
   if (!shown.length) { alertLike('Aucun graphique à exporter : fournir d\'abord les données.'); return; }
 
-  // Les bibliothèques de graphiques (data-lib), recopiées dans la page exportée
-  // pour qu'elle s'ouvre hors ligne.
-  // Sauf celles de la source de données (data-source) : la page exportée ne lit rien.
-  const libs = [...document.querySelectorAll('script[data-lib]')].map(s => s.src);
-  const scripts = await Promise.all(libs.map(async src => {
-    try {
-      const r = await fetch(src);
-      if (!r.ok) throw new Error(r.status);
-      return `<script>${(await r.text()).replace(/<\/script/gi, '<\\/script')}</script>`;
-    } catch {
-      return `<script src="${src}"></script>`;
-    }
-  }));
+  // Les feuilles de style et les bibliothèques de graphiques (data-lib), recopiées dans la page
+  // exportée pour qu'elle s'ouvre hors ligne.
+  // Pas les scripts de la source de données (data-source) : la page exportée ne lit rien.
+  const styles = await Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(
+    l => inlined(l.href, css => `<style>${css}</style>`, `<link rel="stylesheet" href="${l.href}">`)));
+  const scripts = await Promise.all([...document.querySelectorAll('script[data-lib]')].map(
+    s => inlined(s.src, js => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`,
+                 `<script src="${s.src}"></script>`)));
 
   const date = new Date().toISOString().slice(0, 10);
   const files = source.datasets().filter(k => k.loaded).map(k => k.name).join(', ');
   const payload = shown.map(c => ({ id: c.id, title: c.title, help: c.help || '', spec: this.specs[c.id] }));
   const json = JSON.stringify(payload).replace(/</g, '\\u003c');
-  const css = document.querySelector('style').textContent;
 
   const html = `<!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="${escapeHtml(document.documentElement.dataset.theme)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audit Sonar × GitLab — ${date}</title>
-<style>${css}</style>
+${styles.join('\n')}
 ${scripts.join('\n')}
 </head>
-<body>
+<body class="ensemble">
 <header>
-  <h1>Audit Sonar × GitLab</h1>
-  <p>Exporté le ${date}, depuis : ${escapeHtml(files)}.
-     Namespaces regroupés sur ${this.opts.depth} niveau(x).</p>
+  <div class="masthead">
+    <div class="wrap">
+      <h1>Audit Sonar × GitLab</h1>
+      <p>Exporté le ${date}, depuis : ${escapeHtml(files)}.
+         Namespaces regroupés sur ${this.opts.depth} niveau(x).</p>
+    </div>
+  </div>
+  ${document.getElementById('figures').outerHTML}
 </header>
 <main id="charts"></main>
 <script>
 const CHARTS = ${json};
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+${vegaConfig}
 for (const c of CHARTS) {
   const s = document.createElement('section');
   s.innerHTML = '<h2></h2><div class="help"></div><div class="plot"></div>';
@@ -57,7 +56,7 @@ for (const c of CHARTS) {
   s.querySelector('.help').textContent = c.help;
   document.getElementById('charts').append(s);
   vegaEmbed(s.querySelector('.plot'), c.spec,
-    { theme: dark ? 'dark' : undefined, loader: { target: '_blank', rel: 'noopener' }, actions: { export: true, source: false, editor: false, compiled: false } });
+    { config: vegaConfig(), loader: { target: '_blank', rel: 'noopener' }, actions: { export: true, source: false, editor: false, compiled: false } });
 }
 </script>
 </body>
@@ -69,6 +68,17 @@ for (const c of CHARTS) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+
+/** Le texte de `url` enveloppé par `wrap` ; `fallback` quand il ne se lit pas (file://). */
+async function inlined(url, wrap, fallback) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    return wrap(await r.text());
+  } catch {
+    return fallback;
+  }
+}
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));

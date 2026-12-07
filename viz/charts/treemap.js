@@ -25,7 +25,10 @@ Viz.add({
     }
     return {
       $schema: 'https://vega.github.io/schema/vega/v5.json',
-      width: 1000, height: 600, padding: 2,
+      width: 1000, height: 600, padding: 2, autosize: { type: 'fit-x', contains: 'padding' },
+      // La largeur de la carte, et de nouveau quand elle change.
+      signals: [{ name: 'width', init: 'containerSize()[0] || 1000',
+                  on: [{ events: 'window:resize', update: 'containerSize()[0] || width' }] }],
       data: [
         { name: 'tree', values: nodes, transform: [
           { type: 'stratify', key: 'id', parentKey: 'parent' },
@@ -37,29 +40,34 @@ Viz.add({
       ],
       scales: [{ name: 'color', type: 'ordinal',
         domain: ['gate OK', 'gate en alerte', 'gate en échec', 'sans gate', 'non apparié'],
-        range: ['#59a14f', '#f28e2b', '#e15759', '#bab0ac', '#4e4e4e'] }],
+        range: ['gate-ok', 'gate-warn', 'gate-error', 'gate-none', 'gate-unmatched'].map(n => Theme.color(n)) }],
       legends: [{ fill: 'color', title: 'statut', orient: 'right' }],
       marks: [
-        { type: 'rect', from: { data: 'groups' }, encode: { enter: {
-            x: { field: 'x0' }, y: { field: 'y0' }, x2: { field: 'x1' }, y2: { field: 'y1' },
-            fill: { value: '#8882' }, stroke: { value: '#8886' },
-            tooltip: { signal: "{'namespace': datum.id, 'commits': datum.value}" } } } },
-        { type: 'text', from: { data: 'groups' }, encode: { enter: {
-            x: { signal: 'datum.x0 + 4' }, y: { signal: 'datum.y0 + 12' }, text: { field: 'name' },
-            fontSize: { value: 11 }, fontWeight: { value: 'bold' }, fill: { value: '#666' },
-            limit: { signal: 'datum.x1 - datum.x0 - 8' } } } },
+        // Les positions sont dans `update` : elles suivent la largeur.
+        { type: 'rect', from: { data: 'groups' }, encode: {
+            enter: { fill: { value: Theme.color('treemap-fill') }, stroke: { value: Theme.color('treemap-stroke') },
+                     cornerRadius: { value: 4 },
+                     tooltip: { signal: "{'namespace': datum.id, 'commits': datum.value}" } },
+            update: { x: { field: 'x0' }, y: { field: 'y0' }, x2: { field: 'x1' }, y2: { field: 'y1' } } } },
+        { type: 'text', from: { data: 'groups' }, encode: {
+            enter: { text: { field: 'name' }, fontSize: { value: 11 }, fontWeight: { value: 'bold' },
+                     fill: { value: Theme.color('treemap-label') } },
+            update: { x: { signal: 'datum.x0 + 4' }, y: { signal: 'datum.y0 + 12' },
+                      limit: { signal: 'datum.x1 - datum.x0 - 8' } } } },
         { type: 'rect', from: { data: 'leaves' }, encode: {
-            enter: { x: { field: 'x0' }, y: { field: 'y0' }, x2: { field: 'x1' }, y2: { field: 'y1' },
-                     fill: { scale: 'color', field: 'statut' }, stroke: { value: 'white' },
+            enter: { fill: { scale: 'color', field: 'statut' }, stroke: { value: Theme.color('card') },
+                     cornerRadius: { value: 3 },
                      href: { field: 'href' }, cursor: { signal: "datum.href ? 'pointer' : 'default'" },
                      tooltip: { signal: "{'projet': datum.projet, 'statut': datum.statut, 'commits': datum.commits, 'clé Sonar': datum.cle, 'lignes de code': datum.ncloc"
                        + (h.linkTooltip().length ? ", 'clic': datum.clic" : '') + '}' } },
-            hover: { fillOpacity: { value: 0.7 } }, update: { fillOpacity: { value: 1 } } } },
-        { type: 'text', from: { data: 'leaves' }, interactive: false, encode: { enter: {
-            x: { signal: 'datum.x0 + 3' }, y: { signal: 'datum.y0 + 12' }, text: { field: 'name' },
-            fontSize: { value: 10 }, fill: { value: 'white' },
-            limit: { signal: 'datum.x1 - datum.x0 - 6' },
-            opacity: { signal: 'datum.y1 - datum.y0 > 14 ? 1 : 0' } } } },
+            hover: { fillOpacity: { value: 0.7 } },
+            update: { x: { field: 'x0' }, y: { field: 'y0' }, x2: { field: 'x1' }, y2: { field: 'y1' },
+                      fillOpacity: { value: 1 } } } },
+        { type: 'text', from: { data: 'leaves' }, interactive: false, encode: {
+            enter: { text: { field: 'name' }, fontSize: { value: 11 }, fill: { value: 'white' } },
+            update: { x: { signal: 'datum.x0 + 5' }, y: { signal: 'datum.y0 + 14' },
+                      limit: { signal: 'datum.x1 - datum.x0 - 8' },
+                      opacity: { signal: 'datum.y1 - datum.y0 > 16 ? 1 : 0' } } } },
       ],
     };
   },

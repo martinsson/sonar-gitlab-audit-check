@@ -59,6 +59,8 @@ const Page = {
     }
     const structure = source.get().structure;
     if (structure) box.append(el('span', 'ok', `✓ ${structure.file} (structure Jira)`));
+    const shown = source.datasets().filter(k => !k.quiet);
+    Viz.foldData(shown.filter(k => k.loaded).length, shown.length);
   },
 
   search(q) {
@@ -120,13 +122,15 @@ const Page = {
     main.append(linksSection(this.idx, group, sonar, gitlab));
     const targeted = targetedAnalyses(gitlab);
     if (targeted.length) main.append(targetedSection(targeted));
+    // Deux colonnes : ces cartes sont étroites, les autres prennent la largeur.
+    const half = s => { s.classList.add('half'); main.append(s); };
     if (sonar.length) {
-      main.append(sonarSection(this.idx, sonar));
-      main.append(trendSection(this.idx, sonar));
+      half(sonarSection(this.idx, sonar));
+      half(trendSection(this.idx, sonar));
     }
     if (gitlab.length) {
-      main.append(activitySection(this.idx, gitlab));
-      main.append(practiceSection(this.idx, gitlab));
+      half(activitySection(this.idx, gitlab));
+      half(practiceSection(this.idx, gitlab));
       main.append(crossSection(this.idx, gitlab));
     }
     const jiraKey = (targeted.find(a => a.jira) || {}).jira || null;
@@ -317,7 +321,7 @@ const SONAR_ROWS = [
   ['Jours depuis', 'daysSinceAnalysis', 'int'],
   ['Branche lue', 'branch'],
   ['Branche principale ?', 'isMainBranch', 'bool'],
-  ['Quality gate', 'alertStatus'],
+  ['Quality gate', 'alertStatus', 'gate'],
   ['Lignes de code', 'ncloc', 'int'],
   ['Couverture', 'coverage', 'pct'],
   ['Couverture du nouveau code', 'newCoverage', 'pct'],
@@ -578,6 +582,7 @@ function cell(v, fmt, unit) {
     case 'date': return document.createTextNode(H.day(v));
     case 'bool': return document.createTextNode(v === true ? 'oui' : v === false ? 'non' : String(v));
     case 'code': return el('code', '', v);
+    case 'gate': return el('span', `gate gate-${v}`, v);
     case 'words': return document.createTextNode(Array.isArray(v) ? v.join(' ') : String(v));
     case 'int': case 'dec': case 'pct': case 'share': case 'bytes': {
       if (typeof v !== 'number') return document.createTextNode(String(v));
