@@ -13,22 +13,45 @@ trouver). Les données sont celles du client : rien ne se commite ni ne sort de 
 **Le focus, c'est une commande, pas trois.** Le dossier d'un projet vient de trois outils, et
 `ci/build-project.sh` les lance tous. Ne pas lancer les outils un par un pour faire un focus.
 
-## 0. Trouver la clé Jira (une fois par projet)
+## 0. Les clés, avant de lancer (une fois par projet)
 
-Le lien GitLab → Jira n'est pas dans les données. `DoraLocate` le propose :
+**Les clés ne se donnent qu'une fois.** `appariement.csv` est né pour l'appariement GitLab ↔ Sonar
+(les colonnes `gauche_chemin`/`droite_key`), mais il tient aussi les clés que seul un humain peut
+donner, dans ses colonnes `jira` et `gocd` : la clé Jira (2e argument) et le pipeline GoCD de mise
+en production (3e argument) y sont écrits par `ProjectKeys` et relus aux lancements suivants — le
+calcul d'appariement n'y touche pas. Regarder d'abord si la ligne du projet les a déjà. La clé
+Sonar ne se donne pas : `ProjectKeys` la trouve (appariement, CSV de l'inventaire global, sinon la
+CI ou le pom du dépôt) et la garde. Ces fichiers sont dans `public/data/`, ou dans `./audit`
+(`AUDIT_DATA` pour un autre dossier).
+
+Avant de lancer `ci/build-project.sh`, passer en revue les trois clés :
+
+1. **Clé Jira.** Si la ligne du projet dans `appariement.csv` n'a pas de `jira`, la proposer avec
+   `DoraLocate` et la faire confirmer par l'utilisateur :
+
+   ```bash
+   jbang dora/DoraLocate.java --gitlab-project groupe/projet
+   ```
+
+2. **Pipeline GoCD.** Si la ligne n'a pas de `gocd`, demander à l'utilisateur (le lien GitLab →
+   GoCD n'est pas dans les données). Sans GoCD, les déploiements DORA sont les release tags de la
+   branche par défaut : c'est acceptable, le dire.
+3. **Clé Sonar.** `ProjectKeys` la cherche tout seul ; si elle n'est pas dans la config (appariement,
+   CSV de l'inventaire global) et qu'elle n'est pas trouvée dans le dépôt, la demander à
+   l'utilisateur.
+
+**Tester que les clés marchent avant de lancer l'analyse pour rien.** Avec la clé Jira :
 
 ```bash
-jbang dora/DoraLocate.java --gitlab-project groupe/projet
+jbang dora/JiraExtract.java --project <clé Jira> --days 1 --insecure
 ```
 
-Faire confirmer la clé par l'utilisateur. Sans clé, le dossier se fait quand même, sans Jira.
+un ticket ou une erreur claire en 10 secondes ; avec GoCD, que `GOCD_URL`/`GOCD_TOKEN` répondent
+pour le pipeline. Une clé qui échoue se corrige avant le run, pas après.
 
-**Les clés ne se donnent qu'une fois.** La clé Jira (2e argument) et le pipeline GoCD de mise en
-production (3e argument) sont gardés dans `appariement.csv` (colonnes `jira`, `gocd`) et relus aux
-lancements suivants : regarder d'abord si la ligne du projet les a déjà. La clé Sonar ne se donne
-pas : `ProjectKeys` la trouve (appariement, CSV de l'inventaire global, sinon la CI ou le pom du
-dépôt) et la garde. Ces fichiers sont dans `public/data/`, ou dans `./audit` (`AUDIT_DATA` pour un
-autre dossier).
+**On n'empêche pas de lancer sans clés.** Si l'utilisateur veut lancer sans clé Jira ou GoCD,
+c'est possible : le dossier se fait quand même, sans les pièces qui en dépendent (elles sont
+notées dans `manifest.json`).
 
 ## 1. Le dossier, en une commande
 
