@@ -29,6 +29,7 @@ target/
 /audit/
 /extraction/
 /public/
+/exclusions.txt
 .jqwik-database
 
 # Synthetic test fixtures are fine to commit
