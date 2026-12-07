@@ -47,7 +47,10 @@ record Links(
     }
     Map<Integer, Snapshot.Deployment> deployedBy = new HashMap<>();
     for (Snapshot.MergeRequest mr : s.mergeRequests()) {
-      Snapshot.Deployment d = earliest(mr.shas(), bySha);
+      Snapshot.Deployment d =
+          s.project().deploySource() == Snapshot.DeploySource.REACHED_MAIN
+              ? ReachedMain.deployer(mr, runs)
+              : earliest(mr.shas(), bySha);
       if (d != null) deployedBy.put(mr.iid(), d);
     }
     Map<Snapshot.Deployment, List<Snapshot.Incident>> after = new HashMap<>();

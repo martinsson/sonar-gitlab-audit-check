@@ -12,6 +12,27 @@ import org.junit.jupiter.api.Test;
 /** The four measures and the links between deployments, merge requests and incidents. */
 class MetricsTest {
 
+  @Test
+  void reachedMainDatesEachMergeRequestByItsOwnMergeEvenWithSharedCommits() {
+    // The second branch was cut from the first: both hold « a ». It merges as the second run
+    // starts.
+    Snapshot.MergeRequest first = merged(1, 10, "a");
+    Snapshot.MergeRequest second = merged(2, 30, "a", "b");
+    List<Snapshot.MergeRequest> mrs = List.of(first, second);
+    List<Snapshot.Deployment> runs =
+        ReachedMain.carrying(
+            List.of(deploy(1, 20, RunOutcome.SUCCESS), deploy(2, 30, RunOutcome.SUCCESS)), mrs);
+    Metrics m =
+        Metrics.of(snapshot(Snapshot.DeploySource.REACHED_MAIN, List.of(), mrs, runs, List.of()));
+
+    assertThat(m.links().deployedBy()).containsEntry(2, runs.get(1));
+    assertThat(m.leads()).containsExactly(Duration.ofHours(20), Duration.ofHours(30));
+  }
+
+  private static Snapshot.MergeRequest merged(int iid, int at, String... shas) {
+    return new Snapshot.MergeRequest(iid, "t", "a", h(0), h(at), h(0), List.of(shas), "u");
+  }
+
   private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
 
   private static Instant h(int hours) {

@@ -199,6 +199,17 @@ class DoraProjectTest {
   }
 
   @Test
+  void reachedMainCanBeForcedOnRunsThatNameCommits() throws IOException {
+    try (FakeHttpServer gitlab = Fakes.gitlab();
+        FakeHttpServer gocd = Fakes.gocd()) {
+      List<String> forced = List.of("--deploy-mapping", "reachable");
+      Cli.Result r = run(args(gitlab(gitlab), gocd(gocd, "prod"), forced));
+      assertThat(r.exitCode()).as(r.err()).isZero();
+      assertThat(file("dora.html")).contains("médiane sur 2 MR", "GoCD n'en nomme pas");
+    }
+  }
+
+  @Test
   void tagsAreOnlyLookedForWithoutGocdAndAnUnreadablePatternStops() throws IOException {
     try (FakeHttpServer gitlab = Fakes.gitlabWithTags();
         FakeHttpServer gocd = Fakes.gocd()) {
