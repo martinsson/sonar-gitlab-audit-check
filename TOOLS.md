@@ -213,11 +213,13 @@ The Jira keys and GoCD pipelines are not in the GitLab data: they are written by
 cell, a project taking as many lines as it has values:
 
 ```
-gitlab;sonar;jira;gocd
-group/subgroup/project;;ABC;project-prod
+gitlab;sonar;jira;gocd;deploiement
+group/subgroup/project;;ABC;project-prod;reachable
 ```
 
-`sonar` is not read yet. In GitLab CI, put the file's content in the variable `AUDIT_MAPPING`, type
+`sonar` is not read yet. `deploiement` is optional: how DORA reads the project's deploys, a value of
+`--deploy-mapping` (`materials`, `reachable`, `tags`; `dora/README.md`), one per project. Empty or
+absent: `auto`. In GitLab CI, put the file's content in the variable `AUDIT_MAPPING`, type
 **File**. Without a mapping, or for a project it does not list, the analysis uses GitLab alone.
 Another project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
 that project's page. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT`

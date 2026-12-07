@@ -32,7 +32,7 @@ class ProjectResourcesTest {
             "group/app");
 
     assertThat(result.exitCode()).isZero();
-    assertThat(result.out()).isEqualTo("jira=APP\ngocd=app-prod,app-batch-prod\n");
+    assertThat(result.out()).isEqualTo("jira=APP\ngocd=app-prod,app-batch-prod\ndeploiement=\n");
     assertThat(result.err()).isEmpty();
   }
 
@@ -41,8 +41,28 @@ class ProjectResourcesTest {
     Cli.Result result = run("gitlab,sonar,jira,gocd\ngroup/app,,APP,\n", "group/absent");
 
     assertThat(result.exitCode()).isZero();
-    assertThat(result.out()).isEqualTo("jira=\ngocd=\n");
+    assertThat(result.out()).isEqualTo("jira=\ngocd=\ndeploiement=\n");
     assertThat(result.err()).contains("group/absent");
+  }
+
+  @Test
+  void givesTheDeploymentStrategyOfTheProject() throws IOException {
+    Cli.Result result =
+        run(
+            "gitlab,jira,gocd,deploiement\ngroup/app,,a-prod,reachable\ngroup/app,,b-prod,\n",
+            "group/app");
+
+    assertThat(result.out()).isEqualTo("jira=\ngocd=a-prod,b-prod\ndeploiement=reachable\n");
+  }
+
+  @Test
+  void refusesTwoStrategiesForOneProject() throws IOException {
+    Cli.Result result =
+        run("gitlab,jira,gocd,deploiement\ngroup/app,,,tags\ngroup/app,,,reachable\n", "group/app");
+
+    assertThat(result.exitCode()).isEqualTo(2);
+    assertThat(result.out()).isEmpty();
+    assertThat(result.err()).contains("group/app", "tags,reachable");
   }
 
   @Test
