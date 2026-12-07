@@ -85,12 +85,17 @@ a file in the repository. The lead agent keeps them in its session memory or scr
 in the pull request (description, or a comment or attachment) when it opens it. Open questions that
 outlive the PR go in `ARCHITECTURE.md` ("Open questions for the owner"). Details there.
 
+## Agents
+
+`AGENTS.md` holds the instructions for Claude Code and OpenCode, the skills are in `.claude/skills/`,
+and every pull request gets two automatic reviews (`.github/workflows/revue.yml`). Details there.
+
 ## CI: every change lands on main through a green pipeline
 
 Nobody pushes to `main`. A change goes on a branch, then a pull request (GitHub)
 or a merge request (GitLab). It merges itself, without human review, once the
 **`verify`** job is green: `./verify`, the same gates as the pre-push hook, in
-about a minute. On Windows, `.\verify` in PowerShell or cmd runs `verify.cmd`,
+about a minute; on GitHub, also once the automatic reviews pass (`AGENTS.md`). On Windows, `.\verify` in PowerShell or cmd runs `verify.cmd`,
 which hands the bash script to Git Bash.
 
 The pre-push hook runs `./verify` on the checked-out tree, so it refuses (and says why) unless that tree
@@ -121,8 +126,9 @@ git push -u origin my-change
 gh pr create --fill          # auto-merge.yml sets it to merge when green
 ```
 
-**GitHub.** `.github/workflows/verify.yml` and `auto-merge.yml`. The `main`
-ruleset requires a pull request (no approval) and the `verify` check. It also refuses force pushes and deletion, with no bypass. The
+**GitHub.** `.github/workflows/verify.yml`, `revue.yml` and `auto-merge.yml`. The `main`
+ruleset requires a pull request (no approval) and the `verify` check, plus the two review checks
+(`AGENTS.md`). It also refuses force pushes and deletion, with no bypass. The
 repository allows auto-merge and deletes merged branches. Pull requests from
 forks run the checks but never merge themselves: on a public repository, that
 would let anyone land code that merely passes the tests.

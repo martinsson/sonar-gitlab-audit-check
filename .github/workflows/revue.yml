@@ -1,0 +1,53 @@
+# The two automatic reviews of every pull request, review-pr and review-slop (rules: AGENTS.md).
+# Needs the secret CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`).
+name: revue
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: revue-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  revue:
+    # The job names are the status checks the ruleset requires: rename both together.
+    name: ${{ matrix.lens }}
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lens: [review-pr, review-slop]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }} # the line numbers of the findings
+          fetch-depth: 0 # the diff and the commits since the base
+      - name: Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.335
+      - name: ${{ matrix.lens }}
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::secret CLAUDE_CODE_OAUTH_TOKEN missing: not reviewed (AGENTS.md)"
+            exit 1
+          fi
+          ci/revue-pr.sh "${{ matrix.lens }}" "$PR" "$BASE" "$HEAD"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.lens }}
+          path: target/revue/

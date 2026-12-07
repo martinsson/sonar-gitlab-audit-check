@@ -1,0 +1,41 @@
+Copied by ci/library-sync.sh from https://github.com/unlockers-ai/unlockers-skills-library
+commit b163d8811e14bd78b5eda9b1e499c21a3a87e2c3
+
+blob 8b8f4e5880929dc5c5b95bd21a358b3d8faa8585 .claude/docs/3p-protect-prepare-produce.md
+blob 08655adb15d712fc31051e206163ef7562f8f241 .claude/docs/accidental-complexity-guide.md
+blob ff7ca8aab52f42448f873eda71ed6143b8964be1 .claude/docs/adapter-contract-testing.md
+blob c256e1292d8ede197135b6f0fb90c3ea354cb335 .claude/docs/bugfix-workflow.md
+blob bc7ea6ac0f589325f6498e283b9f46126e0dce7c .claude/docs/bugszero-root-cause.md
+blob 7a3430f6e1efe871011c326443cf65a61677e1ee .claude/docs/code-design-rules.md
+blob 99a3795b3cf00e39c1ec75afba3aba8a0cfbd2f9 .claude/docs/design-patterns.md
+blob 0a1c4e73761be6288f170d894bdec403d0be83bb .claude/docs/feature-workflow.md
+blob 1dfb7be613d7001a05fe84c75fb9640fca66c18a .claude/docs/hexagonal-architecture-rules.md
+blob 69b0c8eed77ae3dfed025a0fce7dfa18e78bf221 .claude/docs/port-refactoring-method.md
+blob c1ef0ead2aba20111047d64e20638e3f132d8cda .claude/docs/review-protocol.md
+blob b11ceb55601d5fe05cb7d1155a0966321ced42c4 .claude/docs/slop-review-guide.md
+blob a8ae6af65feaff41db747149b3615a33bdcc3a0a .claude/docs/testing-review-guide.md
+blob a10402de7267dd2418b74b4c9f76503d2313d7e0 .claude/docs/testing-rules.md
+blob 250ecaad22320e92efde4369b62f8bef4f082628 .claude/skills/review-pr/SKILL.md
+blob a2bd38be9b4627ca6f7c3b9571ec45102ed23ec2 .claude/skills/review-slop/SKILL.md
+
+MIT License
+
+Copyright (c) 2026 Johan Martinsson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
