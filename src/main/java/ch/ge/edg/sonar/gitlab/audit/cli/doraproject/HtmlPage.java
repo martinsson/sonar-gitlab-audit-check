@@ -233,6 +233,13 @@ final class HtmlPage {
               + " fonctionnalités, qui comptent dans le délai.</p>");
       return;
     }
+    if (s.project().deploySource() == Snapshot.DeploySource.REACHED_MAIN) {
+      out.line(
+          "<p class=\"note\">Embarqués : les commits des merge requests que la règle « atteint main »"
+              + " attribue au run ; GoCD n'en nomme pas. Livrés : ceux mis en production pour la"
+              + " première fois.</p>");
+      return;
+    }
     out.line(
         "<p class=\"note\">Embarqués : les commits du projet que GoCD dit avoir embarqués."
             + " Livrés : ceux que nos règles lui attribuent, mis en production pour la première"
