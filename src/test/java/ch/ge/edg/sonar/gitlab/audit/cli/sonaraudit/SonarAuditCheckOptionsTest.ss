@@ -123,7 +123,7 @@ Instance : <URL>[0m
 ╔═ helpPrintsTheUsage/usage ═╗
 Usage : SonarAuditCheck [--csv <fichier>] [options]
 Diagnostic d'accès Sonar avant audit de parc.
-      --url=<url>            URL de l'instance
+      --url=<url>            URL de l'instance (SONAR_URL ou instances.env)
       --token=<token>        User token squ_...
       --organization=<organization>
                              SonarQube Cloud

@@ -52,12 +52,26 @@ class InstancesFileTest {
 
   @Test
   void neverReadsATokenNorPrintsIt() throws IOException {
-    Path file = file("GITLAB_APP_TOKEN=secret-value\nOTHER_URL=https://x.test\n");
+    Path file =
+        file(
+            """
+            GITLAB_APP_TOKEN=secret-value
+            GITLAB_APP_TOKEN: secret-value
+            secret-value==
+            """);
 
     assertThat(complete(Map.of(), file)).isEmpty();
     assertThat(err.toString(StandardCharsets.UTF_8))
-        .contains("GITLAB_APP_TOKEN", "OTHER_URL")
+        .contains("ligne 1", "ligne 2", "ligne 3")
         .doesNotContain("secret-value");
+  }
+
+  @Test
+  void ignoresAFileItCannotRead() throws IOException {
+    Path file = Files.write(dir.resolve("instances.env"), new byte[] {(byte) 0xff});
+
+    assertThat(complete(Map.of(), file)).isEmpty();
+    assertThat(err.toString(StandardCharsets.UTF_8)).contains("illisible");
   }
 
   @Test

@@ -6,20 +6,23 @@
 # The URLs of the instances may be kept in instances.env, one NAME=value per line (not tracked; see
 # instances.env.example). A variable already set wins. As runtime.InstancesFile does for the tools.
 load_instances() {
-  local line name value
+  local line name value current
   [ -f instances.env ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     line=${line//$'\r'/}
     name=${line%%=*}
-    name=${name//[[:space:]]/}
+    name=${name#"${name%%[![:space:]]*}"}
+    name=${name%"${name##*[![:space:]]}"}
+    [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
     case "$name" in
-    GITLAB_URL | SONAR_URL | JIRA_URL | GOCD_URL) ;;
+    *_URL) ;;
     *) continue ;;
     esac
     value=${line#*=}
     value=${value#"${value%%[![:space:]]*}"}
     value=${value%"${value##*[![:space:]]}"}
-    if [ -z "${!name:-}" ] && [ -n "$value" ]; then export "$name=$value"; fi
+    current=${!name:-}
+    if [ -z "${current//[[:space:]]/}" ] && [ -n "$value" ]; then export "$name=$value"; fi
   done <instances.env
 }
 
@@ -31,7 +34,7 @@ require_vars() {
     [ -n "${!v:-}" ] || missing="$missing $v"
   done
   if [ -n "$missing" ]; then
-    echo "Missing variable(s):$missing (CI/CD variables, masked for the tokens)." >&2
+    echo "Missing variable(s):$missing (CI/CD variables, masked for the tokens; URLs may go in instances.env)." >&2
     exit 2
   fi
 }

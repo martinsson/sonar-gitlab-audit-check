@@ -24,28 +24,28 @@ final class InstancesFile {
   /** L'environnement, complété des URL de {@code file} ; tel quel sans fichier. */
   static Map<String, String> complete(Map<String, String> env, Path file, PrintStream err) {
     Map<String, String> out = new HashMap<>(env);
+    int number = 0;
     for (String line : lines(file, err)) {
+      number++;
+      if (line.isEmpty() || line.startsWith("#")) continue;
       int equals = line.indexOf('=');
-      String name = equals < 0 ? line : line.substring(0, equals).strip();
+      String name = equals < 0 ? "" : line.substring(0, equals).strip();
       if (!isUrl(name)) {
-        // Le nom seul : la valeur peut être un jeton posé là par erreur.
-        err.println(file + " : « " + name + " » ignoré, seules les URL des instances s'y lisent.");
+        // Le numéro seul : ce qui est écrit là peut être un jeton posé par erreur.
+        err.println(file + ", ligne " + number + " ignorée : seules les URL des instances.");
         continue;
       }
-      String value = equals < 0 ? "" : line.substring(equals + 1).strip();
+      String value = line.substring(equals + 1).strip();
       if (!value.isEmpty() && out.getOrDefault(name, "").isBlank()) out.put(name, value);
     }
     return out;
   }
 
-  /** Les lignes qui disent quelque chose ; aucune sans fichier. */
+  /** Les lignes du fichier, sans leurs blancs de bord ; aucune sans fichier. */
   private static List<String> lines(Path file, PrintStream err) {
     if (!Files.isRegularFile(file)) return List.of();
     try {
-      return Files.readAllLines(file, StandardCharsets.UTF_8).stream()
-          .map(String::strip)
-          .filter(line -> !line.isEmpty() && !line.startsWith("#"))
-          .toList();
+      return Files.readAllLines(file, StandardCharsets.UTF_8).stream().map(String::strip).toList();
     } catch (IOException e) {
       err.println(file + " illisible, ignoré : " + e);
       return List.of();

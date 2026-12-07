@@ -102,7 +102,7 @@ public class JiraExtract implements Callable<Integer> {
   @Mixin CommaOption comma = new CommaOption();
 
   @FromEnv(Env.JIRA_URL)
-  @Option(names = "--url", description = "env JIRA_URL")
+  @Option(names = "--url", description = "env JIRA_URL ou instances.env")
   @Nullable String url;
 
   @FromEnv(Env.JIRA_TOKEN)

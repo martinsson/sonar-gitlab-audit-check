@@ -15,7 +15,7 @@ import picocli.CommandLine.Option;
 public final class GitlabConnectionOptions {
 
   @FromEnv(Env.GITLAB_URL)
-  @Option(names = "--url", order = 1, description = "URL de l'instance GitLab")
+  @Option(names = "--url", order = 1, description = "URL de l'instance GitLab (ou instances.env)")
   @Nullable String url;
 
   @FromEnv(Env.GITLAB_APP_TOKEN)
