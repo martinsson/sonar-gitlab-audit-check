@@ -13,15 +13,24 @@ trouver). Les données sont celles du client : rien ne se commite ni ne sort de 
 **Le focus, c'est une commande, pas trois.** Le dossier d'un projet vient de trois outils, et
 `ci/build-project.sh` les lance tous. Ne pas lancer les outils un par un pour faire un focus.
 
-## 0. Trouver la clé Jira (une fois par projet)
+## 0. Inscrire le projet dans le mapping (une fois par projet)
 
-Le lien GitLab → Jira n'est pas dans les données. `DoraLocate` le propose :
+Les liens GitLab → Jira et GoCD ne sont pas dans les données : ils sont tenus à la main dans
+`mapping-projets.csv`, à la racine du dépôt (ignoré par git). `DoraLocate` les propose :
 
 ```bash
 jbang dora/DoraLocate.java --gitlab-project groupe/projet
 ```
 
-Faire confirmer la clé par l'utilisateur. Sans clé, le dossier se fait quand même, sans Jira.
+Faire confirmer par l'utilisateur, puis ajouter au fichier, une valeur par cellule (plusieurs
+lignes si le projet en a plusieurs ; `sonar` n'est pas encore lue) :
+
+```
+gitlab;sonar;jira;gocd
+groupe/projet;;ABC;projet-prod
+```
+
+Sans ligne pour le projet, le dossier se fait quand même, avec GitLab seul.
 
 ## 1. Le dossier, en une commande
 
@@ -30,8 +39,9 @@ Bash (Git Bash sous Windows), depuis la racine du dépôt :
 ```bash
 export GITLAB_URL=https://gitlab… GITLAB_APP_TOKEN=glpat-…   # portée read_api
 export JIRA_URL=https://jira… JIRA_TOKEN=…                   # Jira Data Center du client
+export GOCD_URL=https://gocd… GOCD_TOKEN=…                   # si le mapping donne un pipeline
 
-JIRA_INSECURE=true DORA_TAG_PATTERN='^\d+\.\d+\.\d+\.\d+$' ci/build-project.sh groupe/projet <clé Jira>
+JIRA_INSECURE=true DORA_TAG_PATTERN='^\d+\.\d+\.\d+\.\d+$' ci/build-project.sh groupe/projet
 ```
 
 - **`JIRA_INSECURE=true` est requis** pour ce Jira (certificat auto-signé, erreur PKIX sans).
@@ -69,7 +79,8 @@ python -m http.server 8000 -d public      # en file:// la page ne peut pas lire 
 - Plus besoin de copier les `jira-*.csv` dans `public/data/` : les pages chargent tous les
   dossiers de `public/projets/`.
 - **Sur GitLab Pages**, sans rien lancer en local : Build → Pipelines → Run pipeline sur la branche
-  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet` et, si on l'a, `AUDIT_JIRA=<clé>`.
+  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet`. Les clés Jira et les
+  pipelines GoCD viennent de la variable `AUDIT_MAPPING` (`TOOLS.md`, « One project up close »).
   Seul ce projet est analysé, le reste du site est gardé. Chaque projet affiché par les pages a un
   lien « Analyser » vers ce formulaire déjà rempli (`ci/audit-pages.yml`).
 

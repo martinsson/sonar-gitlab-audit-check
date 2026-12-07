@@ -80,7 +80,7 @@ Pour apparier deux CSV quelconques, voir `ProjectMapper` dans `TOOLS.md`.
 
 Ouvrir `viz/index.html` (parc) ou `viz/projet.html` (un projet) et y déposer les CSV : ils sont
 lus dans le navigateur, jamais envoyés. Pour aller plus loin sur un projet repéré ici (rapport
-GitLab, Jira, DORA), une commande : `ci/build-project.sh groupe/projet <clé Jira>` (skill
+GitLab, Jira, DORA), une commande : `ci/build-project.sh groupe/projet` (skill
 `rapport-projet-gitlab`). L'export « page autonome » contient des noms et des
 chiffres : vérifier qui le reçoit.
 

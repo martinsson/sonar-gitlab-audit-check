@@ -423,7 +423,9 @@ function jiraSection(jira, ref, path, analysed = null) {
   const memo = `jira.${ref}`;
   let key = store.get(memo);
   // Un choix fait sur la page l'emporte ; sinon le projet Jira de l'analyse ciblée de cette fiche.
-  if (!keys.includes(key) && keys.includes(analysed)) key = analysed;
+  // L'analyse ciblée peut porter plusieurs projets Jira, séparés par des virgules.
+  const own = (analysed || '').split(',').find(k => keys.includes(k));
+  if (!keys.includes(key) && own) key = own;
   if (!keys.includes(key)) {
     // À défaut de choix : le projet dont la clé est un mot du chemin ou de la clé Sonar.
     const words = String(path).toLowerCase().split(/[^a-z0-9]+/);
