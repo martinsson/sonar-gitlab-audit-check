@@ -75,9 +75,9 @@ for (const axis of QUADRANT_AXES) {
               ],
             },
           },
-          { mark: { type: 'rule', color: 'gray', strokeDash: [4, 4], clip: true },
+          { mark: { type: 'rule', color: Theme.color('chart-rule'), strokeDash: [4, 4], clip: true },
             encoding: { x: { aggregate: 'median', field: 'churn', type: 'quantitative' } } },
-          { mark: { type: 'rule', color: 'gray', strokeDash: [4, 4], clip: true },
+          { mark: { type: 'rule', color: Theme.color('chart-rule'), strokeDash: [4, 4], clip: true },
             encoding: { y: { aggregate: 'median', field: 'y', type: 'quantitative' } } },
         ],
       };

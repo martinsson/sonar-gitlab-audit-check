@@ -7,6 +7,9 @@
 //DEPS org.jspecify:jspecify:1.0.0
 //DEPS com.google.errorprone:error_prone_annotations:2.50.0
 //SOURCES ../src/main/java/ch/ge/edg/sonar/gitlab/audit/**/*.java
+//FILES ch/ge/edg/sonar/gitlab/audit/cli/doraproject/tokens.css=../viz/styles/tokens.css
+//FILES ch/ge/edg/sonar/gitlab/audit/cli/doraproject/pages.css=../viz/styles/pages.css
+//FILES ch/ge/edg/sonar/gitlab/audit/cli/doraproject/dora.css=../src/main/resources/ch/ge/edg/sonar/gitlab/audit/cli/doraproject/dora.css
 
 // Entry point for `jbang dora/DoraProject.java`; the code is in src/main/java/ch/ge/edg/sonar/gitlab/audit/cli/doraproject/DoraProject.java.
 public class DoraProject {

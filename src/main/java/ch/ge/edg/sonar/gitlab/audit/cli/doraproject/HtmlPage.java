@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,13 +32,17 @@ final class HtmlPage {
     this.zone = zone;
   }
 
-  /** Les couleurs des pages web, puis dora.css : le style voyage dans la page. */
+  /** Chacune a sa ligne //FILES dans dora/DoraProject.java, pour le lancement par JBang. */
+  static final List<String> STYLESHEETS = List.of("tokens.css", "pages.css", "dora.css");
+
   private static String style() {
-    return resource("tokens.css") + resource("dora.css");
+    return STYLESHEETS.stream().map(HtmlPage::resource).collect(Collectors.joining());
   }
 
   private static String resource(String name) {
-    try (InputStream in = Objects.requireNonNull(HtmlPage.class.getResourceAsStream(name), name)) {
+    try (InputStream in =
+        Objects.requireNonNull(
+            HtmlPage.class.getResourceAsStream(name), name + " absent du classpath")) {
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -60,10 +65,11 @@ final class HtmlPage {
     out.line("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
     out.line("<title>DORA " + html(path) + "</title>");
     out.line("<style>" + style() + "</style></head><body>");
-    out.line("<header class=\"masthead\"><div class=\"wrap\"><h1><small>Mesures DORA</small>");
+    out.line("<header><div class=\"masthead\"><div class=\"wrap\">");
+    out.line("<h1><small>Mesures DORA</small>");
     out.line("<a href=\"" + html(s.project().webUrl()) + "\">" + html(path) + "</a></h1>");
     out.line(
-        "<p class=\"sub\">Du "
+        "<p>Du "
             + Show.day(s.from(), zone)
             + " au "
             + Show.day(s.to(), zone)
@@ -71,9 +77,10 @@ final class HtmlPage {
             + m.days()
             + " jours), extrait le "
             + Show.dateTime(s.to(), zone)
-            + ".</p></div></header>");
-    out.line("<main>");
+            + ".</p></div></div>");
     tiles();
+    out.line("</header><main>");
+    levels();
     new RulesSection(s, m, zone, out).write();
     deployments();
     mergeRequests();
@@ -87,7 +94,7 @@ final class HtmlPage {
   }
 
   private void tiles() {
-    out.line("<section class=\"tiles\">");
+    out.line("<div class=\"wrap figures\">");
     String unit = leadUnit();
     tile(
         "Fréquence de déploiement",
@@ -127,7 +134,10 @@ final class HtmlPage {
           "pas de projet Jira : aucun incident lu");
       tile("Temps de rétablissement", Show.NONE, null, "pas de projet Jira : aucun incident lu");
     }
-    out.line("</section>");
+    out.line("</div>");
+  }
+
+  private void levels() {
     out.line(
         "<p class=\"note\">Niveaux du rapport DORA 2023, aux seuils du tableau de bord DORA"
             + " d'Apache DevLake : élite, haut, moyen, bas.</p>");
@@ -150,13 +160,13 @@ final class HtmlPage {
     }
     scale.append("</div>");
     out.line(
-        "<div class=\"tile"
+        "<div class=\"figure"
             + cls
-            + "\"><h3>"
+            + "\"><h2>"
             + html(title)
-            + "</h3><div class=\"v\">"
+            + "</h2><strong>"
             + html(value)
-            + "</div><span class=\"band"
+            + "</strong><span class=\"band"
             + cls
             + "\">"
             + (band == null ? "sans niveau" : "niveau " + html(band.label()))

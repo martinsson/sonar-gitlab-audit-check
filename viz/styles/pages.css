@@ -1,4 +1,4 @@
-/* La mise en page et les composants des deux pages. Les couleurs sont dans tokens.css. */
+/* La mise en page et les composants. Les couleurs sont dans tokens.css. La page DORA lit les deux. */
 
 body { margin: 0; font: 15px/1.5 var(--font); color: var(--fg); background: var(--bg); }
 .wrap, main { box-sizing: border-box; max-width: 1248px; margin: 0 auto; padding: 24px; }
@@ -24,7 +24,7 @@ code { font-family: var(--mono); font-size: 12px; }
 .pages { display: flex; flex-wrap: wrap; gap: 6px; }
 .pages a { padding: 7px 16px; border-radius: 99px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .pages a:hover { text-decoration: underline; }
-.pages a[aria-current] { background: #fff; color: #003355; font-weight: 700; }
+.pages a[aria-current] { background: var(--brand-fg); color: var(--brand-ink); font-weight: 700; }
 header.dragging .masthead { outline: 4px dashed var(--gold); outline-offset: -12px; }
 
 /* ── Les chiffres clés, à cheval sur le bandeau ─────────────────────────── */
@@ -104,10 +104,10 @@ table.list th { cursor: pointer; white-space: nowrap; }
 /* ── Fiche d'un projet ──────────────────────────────────────────────────── */
 .search { position: relative; max-width: 680px; margin: 22px 0 12px; }
 #search { box-sizing: border-box; width: 100%; padding: 15px 20px; border: 0; border-radius: 99px; font-size: 18px;
-  box-shadow: 0 10px 30px rgb(0 10 25 / .35); }
+  box-shadow: var(--shadow-float); }
 #results { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; right: 0; max-height: 360px; overflow: auto;
   margin: 0; padding: 6px; list-style: none; background: var(--card); color: var(--fg); border-radius: var(--radius);
-  box-shadow: 0 16px 40px rgb(0 10 25 / .3); }
+  box-shadow: var(--shadow-float); }
 #results:empty, .search:not(:focus-within) #results { display: none; }
 #results li { padding: 8px 12px; border-radius: var(--radius-small); cursor: pointer; }
 #results li:hover, #results li:focus { background: var(--hl); outline: none; }
@@ -125,13 +125,13 @@ table.list th { cursor: pointer; white-space: nowrap; }
   color: var(--muted); font-size: 11px; }
 td.v { font-variant-numeric: tabular-nums; }
 td.label { color: var(--muted); white-space: nowrap; }
-.absent { color: var(--muted); font-style: italic; }
+#project .absent { color: var(--muted); font-style: italic; }
 .up { color: var(--bad); } .down { color: var(--ok); }
 .note { color: var(--muted); font-size: 12.5px; }
 .src { margin-top: 12px; color: var(--muted); font-size: 12px; }
 .conf-exact, .conf-manuel { color: var(--ok); } .conf-derived { color: var(--warn); }
 .conf-suggestion { color: var(--muted); }
-.gate { display: inline-block; padding: 1px 10px; border-radius: 99px; color: #fff; font-weight: 700; font-size: 12px;
+.gate { display: inline-block; padding: 1px 10px; border-radius: 99px; color: var(--on-fill); font-weight: 700; font-size: 12px;
   background: var(--gate-none); }
 .gate-OK { background: var(--gate-ok); } .gate-WARN { background: var(--gate-warn); }
 .gate-ERROR { background: var(--gate-error); }

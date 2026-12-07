@@ -277,10 +277,10 @@ It contains project names; handle it like the CSVs.
 
 ## Charts: adding one
 
-The look of the pages is in `viz/styles/` alone: `tokens.css` (every colour, those of the charts
-included, the font, the corners) and `pages.css` (layout and components). To try another look, start
-with `tokens.css`; the build copies it into the DORA page too, whose own layout is
-`src/main/resources/ch/ge/edg/sonar/gitlab/audit/cli/doraproject/dora.css`.
+The look of the pages is in `viz/styles/`: `tokens.css` (colours, those of the charts included,
+font, corners, shadows) and `pages.css` (layout and components). To try another look, start with
+`tokens.css`. The DORA page inlines both files, then
+`src/main/resources/ch/ge/edg/sonar/gitlab/audit/cli/doraproject/dora.css` for what only it has.
 
 One chart is one file in `viz/charts/` and one `<script>` line in
 `viz/index.html`; delete the line and it is gone. A chart calls

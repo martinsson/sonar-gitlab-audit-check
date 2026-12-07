@@ -14,8 +14,11 @@ Viz.export = async function () {
   // Les feuilles de style et les bibliothèques de graphiques (data-lib), recopiées dans la page
   // exportée pour qu'elle s'ouvre hors ligne.
   // Pas les scripts de la source de données (data-source) : la page exportée ne lit rien.
+  // Les graphiques portent déjà les couleurs du thème de qui exporte : le style de la page s'y tient.
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const pinned = css => css.replaceAll('(prefers-color-scheme: dark)', dark ? 'all' : 'not all');
   const styles = await Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(
-    l => inlined(l.href, css => `<style>${css}</style>`, `<link rel="stylesheet" href="${l.href}">`)));
+    l => inlined(l.href, css => `<style>${pinned(css)}</style>`, `<link rel="stylesheet" href="${l.href}">`)));
   const scripts = await Promise.all([...document.querySelectorAll('script[data-lib]')].map(
     s => inlined(s.src, js => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`,
                  `<script src="${s.src}"></script>`)));
@@ -26,7 +29,7 @@ Viz.export = async function () {
   const json = JSON.stringify(payload).replace(/</g, '\\u003c');
 
   const html = `<!doctype html>
-<html lang="fr" data-theme="${escapeHtml(document.documentElement.dataset.theme)}">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +37,7 @@ Viz.export = async function () {
 ${styles.join('\n')}
 ${scripts.join('\n')}
 </head>
-<body class="ensemble">
+<body>
 <header>
   <div class="masthead">
     <div class="wrap">
@@ -67,6 +70,10 @@ for (const c of CHARTS) {
   a.download = `audit-sonar-gitlab-${date}.html`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  if (location.protocol === 'file:') {
+    alertLike('Page ouverte depuis le disque : le fichier exporté renvoie aux fichiers de ce poste, '
+      + 'il ne s\'envoie pas tel quel. Pour l\'envoyer, exporter depuis le site publié.');
+  }
 };
 
 /** Le texte de `url` enveloppé par `wrap` ; `fallback` quand il ne se lit pas (file://). */

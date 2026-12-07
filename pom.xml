@@ -151,11 +151,12 @@
       <resource>
         <directory>src/main/resources</directory>
       </resource>
-      <!-- The DORA page inlines the colours of the web pages: one file for both. -->
+      <!-- The DORA page inlines the style of the web pages: the same files for both. -->
       <resource>
         <directory>viz/styles</directory>
         <includes>
           <include>tokens.css</include>
+          <include>pages.css</include>
         </includes>
         <targetPath>ch/ge/edg/sonar/gitlab/audit/cli/doraproject</targetPath>
       </resource>

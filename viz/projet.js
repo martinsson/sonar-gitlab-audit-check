@@ -312,7 +312,7 @@ function linksSection(idx, group, sonar, gitlab) {
       })));
   }
   if (!document.getElementById('sonar-url').value || !document.getElementById('gitlab-url').value)
-    body.push(el('p', 'note', 'Renseigner les URL Sonar et GitLab en haut pour rendre les liens cliquables.'));
+    body.push(el('p', 'note', 'Renseigner les URL Sonar et GitLab, dans « Données » en haut, pour rendre les liens cliquables.'));
   return section('Liens et appariement', ...body);
 }
 

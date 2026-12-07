@@ -4,16 +4,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DORA octocat/Hello-World</title>
 <style/></head><body>
-<header class="masthead"><div class="wrap"><h1><small>Mesures DORA</small>
+<header><div class="masthead"><div class="wrap">
+<h1><small>Mesures DORA</small>
 <a href="https://gitlab.test/octocat/Hello-World">octocat/Hello-World</a></h1>
-<p class="sub">Du 2026-07-23 au 2026-10-21 (90 jours), extrait le 2026-10-21 02:00.</p></div></header>
-<main>
-<section class="tiles">
-<div class="tile LOW"><h3>Fréquence de déploiement</h3><div class="v">0,2 / sem.</div><span class="band LOW">niveau bas</span><div class="scale"><span></span><span></span><span></span><span class="on LOW"></span></div><p>2 déploiements réussis en 90 jours</p></div>
-<div class="tile HIGH"><h3>Délai de mise en production</h3><div class="v">26,5 h</div><span class="band HIGH">niveau haut</span><div class="scale"><span></span><span class="on HIGH"></span><span></span><span></span></div><p>médiane sur 4 commits</p></div>
-<div class="tile LOW"><h3>Taux d&#39;échec des changements</h3><div class="v">33 %</div><span class="band LOW">niveau bas</span><div class="scale"><span></span><span></span><span></span><span class="on LOW"></span></div><p>1 déploiement(s) sur 3 suivi(s) d&#39;un incident ; runs en échec : 33 %</p></div>
-<div class="tile HIGH"><h3>Temps de rétablissement</h3><div class="v">4,0 h</div><span class="band HIGH">niveau haut</span><div class="scale"><span></span><span class="on HIGH"></span><span></span><span></span></div><p>médiane sur 1 incident(s) résolu(s) sur 2</p></div>
-</section>
+<p>Du 2026-07-23 au 2026-10-21 (90 jours), extrait le 2026-10-21 02:00.</p></div></div>
+<div class="wrap figures">
+<div class="figure LOW"><h2>Fréquence de déploiement</h2><strong>0,2 / sem.</strong><span class="band LOW">niveau bas</span><div class="scale"><span></span><span></span><span></span><span class="on LOW"></span></div><p>2 déploiements réussis en 90 jours</p></div>
+<div class="figure HIGH"><h2>Délai de mise en production</h2><strong>26,5 h</strong><span class="band HIGH">niveau haut</span><div class="scale"><span></span><span class="on HIGH"></span><span></span><span></span></div><p>médiane sur 4 commits</p></div>
+<div class="figure LOW"><h2>Taux d&#39;échec des changements</h2><strong>33 %</strong><span class="band LOW">niveau bas</span><div class="scale"><span></span><span></span><span></span><span class="on LOW"></span></div><p>1 déploiement(s) sur 3 suivi(s) d&#39;un incident ; runs en échec : 33 %</p></div>
+<div class="figure HIGH"><h2>Temps de rétablissement</h2><strong>4,0 h</strong><span class="band HIGH">niveau haut</span><div class="scale"><span></span><span class="on HIGH"></span><span></span><span></span></div><p>médiane sur 1 incident(s) résolu(s) sur 2</p></div>
+</div>
+</header><main>
 <p class="note">Niveaux du rapport DORA 2023, aux seuils du tableau de bord DORA d'Apache DevLake : élite, haut, moyen, bas.</p>
 <h2>Règles appliquées</h2>
 <div class="scroll"><table class="rules"><thead><tr><th>Mesure</th><th>Notre règle</th></tr></thead><tbody>

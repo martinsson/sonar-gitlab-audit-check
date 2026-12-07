@@ -207,7 +207,7 @@ function thresholdsEditor(redraw) {
   for (const th of JiraSignals.thresholds) {
     const tr = el('tr');
     const input = Object.assign(el('input'), { type: 'number', step: 'any', value: Jira.th[th.key] });
-      input.addEventListener('change', () => {
+    input.addEventListener('change', () => {
       const v = Number(input.value);
       Jira.th[th.key] = Number.isFinite(v) ? v : th.value;
       try { localStorage.setItem('fiche.jira.seuils', JSON.stringify(Jira.th)); } catch { /* sans mémoire */ }

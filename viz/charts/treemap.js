@@ -64,7 +64,7 @@ Viz.add({
             update: { x: { field: 'x0' }, y: { field: 'y0' }, x2: { field: 'x1' }, y2: { field: 'y1' },
                       fillOpacity: { value: 1 } } } },
         { type: 'text', from: { data: 'leaves' }, interactive: false, encode: {
-            enter: { text: { field: 'name' }, fontSize: { value: 11 }, fill: { value: 'white' } },
+            enter: { text: { field: 'name' }, fontSize: { value: 11 }, fill: { value: Theme.color('on-fill') } },
             update: { x: { signal: 'datum.x0 + 5' }, y: { signal: 'datum.y0 + 14' },
                       limit: { signal: 'datum.x1 - datum.x0 - 8' },
                       opacity: { signal: 'datum.y1 - datum.y0 > 16 ? 1 : 0' } } } },

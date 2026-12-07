@@ -1,7 +1,4 @@
-/*
- * Vérifie à la main les chiffres clés (figures.js) : node viz/figures.check.js
- * Sans cadre de test : un assert qui échoue arrête le script avec un code non nul.
- */
+/* Les chiffres clés (figures.js) ; lancé par ./verify. */
 const assert = require('node:assert/strict');
 const Figures = require('./figures.js');
 
