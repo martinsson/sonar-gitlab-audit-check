@@ -177,6 +177,18 @@ final class Fakes {
     return gocd;
   }
 
+  /** Prod runs that name no commit of the project: one passed, one failed, one passed. */
+  static FakeHttpServer gocdNamingNoCommit() {
+    FakeHttpServer gocd = new FakeHttpServer();
+    gocd.json(
+        "/go/api/pipelines/prod/history",
+        GocdFixtures.history(
+            run("prod", 3, "2026-09-02T12:00:00Z", "Passed"),
+            run("prod", 2, "2026-09-02T08:00:00Z", "Failed"),
+            run("prod", 1, "2026-08-03T10:00:00Z", "Passed")));
+    return gocd;
+  }
+
   private static String run(
       String name, int counter, String at, String result, String... materials) {
     return GocdFixtures.run(name, counter, Instant.parse(at).toEpochMilli(), materials)

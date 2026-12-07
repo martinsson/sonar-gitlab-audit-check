@@ -83,9 +83,15 @@ The rules, also printed on the page:
 
 - `materials`: what the run embarked, upstream pipelines included, as above;
   without GoCD, each merge. Release tags are not read.
+- `reachable`, « reached main »: for GoCD runs whose materials do not name the
+  project's commits. Whatever is merged on the default branch before a
+  successful run is deployed by it: each merge request goes to the first
+  successful run scheduled at or after its merge. Its lead time runs from its
+  first commit's author date to that run. A commit pushed without a merge
+  request is not counted. Without GoCD, each merge.
 - `tags`: release tags, below. GoCD is then not read, even if given.
-- `auto`, the default. With `--gocd-pipeline`: `materials`; tags are not even
-  listed. Without it: `tags` when the period has at least one release tag on
+- `auto`, the default. With `--gocd-pipeline`: `materials`, or `reachable` when
+  no run carries a commit of the project; tags are not even listed. Without it: `tags` when the period has at least one release tag on
   the default branch, otherwise each merge is a deploy. The console says which
   was applied.
 

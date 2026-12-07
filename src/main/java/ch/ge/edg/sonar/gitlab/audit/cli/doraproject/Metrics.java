@@ -16,8 +16,9 @@ import org.jspecify.annotations.Nullable;
  * <ul>
  *   <li>Fréquence : les déploiements réussis, par semaine sur la période.
  *   <li>Délai : de l'écriture d'un commit à sa première mise en production réussie (GoCD), du
- *       dernier commit d'une fonctionnalité livré par un tag de version à ce tag (règle des tags),
- *       ou du premier commit d'une merge request à sa fusion (sans GoCD ni tags). Médiane.
+ *       premier commit d'une merge request au run qui la livre (règle « atteint main »), du dernier
+ *       commit d'une fonctionnalité livré par un tag de version à ce tag (règle des tags), ou du
+ *       premier commit d'une merge request à sa fusion (sans GoCD ni tags). Médiane.
  *   <li>Taux d'échec : la part des déploiements, réussis ou non, suivis d'au moins un incident
  *       avant le déploiement suivant. C'est la règle de Middleware, à l'identique.
  *   <li>Rétablissement : de la création d'un incident à sa résolution. Médiane.
@@ -61,22 +62,32 @@ record Metrics(
   }
 
   /**
-   * Les délais : par commit avec GoCD, par fonctionnalité avec les tags, par merge request sinon.
+   * Les délais : par commit avec les matériaux GoCD, par fonctionnalité avec les tags, par merge
+   * request sinon.
    */
   private static List<Duration> leads(Snapshot s, Links links) {
-    if (s.project().deploySource() == Snapshot.DeploySource.MERGE) {
-      return mergeLeads(s.mergeRequests());
+    Snapshot.DeploySource source = s.project().deploySource();
+    if (source == Snapshot.DeploySource.MERGE || source == Snapshot.DeploySource.REACHED_MAIN) {
+      return mergeRequestLeads(s, links);
     }
     if (s.project().tags()) return DeliveredFeatures.leads(links.shipments());
     return commitLeads(s.deployments(), links.bySha());
   }
 
-  /** Du premier commit d'une merge request, à défaut de son ouverture, à sa fusion. */
-  private static List<Duration> mergeLeads(List<Snapshot.MergeRequest> mrs) {
+  /**
+   * Du premier commit d'une merge request, à défaut de son ouverture, à sa mise en production : sa
+   * fusion sans GoCD, le run qui la livre avec « atteint main ».
+   */
+  private static List<Duration> mergeRequestLeads(Snapshot s, Links links) {
     List<Duration> out = new ArrayList<>();
-    for (Snapshot.MergeRequest mr : mrs) {
+    for (Snapshot.MergeRequest mr : s.mergeRequests()) {
       Instant start = mr.firstCommitAt() != null ? mr.firstCommitAt() : mr.createdAt();
-      Duration d = between(start, mr.mergedAt());
+      Instant end = mr.mergedAt();
+      if (s.project().gocd()) {
+        Snapshot.Deployment run = links.deployedBy().get(mr.iid());
+        end = run == null ? null : run.at();
+      }
+      Duration d = between(start, end);
       if (d != null) out.add(d);
     }
     return out;

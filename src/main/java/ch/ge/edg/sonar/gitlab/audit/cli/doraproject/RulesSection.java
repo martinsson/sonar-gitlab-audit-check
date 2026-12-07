@@ -67,6 +67,9 @@ final class RulesSection {
           + " de son dernier commit livré par ce tag à la date du tag ; médiane. La variante par"
           + " date de commit (la plus récente de ses commits) est montrée à côté";
     }
+    if (p.deploySource() == Snapshot.DeploySource.REACHED_MAIN) {
+      return "du premier commit d'une merge request au premier déploiement réussi après sa fusion";
+    }
     return p.gocd()
         ? "de la date d'auteur d'un commit à son premier déploiement réussi"
         : "du premier commit d'une merge request à sa fusion";
@@ -76,6 +79,12 @@ final class RulesSection {
   private static String mapping(Snapshot.Project p) {
     if (p.deploySource() == Snapshot.DeploySource.MERGE) {
       return "les commits de la merge request, à sa fusion";
+    }
+    if (p.deploySource() == Snapshot.DeploySource.REACHED_MAIN) {
+      return "« atteint main » : chaque merge request fusionnée sur "
+          + p.defaultBranch()
+          + " est livrée par le premier run réussi planifié à sa fusion ou après ; un commit poussé"
+          + " sans merge request n'est pas compté";
     }
     if (p.tags()) {
       return "les commits atteignables depuis le tag et pas depuis le tag de version précédent"

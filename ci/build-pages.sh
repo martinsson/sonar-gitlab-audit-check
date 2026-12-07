@@ -30,6 +30,7 @@ cd "$(dirname "$0")/.."
 # Les URLs des instances (GITLAB_URL, SONAR_URL, JIRA_URL, GOCD_URL) : dans l'environnement pour la
 # CI, sinon dans audit-urls.sh du dépôt (fichier local, ignoré par git). Les tokens restent dans
 # l'environnement.
+# shellcheck source=/dev/null
 [ -f audit-urls.sh ] && . ./audit-urls.sh
 
 WORK=${AUDIT_WORK:-target/pages-audit}
