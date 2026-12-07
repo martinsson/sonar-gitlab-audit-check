@@ -154,7 +154,7 @@ tokens), or the `pages` job stops with "Missing variable(s)". The same job analy
 on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path) and optionally
 `AUDIT_JIRA` (its Jira key, which then needs `JIRA_URL` and `JIRA_TOKEN`). That run does not run the
 whole audit: it restores the published site (`ci/restore-pages.sh`, the latest `pages` artifact of
-the default branch, read with the job token), runs `ci/build-project.sh`, and publishes; the weekly
+the default branch, read with `GITLAB_APP_TOKEN`), runs `ci/build-project.sh`, and publishes; the weekly
 run restores it too, to keep the project folders. The rules and the reasons are in the comments of
 `ci/audit-pages.yml`. Blocking
 needs these project settings, which a file cannot set:

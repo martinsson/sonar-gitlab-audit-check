@@ -8,8 +8,8 @@
 #
 # The rules of the job set PAGES_RUN; without it, AUDIT_PROJECT decides (a local run).
 # A full run whose restore fails goes on without the project folders (the report matters more);
-# a one-project run whose restore fails, or finds no site, stops: publishing would replace the whole
-# report with one project.
+# a one-project run whose restore fails stops: publishing would replace the whole report with one
+# project. With no site to restore (status 3), it publishes that project alone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,6 +21,12 @@ if [ "$run" = project ] && [ -z "${AUDIT_PROJECT:-}" ]; then
   exit 2
 fi
 
+# Built once, for the restore and the run.
+# shellcheck source=ci/tools.sh
+. ci/tools.sh
+build_tools
+export AUDIT_CP
+
 restored=0
 ci/restore-pages.sh || restored=$?
 
@@ -30,8 +36,8 @@ full)
   exec ci/build-pages.sh
   ;;
 project)
-  if [ "$restored" != 0 ]; then
-    echo "No published site restored (status $restored): run the whole report first (a pipeline without AUDIT_PROJECT)." >&2
+  if [ "$restored" != 0 ] && [ "$restored" != 3 ]; then
+    echo "Published site not restored (status $restored): publishing now would drop what it holds." >&2
     exit 1
   fi
   args=("$AUDIT_PROJECT")

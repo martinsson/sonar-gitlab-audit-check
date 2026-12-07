@@ -20,11 +20,11 @@
 #
 # GitLab Pages replaces the whole site at each deployment, so each run first restores the site it
 # serves (ci/restore-pages.sh: the artifact of the latest successful `pages` job of the default
-# branch, read with the job token), then adds to it. A one-project run that finds no site to restore
-# stops instead of publishing that project alone: run the whole report first. The artifacts expire
-# after 30 days; GitLab keeps the latest successful one anyway while "Keep artifacts from most recent
-# successful jobs" (Settings → CI/CD → Artifacts) is on, its default. `resource_group` runs one
-# `pages` job at a time, so two runs do not restore the same site and drop each other's work.
+# branch), then adds to it. GITLAB_APP_TOKEN reads that list of jobs and the artifact: it must see
+# this project, and GITLAB_URL must be this instance. A one-project run whose restore fails stops;
+# before any `pages` job has succeeded, it publishes that project alone. The artifacts expire after
+# 30 days; the weekly run renews them. `resource_group` runs one `pages` job at a time, so two runs do
+# not restore the same site and drop each other's work.
 
 pages:
   stage: report
