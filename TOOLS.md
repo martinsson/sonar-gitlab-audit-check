@@ -150,11 +150,11 @@ through the cluster proxy `PROXY_URL`: it sets the proxy env vars and generates
 `~/.m2/settings.xml` from it (Maven 3.9's transport ignores the JVM proxy properties). The
 weekly report also needs the
 CI/CD variables `SONAR_URL`, `SONAR_TOKEN`, `GITLAB_URL`, `GITLAB_APP_TOKEN` (masked for the
-tokens), or the `pages` job stops with "Missing variable(s)". The same job analyses one project
+tokens), or the `pages` job stops with "Missing variable(s)". The user of `GITLAB_APP_TOKEN` also
+needs the Reporter role or higher on this project, to read the published site back. The same job analyses one project
 on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path) and optionally
 `AUDIT_JIRA` (its Jira key, which then needs `JIRA_URL` and `JIRA_TOKEN`). That run does not run the
-whole audit: it restores the published site (`ci/restore-pages.sh`, the latest `pages` artifact of
-the default branch, read with the job token), runs `ci/build-project.sh`, and publishes; the weekly
+whole audit: it restores the published site (`ci/restore-pages.sh`), runs `ci/build-project.sh`, and publishes; the weekly
 run restores it too, to keep the project folders. The rules and the reasons are in the comments of
 `ci/audit-pages.yml`. Blocking
 needs these project settings, which a file cannot set:
