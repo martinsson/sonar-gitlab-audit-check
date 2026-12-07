@@ -95,13 +95,11 @@ class GitlabActivityAuditEdgeCasesTest extends GitlabActivityAuditTestBase {
   void oddPracticeAnswersAreReadCautiously() {
     ObjectNode[] ps = new ObjectNode[5];
     for (int i = 0; i < 5; i++) ps[i] = project(1 + i, "team-a/e" + (1 + i));
-    fake.enterprise(false).group("team-a", (Object[]) ps);
+    fake.enterprise(false).instance((Object[]) ps);
     oddProjects();
 
     Cli.Result r =
         run(
-            "--group",
-            "team-a",
             "--deep",
             "--out-dir",
             tmp.toString(),
@@ -130,9 +128,8 @@ class GitlabActivityAuditEdgeCasesTest extends GitlabActivityAuditTestBase {
     fake.route("/api/v4/projects/1/ci/lint", r -> Response.status(500, "{}"))
         .route("/api/v4/projects/2/ci/lint", r -> Response.status(404, "{}"))
         .raw(3, ".gitlab-ci.yml", "x: 1\n");
-    fake.enterprise(false).group("team-a", (Object[]) ps);
-    Cli.Result r =
-        run("--group", "team-a", "--deep", "--graphql=false", "--floor", "0", "--concurrency", "1");
+    fake.enterprise(false).instance((Object[]) ps);
+    Cli.Result r = run("--deep", "--graphql=false", "--floor", "0", "--concurrency", "1");
     assertOk(r);
     assertThat(fake.server().requests())
         .filteredOn(q -> q.path().endsWith("/ci/lint"))
@@ -148,8 +145,8 @@ class GitlabActivityAuditEdgeCasesTest extends GitlabActivityAuditTestBase {
     fake.commits(1, daily("x", "dev", 2)).tree(1, ".gitlab-ci.yml");
     fake.route("/api/v4/projects/1/ci/lint", r -> Response.status(403, "{}"))
         .raw(1, ".gitlab-ci.yml", "x: 1\n");
-    fake.enterprise(false).group("team-a", project(1, "team-a/l1"));
-    Cli.Result r = run("--group", "team-a", "--deep", "--graphql=false", "--floor", "0");
+    fake.enterprise(false).instance(project(1, "team-a/l1"));
+    Cli.Result r = run("--deep", "--graphql=false", "--floor", "0");
     assertOk(r);
     assertThat(r.out()).contains("    ci/lint refusé (HTTP 403) : le jeton n'a pas le droit de\n");
   }
@@ -165,9 +162,9 @@ class GitlabActivityAuditEdgeCasesTest extends GitlabActivityAuditTestBase {
     ObjectNode silent = project(3, "team-a/silent");
     silent.put("last_activity_at", "not a date");
     fake.enterprise(false)
-        .group("team-a", undatedFork, undatedForkActivity, silent)
+        .instance(undatedFork, undatedForkActivity, silent)
         .commits(1, daily("f", "fred", 6));
-    Cli.Result r = run("--group", "team-a", "--csv", tmp.resolve("i.csv").toString());
+    Cli.Result r = run("--csv", tmp.resolve("i.csv").toString());
     assertOk(r);
     expectSelfie(file(tmp.resolve("i.csv"))).toMatchDisk();
   }
@@ -176,12 +173,12 @@ class GitlabActivityAuditEdgeCasesTest extends GitlabActivityAuditTestBase {
   void aCountWithoutTotalAndAFailingFullPageIsZero() {
     ObjectNode sleepy = project(1, "team-a/sleepy").put("last_activity_at", PAST);
     fake.enterprise(false)
-        .group("team-a", sleepy)
+        .instance(sleepy)
         .route(
             "/api/v4/projects/1/repository/commits",
             r ->
                 "1".equals(r.param("per_page")) ? Response.json("[]") : Response.status(500, "{}"));
-    Cli.Result r = run("--group", "team-a");
+    Cli.Result r = run();
     assertThat(r.out())
         .contains("Échantillon de contrôle sous la coupe : 1 projets, 0 faux négatif");
     List<String> perPage = new ArrayList<>();
@@ -195,9 +192,9 @@ class GitlabActivityAuditEdgeCasesTest extends GitlabActivityAuditTestBase {
   void aFullPageThatIsNotAListCountsZero() {
     ObjectNode sleepy = project(1, "team-a/sleepy").put("last_activity_at", PAST);
     fake.enterprise(false)
-        .group("team-a", sleepy)
+        .instance(sleepy)
         .json("/api/v4/projects/1/repository/commits", "{\"message\":\"x\"}");
-    Cli.Result r = run("--group", "team-a");
+    Cli.Result r = run();
     assertThat(r.out()).contains("1 projets, 0 faux négatif");
   }
 }

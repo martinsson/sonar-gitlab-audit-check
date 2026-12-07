@@ -7,8 +7,10 @@
 #   SONAR_URL=... SONAR_TOKEN=... GITLAB_URL=... GITLAB_APP_TOKEN=... ci/build-pages.sh
 #   python3 -m http.server -d public   # then http://localhost:8000 (file:// cannot fetch the CSVs)
 #
+# In GitLab CI, CI_PROJECT_URL and CI_DEFAULT_BRANCH give the pages the link that analyses one
+# project (data/manifest.json, analysis_pipeline_url).
+#
 # Optional variables:
-#   AUDIT_GROUP        GitLab group to audit (default: the whole instance)
 #   AUDIT_SINCE        activity window in days (--since, default 90)
 #   AUDIT_TOP          deep-pass budget (--top, default 200)
 #   AUDIT_EXCLUSIONS   exclusions file, read on both sides (default: exclusions.txt, if present)
@@ -22,40 +24,22 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# shellcheck source=ci/tools.sh
+. ci/tools.sh
+
 WORK=${AUDIT_WORK:-target/pages-audit}
 PUBLIC=${PUBLIC_DIR:-public}
-PKG=ch.ge.edg.sonar.gitlab.audit.cli
 
-missing=""
-for v in SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_APP_TOKEN; do
-  [ -n "${!v:-}" ] || missing="$missing $v"
-done
-if [ -n "$missing" ]; then
-  echo "Missing variable(s):$missing (CI/CD variables, masked for the tokens)." >&2
-  exit 2
-fi
+require_vars SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_APP_TOKEN
+build_tools
 
-step() { printf '\n=== %s\n' "$1"; }
-
-# The tools, built once with the Maven wrapper (TOOLS.md, "Running without JBang").
-if [ -z "${AUDIT_CP:-}" ]; then
-  step "Build"
-  ./mvnw -q -B compile dependency:copy-dependencies -DoutputDirectory=target/libs -DincludeScope=runtime \
-    -Dspotless.check.skip=true -Dcheckstyle.skip=true
-  AUDIT_CP="target/classes:target/libs/*"
-fi
-# shellcheck source=.mvn/use-jdk.sh
-JDK_ROOT=$PWD . .mvn/use-jdk.sh
-JAVA=java
-[ -n "${JAVA_HOME:-}" ] && JAVA="$JAVA_HOME/bin/java"
-tool() {
-  local main=$1
-  shift
-  "$JAVA" -cp "$AUDIT_CP" "$PKG.$main" "$@"
-}
-
-rm -rf "$WORK" "$PUBLIC"
-mkdir -p "$WORK" "$PUBLIC/data"
+# The site is rebuilt, except projets/: the analyses of one project (ci/build-project.sh) stay. So
+# does the published mapping: CrossAudit takes it up again, with the keys and the hand-made pairs.
+rm -rf "$WORK"
+mkdir -p "$WORK" "$PUBLIC"
+if [ -f "$PUBLIC/data/appariement.csv" ]; then cp "$PUBLIC/data/appariement.csv" "$WORK/"; fi
+find "$PUBLIC" -mindepth 1 -maxdepth 1 ! -name projets -exec rm -rf {} +
+mkdir -p "$PUBLIC/data"
 
 exclusions=()
 if [ -n "${AUDIT_EXCLUSIONS:-}" ]; then
@@ -69,7 +53,6 @@ fi
 # Unquoted on purpose: extra options are split on spaces.
 read -r -a sonar_args <<<"${AUDIT_SONAR_ARGS:-}"
 read -r -a gitlab_args <<<"${AUDIT_GITLAB_ARGS:-}"
-[ -n "${AUDIT_GROUP:-}" ] && gitlab_args+=(--group "$AUDIT_GROUP")
 [ -n "${AUDIT_SINCE:-}" ] && gitlab_args+=(--since "$AUDIT_SINCE")
 [ -n "${AUDIT_TOP:-}" ] && gitlab_args+=(--top "$AUDIT_TOP")
 
@@ -103,18 +86,23 @@ json_list() {
   done
   printf '[%s]' "$out"
 }
-json_string() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
 
 files=$(json_list sonar-inventaire.csv sonar-inventaire-historique.csv inventaire.csv pratiques.csv \
   croisement.csv sonar-gitlab.csv gitlab-actifs-sans-sonar.csv sonar-sans-gitlab.csv appariement.csv)
 extras=$(json_list croisement-essentiel.csv croisement-derive.csv croisement-non-apparies.csv)
+# The form that runs the analysis of one project (ci/audit-pages.yml, AUDIT_PROJECT): the pages add
+# &var[AUDIT_PROJECT]=<path> to it (viz/links.js). Known only in GitLab CI.
+analysis_pipeline=""
+if [ -n "${CI_PROJECT_URL:-}" ] && [ -n "${CI_DEFAULT_BRANCH:-}" ]; then
+  analysis_pipeline="${CI_PROJECT_URL%/}/-/pipelines/new?ref=$(url_encode "$CI_DEFAULT_BRANCH")"
+fi
 cat >"$PUBLIC/data/manifest.json" <<EOF
 {
   "generated": $(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)"),
   "pipeline": $(json_string "${CI_PIPELINE_URL:-}"),
   "sonar_url": $(json_string "$SONAR_URL"),
   "gitlab_url": $(json_string "$GITLAB_URL"),
-  "group": $(json_string "${AUDIT_GROUP:-}"),
+  "analysis_pipeline_url": $(json_string "$analysis_pipeline"),
   "files": $files,
   "extras": $extras
 }

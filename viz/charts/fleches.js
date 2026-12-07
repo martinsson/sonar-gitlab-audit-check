@@ -16,7 +16,7 @@ Viz.add({
         projet: r.projet, ns: h.ns(r.projet),
         churn: r.gitlab.linesChanged,
         avant: Math.max(0, now * (1 - pct / 100 * months)), maintenant: now,
-        pente: pct, sens: pct > 0 ? 'se charge' : 's\'allège',
+        pente: pct, sens: pct > 0 ? 'se charge' : 's\'allège', ...h.links(r.projet, r.sonar.key),
       };
     }).filter(v => v && v.churn > 0);
     if (!values.length) return null;
@@ -25,7 +25,9 @@ Viz.add({
       { field: 'avant', title: 'issues/kLOC avant (estimé)', format: '.1f' },
       { field: 'maintenant', title: 'issues/kLOC maintenant', format: '.1f' },
       { field: 'pente', title: '% par mois', format: '+.1f' }, { field: 'churn', title: 'lignes modifiées' },
+      ...h.linkTooltip(),
     ];
+    const href = { field: 'href' };
     const x = { field: 'churn', type: 'quantitative', scale: { type: 'log' },
                 axis: h.logAxis('lignes modifiées sur la fenêtre GitLab') };
     const cap = h.cap(values.flatMap(v => [v.avant, v.maintenant]));
@@ -39,9 +41,9 @@ Viz.add({
         { params: [{ name: 'zoom', select: { type: 'interval', encodings: ['y'] }, bind: 'scales' }],
           mark: { type: 'rule', strokeWidth: 2, clip: true },
           encoding: { x, y: { field: 'avant', type: 'quantitative', title: 'issues / kLOC', scale: yScale },
-                      y2: { field: 'maintenant' }, color, tooltip } },
+                      y2: { field: 'maintenant' }, color, tooltip, href } },
         { mark: { type: 'point', filled: true, size: 90, clip: true },
-          encoding: { x, y: { field: 'maintenant', type: 'quantitative' }, color, tooltip,
+          encoding: { x, y: { field: 'maintenant', type: 'quantitative' }, color, tooltip, href,
                       shape: { field: 'sens', type: 'nominal', legend: null,
                                scale: { domain: ['se charge', 's\'allège'], range: ['triangle-up', 'triangle-down'] } } } },
       ],

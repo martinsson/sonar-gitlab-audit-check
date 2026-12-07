@@ -1,0 +1,61 @@
+# SonarCloud analysis of the Java (src/main/java, with the JaCoCo coverage of the tests) and of the
+# front-end JavaScript (viz/), on every pull request and on main (issue #65). The settings
+# (organization, project key, sources, exclusions) are the sonar.* properties of pom.xml.
+#
+# Informational only: it is not a required check (the ruleset requires `verify` alone) and the build
+# never waits for the quality gate. Without the SONAR_TOKEN repository secret (pull requests from
+# forks, or before SonarCloud is set up) the job does nothing, stays green and says why.
+name: sonar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sonar:
+    name: sonarcloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Is SONAR_TOKEN set?
+        id: token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "present=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::notice title=SonarCloud analysis skipped::No SONAR_TOKEN secret (pull request from a fork, or SonarCloud not set up yet, see issue #65)."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          fetch-depth: 0 # blame for new-code detection and issue assignment
+      - uses: actions/setup-java@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Cache the SonarCloud analyzers
+        if: steps.token.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: sonar-${{ runner.os }}
+      - name: Build, test with coverage, analyse
+        if: steps.token.outputs.present == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        # verify writes target/site/jacoco/jacoco.xml, then the scanner sends code and coverage.
+        # Only the build gates of ./verify run here (no ratchet, ShellCheck or node checks): the
+        # verify workflow enforces them.
+        run: ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar

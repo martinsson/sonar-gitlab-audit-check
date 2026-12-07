@@ -37,7 +37,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   }
 
   private Cli.Result runGroup(String... extra) {
-    List<String> args = new ArrayList<>(List.of("--group", "team-a", "--csv", csv().toString()));
+    List<String> args = new ArrayList<>(List.of("--csv", csv().toString()));
     args.addAll(List.of(extra));
     return run(args.toArray(String[]::new));
   }
@@ -45,11 +45,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void graphqlDatesTheLastCommitAndSparesTheStaleProjects() {
     fake.enterprise(false)
-        .group(
-            "team-a",
-            project(1, "team-a/alpha"),
-            project(2, "team-a/beta"),
-            project(3, "team-a/gamma"))
+        .instance(project(1, "team-a/alpha"), project(2, "team-a/beta"), project(3, "team-a/gamma"))
         .json(
             "/api/graphql",
             "{\"data\":{\"p0\":"
@@ -73,7 +69,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   void aProjectGraphqlDatesBeforeTheWindowGetsZeroCommitsMergesRevertsAndActiveDays()
       throws IOException {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .json("/api/graphql", "{\"data\":{\"p0\":" + lastCommit("sha-old", PAST) + "}}");
 
     assertOk(runGroup("--floor", "0"));
@@ -89,7 +85,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void graphqlErrorsFallBackToRest() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .json("/api/graphql", "{\"data\":{\"p0\":null},\"errors\":[{\"message\":\"no\"}]}")
         .commits(1, daily("a", "alice", 6));
     Cli.Result r = runGroup();
@@ -101,7 +97,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void graphqlWithoutDataFallsBackToRest() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .json("/api/graphql", "{\"other\":1}")
         .commits(1, daily("a", "alice", 6));
     assertThat(runGroup().out()).contains("GraphQL indisponible sur cette instance");
@@ -119,7 +115,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
     data.append("}}");
     AtomicInteger calls = new AtomicInteger();
     fake.enterprise(false)
-        .group("team-a", projects.toArray())
+        .instance(projects.toArray())
         .route(
             "/api/graphql",
             req ->
@@ -139,9 +135,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
 
   @Test
   void graphqlCanBeTurnedOff() {
-    fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
-        .commits(1, daily("a", "alice", 6));
+    fake.enterprise(false).instance(project(1, "team-a/alpha")).commits(1, daily("a", "alice", 6));
     Cli.Result r = runGroup("--graphql=false");
     assertOk(r);
     assertThat(fake.server().requests("/api/graphql")).isEmpty();
@@ -152,7 +146,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void activeWithinSkipsQuietProjectsByTheirGraphqlDate() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"), project(2, "team-a/quiet"))
+        .instance(project(1, "team-a/alpha"), project(2, "team-a/quiet"))
         .json(
             "/api/graphql",
             "{\"data\":{\"p0\":"
@@ -171,10 +165,8 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void activeWithinFallsBackOnLastActivityWithoutGraphql() {
     fake.enterprise(false)
-        .group(
-            "team-a",
-            project(1, "team-a/alpha"),
-            project(2, "team-a/quiet").put("last_activity_at", PAST))
+        .instance(
+            project(1, "team-a/alpha"), project(2, "team-a/quiet").put("last_activity_at", PAST))
         .commits(1, daily("a", "alice", 6));
     Cli.Result r = runGroup("--since", "36500", "--active-within", "30", "--graphql=false");
     assertOk(r);
@@ -188,8 +180,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
 
   @Test
   void activeWithinThatLeavesNothingToCount() {
-    fake.enterprise(false)
-        .group("team-a", project(1, "team-a/quiet").put("last_activity_at", PAST));
+    fake.enterprise(false).instance(project(1, "team-a/quiet").put("last_activity_at", PAST));
     Cli.Result r = runGroup("--since", "36500", "--active-within", "1", "--graphql=false");
     assertOk(r);
     expectSelfie(out(r)).toMatchDisk();
@@ -202,7 +193,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
       sleepy[i] = project(10 + i, "team-a/sleepy-" + i).put("last_activity_at", PAST);
     }
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"), sleepy[0], sleepy[1], sleepy[2], sleepy[3])
+        .instance(project(1, "team-a/alpha"), sleepy[0], sleepy[1], sleepy[2], sleepy[3])
         .commits(1, daily("a", "alice", 6))
         .commits(10, daily("x", "dave", 2))
         .commitsWithoutTotal(11, daily("y", "erin", 3))
@@ -226,7 +217,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
     for (int i = 0; i < 5; i++) {
       sleepy[i] = project(10 + i, "team-a/sleepy-" + i).put("last_activity_at", PAST);
     }
-    fake.enterprise(false).group("team-a", (Object[]) sleepy);
+    fake.enterprise(false).instance((Object[]) sleepy);
     Cli.Result one = runGroup("--validation-sample", "2", "--seed", "7");
     assertThat(one.out())
         .contains("Échantillon de contrôle sous la coupe : 2 projets, 0 faux négatif");
@@ -248,7 +239,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
     ObjectNode undated = commit("u1", "carol", FUTURE);
     undated.remove("committed_date");
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"), project(2, "team-a/robots"))
+        .instance(project(1, "team-a/alpha"), project(2, "team-a/robots"))
         .commits(
             1,
             List.of(
@@ -271,7 +262,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void aCustomBotPatternReplacesTheDefault() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .commits(1, List.of(commit("a1", "alice", FUTURE), commit("r1", "renovate", FUTURE)));
     runGroup("--bot-pattern", "(?i)alice", "--floor", "0");
     assertThat(file(csv())).contains("\"2099-01-01T10:00Z\";\"1\";\"1\";\"1\"");
@@ -280,11 +271,8 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void commitPagingStopsAtTheCapAndSaysItIsAFloor() {
     fake.enterprise(false)
-        .group(
-            "team-a",
-            project(1, "team-a/capped"),
-            project(2, "team-a/two-pages"),
-            project(3, "team-a/exact"))
+        .instance(
+            project(1, "team-a/capped"), project(2, "team-a/two-pages"), project(3, "team-a/exact"))
         .commits(1, daily("a", "alice", 250))
         .commits(2, daily("b", "bob", 150))
         .commits(3, daily("c", "carol", 100));
@@ -303,7 +291,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void unreadableCommitsAreUnmeasurableNotZero() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"), project(2, "team-a/secret"))
+        .instance(project(1, "team-a/alpha"), project(2, "team-a/secret"))
         .commits(1, daily("a", "alice", 6))
         .route("/api/v4/projects/2/repository/commits", req -> Response.status(403, "{}"));
     Cli.Result r = runGroup();
@@ -318,7 +306,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void aNonArrayCommitPageEndsTheCount() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"))
+        .instance(project(1, "team-a/alpha"))
         .json("/api/v4/projects/1/repository/commits", "{\"message\":\"odd\"}");
     runGroup("--floor", "0");
     assertThat(file(csv()))
@@ -328,7 +316,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
   @Test
   void anImposedFloorReplacesTheDerivedOne() {
     fake.enterprise(false)
-        .group("team-a", project(1, "team-a/alpha"), project(2, "team-a/beta"))
+        .instance(project(1, "team-a/alpha"), project(2, "team-a/beta"))
         .commits(1, daily("a", "alice", 3))
         .commits(2, daily("b", "bob", 2));
     Cli.Result r = runGroup("--floor", "3");
@@ -345,7 +333,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
       ps[i] = project(1 + i, "team-a/p" + i);
       fake.commits(1 + i, daily("c" + i, "dev" + i, 6 + i));
     }
-    fake.enterprise(false).group("team-a", (Object[]) ps);
+    fake.enterprise(false).instance((Object[]) ps);
     Cli.Result r = runGroup("--top", "2");
     assertThat(r.out())
         .contains("  Distribution des commits (déciles) : D1=10 D3=9 D5=8 D7=7 D9=6\n")
@@ -360,7 +348,7 @@ class GitlabActivityAuditActivityTest extends GitlabActivityAuditTestBase {
       ps[i] = project(1 + i, "team-a/p" + i);
       fake.commits(1 + i, daily("c" + i, "dev" + i, 70));
     }
-    fake.enterprise(false).group("team-a", (Object[]) ps);
+    fake.enterprise(false).instance((Object[]) ps);
     Cli.Result r = runGroup("--top", "1");
     assertThat(r.out()).contains("  Plancher déduit des données     : 60 commits sur 90 jours\n");
   }

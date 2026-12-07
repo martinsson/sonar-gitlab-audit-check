@@ -1,24 +1,89 @@
 ---
 name: rapport-projet-gitlab
-description: Produire le dossier complet d'un seul projet GitLab : rapport GitLab (GitLabProjectReport), tickets Jira (JiraExtract, 90 jours), DORA (DoraProject), et comment tout voir dans la viz (fiche projet). À utiliser quand on veut regarder un projet précis de près ou produire son dossier.
+description: Faire le focus sur un seul projet GitLab, c'est-à-dire produire son dossier complet en une commande (ci/build-project.sh) : rapport GitLab (GitLabProjectReport), tickets Jira (JiraExtract, 90 jours), DORA (DoraProject, 365 jours), visibles dans la fiche projet de la viz. À utiliser quand on veut regarder un projet précis de près, produire son dossier, ou lancer une seule de ces pièces.
 metadata:
   opencode/slash: "true"
 ---
 
-# Dossier d'un projet (GitLab + Jira + DORA)
+# Focus sur un projet : son dossier (GitLab + Jira + DORA)
 
 Lecture seule. Un seul projet, déjà choisi (sinon, utiliser `audit-sonar-gitlab` pour le
 trouver). Les données sont celles du client : rien ne se commite ni ne sort de l'entreprise.
 
-Trois outils indépendants, chacun une pièce du dossier :
+**Le focus, c'est une commande, pas trois.** Le dossier d'un projet vient de trois outils, et
+`ci/build-project.sh` les lance tous. Ne pas lancer les outils un par un pour faire un focus.
 
-| Pièce | Outil | Sortie |
+## 0. Trouver la clé Jira (une fois par projet)
+
+Le lien GitLab → Jira n'est pas dans les données. `DoraLocate` le propose :
+
+```bash
+jbang dora/DoraLocate.java --gitlab-project groupe/projet
+```
+
+Faire confirmer la clé par l'utilisateur. Sans clé, le dossier se fait quand même, sans Jira.
+
+**Les clés ne se donnent qu'une fois.** La clé Jira (2e argument) et le pipeline GoCD de mise en
+production (3e argument) sont gardés dans `appariement.csv` (colonnes `jira`, `gocd`) et relus aux
+lancements suivants : regarder d'abord si la ligne du projet les a déjà. La clé Sonar ne se donne
+pas : `ProjectKeys` la trouve (appariement, CSV de l'inventaire global, sinon la CI ou le pom du
+dépôt) et la garde. Ces fichiers sont dans `public/data/`, ou dans `./audit` (`AUDIT_DATA` pour un
+autre dossier).
+
+## 1. Le dossier, en une commande
+
+Bash (Git Bash sous Windows), depuis la racine du dépôt :
+
+```bash
+export GITLAB_URL=https://gitlab… GITLAB_APP_TOKEN=glpat-…   # portée read_api
+export JIRA_URL=https://jira… JIRA_TOKEN=…                   # Jira Data Center du client
+
+JIRA_INSECURE=true DORA_TAG_PATTERN='^\d+\.\d+\.\d+\.\d+$' ci/build-project.sh groupe/projet <clé Jira>
+```
+
+- **`JIRA_INSECURE=true` est requis** pour ce Jira (certificat auto-signé, erreur PKIX sans).
+- **`DORA_TAG_PATTERN`** : sans GoCD, les déploiements sont les release tags de la branche par
+  défaut (ex. `1.2.3.4`). Le motif par défaut de `DoraProject` est `^v\d{8}`.
+- **Fenêtres** : `REPORT_DAYS` (180 par défaut), `JIRA_DAYS` (90), `DORA_DAYS` (365).
+- Le script construit les outils lui-même avec `./mvnw` (pas besoin de jbang).
+
+Sortie dans `public/projets/<groupe/projet>/` (git-ignoré) :
+
+| Pièce | Outil | Fichier |
 |---|---|---|
-| Rapport GitLab (commits, bus factor, MR) | `GitLabProjectReport` | console, ou `target/rapport-<projet>.txt` |
-| Tickets Jira (travail reçu, cycle, sprints) | `JiraExtract` | `extraction/jira/jira-*.csv` |
-| DORA (4 mesures) | `DoraProject` | `extraction/<projet>/dora/dora.html` |
+| Rapport GitLab (commits, bus factor, MR) | `GitLabProjectReport` | `rapport.txt` |
+| Tickets Jira (travail reçu, cycle, versions) | `JiraExtract` | `jira-tickets.csv`, `jira-transitions.csv`, `jira-versions.csv` |
+| DORA (4 mesures) | `DoraProject` | `dora/dora.html` (page autonome) |
+| Ce qui a été fait, et ce qui a échoué | le script | `manifest.json` |
 
-## 1. Rapport GitLab
+- Chaque projet a son dossier. Analyser un autre projet, ou reconstruire le rapport d'ensemble
+  (`ci/build-pages.sh`), n'y touche pas ; relancer le même projet le remplace.
+- Les pièces sont indépendantes : une pièce en échec est notée dans `manifest.json` (`failed`),
+  les autres sont gardées, et le script finit avec le code 1. Relancer après correction.
+
+## 2. Voir le dossier
+
+```bash
+python -m http.server 8000 -d public      # en file:// la page ne peut pas lire ses fichiers
+```
+
+- **Fiche du projet** : `http://localhost:8000/projet.html#g:groupe/projet`. La section
+  « Analyse ciblée » donne la date et les liens vers `rapport.txt` et `dora/dora.html` ; la
+  section Jira a la clé du dossier déjà choisie.
+- **Avec le rapport d'ensemble** (Sonar, pratiques, croisement sur la fiche) : construire d'abord
+  le site (`ci/build-pages.sh`, ou `powershell -File target/build-viz.ps1`), avant ou après le
+  dossier : la reconstruction garde `public/projets/`.
+- Plus besoin de copier les `jira-*.csv` dans `public/data/` : les pages chargent tous les
+  dossiers de `public/projets/`.
+- **Sur GitLab Pages**, sans rien lancer en local : Build → Pipelines → Run pipeline sur la branche
+  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet` et, la première fois,
+  `AUDIT_JIRA=<clé>` et `AUDIT_GOCD=<pipeline>`.
+  Seul ce projet est analysé, le reste du site est gardé. Chaque projet affiché par les pages a un
+  lien « Analyser » vers ce formulaire déjà rempli (`ci/audit-pages.yml`).
+
+## 3. Une pièce seule (seulement si on ne veut que celle-là)
+
+### Rapport GitLab (GitLabProjectReport)
 
 ```bash
 export GITLAB_URL=https://gitlab… GITLAB_APP_TOKEN=glpat-…   # portée read_api
@@ -45,7 +110,7 @@ Options :
   d'afficher zéro.
 - Un fort taux de squash transforme les heures de commit en heures de merge.
 
-## 2. Tickets Jira (JiraExtract)
+### Tickets Jira (JiraExtract)
 
 Convention du dossier : **fenêtre 90 jours** (`--days 90`).
 
@@ -64,7 +129,7 @@ jbang dora/JiraExtract.java --project <clé Jira> --days 90 --insecure
 - Le lien projet Jira ↔ projet GitLab n'est pas dans les données : dans la fiche, on choisit le
   projet Jira dans le sélecteur une fois, la page s'en souvient (localStorage).
 
-## 3. DORA (DoraProject)
+### DORA (DoraProject)
 
 ```bash
 jbang dora/DoraProject.java --gitlab-project <groupe/projet> \
@@ -79,21 +144,8 @@ jbang dora/DoraProject.java --gitlab-project <groupe/projet> \
   `dora-donnees.json` (reconstruire sans appel : `--from`), `middleware-import.sql`.
 - Les règles (ce qui est un déploiement, un incident) sont dans `dora/README.md`.
 
-## 4. Voir le tout dans la viz
-
-1. Site : `powershell -File target/build-viz.ps1` (chaîne complète → `public/`).
-2. Jira : `powershell -File target/add-jira-to-viz.ps1` (copie les `jira-*.csv` dans
-   `public/data/` et les inscrit au manifeste — **à refaire après chaque rebuild**, sinon la
-   fiche n'a pas sa section Jira).
-3. Servir : `python -m http.server 8000 -d public` (en `file://` la page ne peut pas fetcher
-   ses CSV).
-   - **Résultat global** : `http://localhost:8000/index.html`
-   - **Projet** : `http://localhost:8000/projet.html` → chercher la clé ou le chemin →
-     choisir le projet → dans la section Jira, choisir la clé Jira une fois.
-4. DORA : ouvrir directement `extraction/<projet>/dora/dora.html` (autonome, `file://` marche).
-
-**Fichiers à ouvrir (résumé)** : `public/index.html` (global), `public/projet.html` (fiche),
-`extraction/<projet>/dora/dora.html` (DORA), `target/rapport-<projet>.txt` (rapport GitLab).
+Lancées seules, ces commandes écrivent dans `extraction/`, où un projet suivant écrase le
+précédent (`extraction/jira/`) : c'est pour ça que le focus passe par `ci/build-project.sh`.
 
 ## Pièges PowerShell (poste Windows)
 
@@ -112,5 +164,5 @@ jbang dora/DoraProject.java --gitlab-project <groupe/projet> \
   `target/fetch-viz-libs.ps1`. Les 4 bibliothèques JS du site (vega, vega-lite, vega-embed,
   papaparse) sont vendues dans `viz/` : le site est autonome, sans CDN.
 
-Rendre compte en résumant les sections et les constats, et en citant les limites signalées par
-le rapport (plafonds atteints, données absentes).
+Rendre compte en résumant les sections et les constats du rapport, ce que disent Jira et DORA, les
+pièces en échec s'il y en a, et les limites signalées (plafonds atteints, données absentes).

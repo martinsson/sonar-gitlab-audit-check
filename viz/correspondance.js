@@ -1,6 +1,8 @@
 /*
  * L'onglet « Correspondance » : deux listes complètes de ce que les graphiques ne peuvent pas montrer,
- * parce qu'ils partent de ce qui est trouvé des deux côtés.
+ * parce qu'ils partent de ce qui est trouvé des deux côtés. Un graphique peut s'y tracer au-dessus d'un
+ * tableau (`place` dans Viz.add) : « Projets actifs sans projet Sonar » montre les plus actifs, le
+ * tableau en dessous la liste complète.
  *
  *   - les dépôts GitLab actifs qu'aucun projet Sonar ne désigne sûrement ;
  *   - les projets Sonar qu'aucun dépôt GitLab ne porte.
@@ -21,12 +23,15 @@ const Correspondance = {
 
   /**
    * Une colonne : `label` et `hint` (l'infobulle) disent ce qu'elle contient ; `get(ligne)` rend le texte
-   * affiché, cherché et trié ; `num: true` trie par la valeur numérique, `sort(ligne)` par une autre clé.
+   * affiché, cherché et trié ; `num: true` trie par la valeur numérique, `sort(ligne)` par une autre clé ;
+   * `render(ligne)`, facultatif, rend un nœud à afficher à la place du texte (les liens).
    */
   gitlabColumns() {
     const t = this.text, yn = this.yesNo;
     return [
       { id: 'path', label: 'Dépôt GitLab', hint: 'Chemin du dépôt dans GitLab', get: r => t(r.gitlabPath) },
+      this.linksColumn(r => Links.forProject(source.instances(), r.gitlabPath, r.candidate, { key: true }),
+        'Le dépôt dans GitLab, le projet Sonar candidat (s\'il y en a un) et le pipeline qui analyse ce dépôt seul'),
       { id: 'commits', label: 'Commits', num: true, get: r => t(r.commitsWindow), sort: r => r.commitsWindow,
         hint: 'Commits humains (hors robots) sur la fenêtre d\'analyse' },
       { id: 'activity', label: 'Dernière activité', get: r => H.day(r.lastActivityAt), sort: r => r.lastActivityAt,
@@ -52,6 +57,8 @@ const Correspondance = {
     return [
       { id: 'key', label: 'Clé Sonar', hint: 'Clé du projet dans Sonar', get: r => t(r.sonarKey) },
       { id: 'name', label: 'Nom', hint: 'Nom du projet dans Sonar', get: r => t(r.sonarName) },
+      this.linksColumn(r => Links.forProject(source.instances(), r.gitlabCandidate, r.sonarKey, { path: true }),
+        'Le projet dans Sonar, et le dépôt GitLab candidat (s\'il y en a un) avec son pipeline d\'analyse'),
       { id: 'state', label: 'État', get: r => t(r.state),
         hint: 'introuvable : aucun dépôt candidat. suggestion à confirmer : un dépôt probable. '
             + 'dépôt exclu : le dépôt existe mais l\'audit l\'écarte' },
@@ -70,6 +77,12 @@ const Correspondance = {
     ];
   },
 
+  /** La colonne des liens d'une ligne (links.js) : ni cherchée ni triée, rien quand aucun lien n'est connu. */
+  linksColumn(links, hint) {
+    return { id: 'links', label: 'Liens', hint, get: () => '', nosort: true,
+             render: r => { const ls = links(r); return ls.length ? Links.anchors(ls) : document.createTextNode(''); } };
+  },
+
   sections: [
     {
       id: 'correspondance-gitlab', kind: 'gitlabSansSonar', columns: 'gitlabColumns', facet: 'reason',
@@ -77,7 +90,8 @@ const Correspondance = {
       help: 'Chaque dépôt de l\'inventaire GitLab qui a au moins 5 commits humains sur la fenêtre et qu\'aucun '
           + 'projet Sonar ne désigne sûrement, hors liste d\'exclusion. « CI et pom lus : non » veut dire que '
           + 'la CI et le pom n\'ont pas été lus : seuls les noms et la liaison DevOps de Sonar ont pu le trouver, '
-          + 'donc « introuvable » y est moins sûr. Fichier : gitlab-actifs-sans-sonar.csv.',
+          + 'donc « introuvable » y est moins sûr. Le graphique au-dessus en montre les plus actifs parmi '
+          + 'les projets de la sélection, et si leur CI mentionne Sonar. Fichier : gitlab-actifs-sans-sonar.csv.',
     },
     {
       id: 'correspondance-sonar', kind: 'sonarSansGitlab', columns: 'sonarColumns', facet: 'state',
@@ -96,6 +110,8 @@ const Correspondance = {
     if (!main) return;
     main.innerHTML = '';
     for (const sec of this.sections) {
+      // Un graphique qui déclare `place: <id de section>` se trace juste au-dessus du tableau.
+      for (const c of Viz.charts.filter(c => c.place === sec.id)) main.append(Viz.section(c, model));
       const s = document.createElement('section');
       s.id = sec.id;
       main.append(s);
@@ -168,6 +184,7 @@ const Correspondance = {
       const th = document.createElement('th');
       th.title = c.hint || '';
       th.textContent = c.label + (st.sort === c.id ? (st.desc ? ' ▼' : ' ▲') : '');
+      if (c.nosort) { head.append(th); continue; }
       th.addEventListener('click', () => {
         st.desc = st.sort === c.id ? !st.desc : !!c.num;
         st.sort = c.id;
@@ -178,7 +195,11 @@ const Correspondance = {
     const tbody = table.createTBody();
     for (const r of shown.slice(0, st.limit)) {
       const tr = tbody.insertRow();
-      for (const c of columns) tr.insertCell().textContent = c.get(r);
+      for (const c of columns) {
+        const td = tr.insertCell();
+        if (c.render) td.append(c.render(r));
+        else td.textContent = c.get(r);
+      }
     }
     const count = document.createElement('p');
     count.textContent = `${Math.min(st.limit, shown.length)} ligne(s) affichée(s) sur ${shown.length}`

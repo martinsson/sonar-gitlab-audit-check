@@ -128,13 +128,17 @@ public record Host(
    * couleurs selon la même règle que la console ({@link Terminal#colors}). Laissé à lui-même,
    * picocli décide seul et autrement : sous Git Bash il colore l'aide même redirigée dans un
    * fichier, dès que TERM est défini.
+   *
+   * <p>Les options marquées {@link FromEnv} prennent leur défaut dans {@link #env}, pas dans
+   * l'environnement du processus : un test les fixe en construisant le Host.
    */
   public CommandLine commandLine(Object command) {
     Ansi ansi = terminal.colors(env) ? Ansi.ON : Ansi.OFF;
     return new CommandLine(command)
         .setOut(writer(out))
         .setErr(writer(err))
-        .setColorScheme(Help.defaultColorScheme(ansi));
+        .setColorScheme(Help.defaultColorScheme(ansi))
+        .setDefaultValueProvider(new EnvDefaults(env));
   }
 
   private static PrintWriter writer(PrintStream stream) {

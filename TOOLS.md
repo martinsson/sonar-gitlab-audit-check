@@ -127,6 +127,13 @@ repository allows auto-merge and deletes merged branches. Pull requests from
 forks run the checks but never merge themselves: on a public repository, that
 would let anyone land code that merely passes the tests.
 
+**SonarCloud.** `.github/workflows/sonar.yml` analyses the Java (with the JaCoCo coverage) and the
+`viz/` JavaScript on every pull request and on `main`. It is informational: not a required check,
+and the build never waits for the quality gate. Its settings (organization, project key, sources,
+exclusions) are the `sonar.*` properties of `pom.xml`. Without the `SONAR_TOKEN` repository secret
+(pull requests from forks, or before the project is set up on sonarcloud.io) the job skips the
+analysis, stays green and leaves a notice.
+
 **GitLab.** `.gitlab-ci.yml`, with the same two jobs, plus `auto-merge`.
 `verify-full` runs only on the default branch. Scheduled and manual pipelines run only the weekly
 report (`ci/audit-pages.yml`). Every image comes from the internal registry
@@ -137,7 +144,14 @@ through the cluster proxy `PROXY_URL`: it sets the proxy env vars and generates
 `~/.m2/settings.xml` from it (Maven 3.9's transport ignores the JVM proxy properties). The
 weekly report also needs the
 CI/CD variables `SONAR_URL`, `SONAR_TOKEN`, `GITLAB_URL`, `GITLAB_APP_TOKEN` (masked for the
-tokens), or the `pages` job stops with "Missing variable(s)". Blocking
+tokens), or the `pages` job stops with "Missing variable(s)". The same job analyses one project
+on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path) and optionally
+`AUDIT_JIRA` (its Jira key, which needs `JIRA_URL` and `JIRA_TOKEN`) and `AUDIT_GOCD` (its production
+pipeline, which needs `GOCD_URL` and `GOCD_TOKEN`), each given once. That run does not run the
+whole audit: it restores the published site (`ci/restore-pages.sh`, the latest `pages` artifact of
+the default branch, read with the job token), runs `ci/build-project.sh`, and publishes; the weekly
+run restores it too, to keep the project folders. The rules and the reasons are in the comments of
+`ci/audit-pages.yml`. Blocking
 needs these project settings, which a file cannot set:
 
 - Settings → Repository → Protected branches: `main`, allowed to merge:
@@ -172,7 +186,32 @@ shortlist. Never-analysed and stale projects are not ranked; the rest is ranked
 by percentile inside size strata, and a missing metric is dropped rather than
 read as zero. The method is in `ANALYSIS.md`.
 
-## One project up close: `GitLabProjectReport.java`
+## One project up close: `ci/build-project.sh`
+
+A focus on one project takes three tools; one command runs them, into a folder of its own:
+
+```bash
+export GITLAB_URL=... GITLAB_APP_TOKEN=... JIRA_URL=... JIRA_TOKEN=... GOCD_URL=... GOCD_TOKEN=...
+ci/build-project.sh group/subgroup/project ABC app-deploy-prod   # first time: Jira key, GoCD pipeline
+ci/build-project.sh group/subgroup/project                       # then the path is enough
+python3 -m http.server -d public                     # then projet.html#g:group/subgroup/project
+```
+
+| Piece | Tool | In `public/projets/<path>/` |
+|---|---|---|
+| The project's keys, kept in `appariement.csv` | `ProjectKeys` | `manifest.json` |
+| How the project is worked on | `GitLabProjectReport` (below) | `rapport.txt` |
+| Work received, cycle, versions | `JiraExtract --project ABC --days 90` (`dora/README.md`) | `jira-*.csv` |
+| The four DORA measures | `DoraProject --days 365` (`dora/README.md`) | `dora/dora.html` |
+
+The script's header lists its variables (each tool's window, `DORA_TAG_PATTERN`, `JIRA_INSECURE`).
+The Jira key and the GoCD pipeline are not in the GitLab data: `DoraLocate` suggests them
+(`dora/README.md`). Another
+project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
+that project's page, with one button per analysed project. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT` and
+`AUDIT_JIRA` (section "CI" above); the pages link to that form from every project. Run a tool alone only when you want that piece alone.
+
+### `GitLabProjectReport.java` alone
 
 ```bash
 jbang GitLabProjectReport.java --path group/subgroup/project
@@ -234,7 +273,9 @@ spec, or a sentence saying why there is nothing to draw. Shared helpers are in
 `viz/app.js`. Reading files is the job of `viz/source-csv.js` alone: a new CSV
 column is one line there, and a different source (an API) replaces that file
 without touching a chart. Each chart's `…` menu opens its
-spec in the Vega editor.
+spec in the Vega editor. A chart that answers the same question as a table of the
+*Correspondance* tab declares `place: '<section id>'` and is drawn there, above that
+table, instead of in the *Graphiques* tab (`non-apparies.js` does).
 
 The activity charts' measures are a list at the top of
 `viz/charts/quadrant.js`, with `lowerIsWorse` to flip an axis so the corner to

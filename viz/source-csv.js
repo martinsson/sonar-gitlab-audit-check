@@ -229,6 +229,28 @@ const CSV_READERS = {
   }),
 };
 
+/**
+ * Les jeux Jira d'un même chargement s'additionnent : une extraction par projet (un dossier
+ * projets/<chemin>/ chacun, ci/build-project.sh) donne plusieurs jira-tickets.csv. La clé d'une
+ * ligne ; à clé égale, la dernière lue l'emporte. Les autres jeux : le dernier fichier l'emporte.
+ */
+const CSV_MERGE_KEYS = {
+  jira: t => t.key,
+  jiraTransitions: t => `${t.key}|${t.at}|${t.to}`,
+  jiraSprints: s => s.id,
+  jiraVersions: v => `${v.projet}|${v.name}`,
+  jiraBoards: b => b.projet,
+};
+
+/** `before` puis `after`, sans doublon de clé ; `process` seulement si les deux l'ont. */
+function csvMerge(kind, before, after) {
+  const byKey = new Map();
+  for (const row of [...before, ...after]) byKey.set(CSV_MERGE_KEYS[kind](row), row);
+  const out = [...byKey.values()];
+  if ('process' in before || 'process' in after) out.process = !!before.process && !!after.process;
+  return out;
+}
+
 // ── Les fichiers connus, reconnus à leurs colonnes ──────────────────────────────────────────
 
 /**
@@ -275,11 +297,23 @@ const csvStructureParser = () => {
   return typeof require !== 'undefined' ? require('./jira-structure.js') : null;
 };
 
+/** Un chemin relatif (a/b/c) en URL : chaque segment encodé, les / gardés. */
+const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
+
+/** Le JSON à cette adresse, ou null s'il n'y en a pas. */
+async function fetchJson(url) {
+  try {
+    const r = await fetch(url, { cache: 'no-cache' });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
 class CsvSource {
   constructor() {
     this._typed = {};
     this._files = {};
     this._structure = null;
+    this._instances = { gitlabUrl: null, sonarUrl: null, pipelineUrl: null };
     this._model = this._build();
     /** Appelée après chaque chargement : les vues se redessinent. */
     this.changed = () => {};
@@ -289,6 +323,12 @@ class CsvSource {
 
   /** Le modèle de domaine ; chaque jeu absent est null. Un nouvel objet après chaque chargement. */
   get() { return this._model; }
+
+  /**
+   * Les adresses des instances que le manifeste donne (ci/build-pages.sh, depuis la CI), null tant
+   * qu'on ne les connaît pas : { gitlabUrl, sonarUrl, pipelineUrl } ; links.js en fait les liens.
+   */
+  instances() { return { ...this._instances }; }
 
   /** Les jeux de données que la source sait lire, chargés ou non : label, cmd, short, loaded, name, count. */
   datasets() { return CSV_KINDS.map(k => this.dataset(k.kind)); }
@@ -314,9 +354,11 @@ class CsvSource {
 
   /**
    * Charge des fichiers déjà lus : [{ name, text }]. Un CSV est reconnu à ses colonnes, un YAML est
-   * la structure Jira ; le reste est ignoré avec un avertissement.
+   * la structure Jira ; le reste est ignoré avec un avertissement. Un jeu déjà chargé est remplacé,
+   * sauf deux fichiers Jira du même chargement : ils s'additionnent (CSV_MERGE_KEYS).
    */
   loadTexts(items) {
+    const batch = new Set();
     for (const { name, text: raw } of items) {
       const text = raw.replace(/^﻿/, '');
       if (/\.ya?ml$/i.test(name)) {
@@ -328,8 +370,11 @@ class CsvSource {
       const cols = parsed.meta.fields || [];
       const kind = CsvSource.recognize(cols);
       if (!kind) { console.warn('CSV non reconnu :', name, cols); continue; }
-      this._typed[kind] = CsvSource.typeRows(kind, parsed.data, cols);
-      this._files[kind] = name;
+      const rows = CsvSource.typeRows(kind, parsed.data, cols);
+      const merge = batch.has(kind) && CSV_MERGE_KEYS[kind];
+      this._typed[kind] = merge ? csvMerge(kind, this._typed[kind], rows) : rows;
+      this._files[kind] = merge ? `${this._files[kind]}, ${name}` : name;
+      batch.add(kind);
     }
     this._model = this._build();
     this.changed();
@@ -337,31 +382,66 @@ class CsvSource {
 
   /**
    * Sur GitLab Pages, les CSV sont à côté de la page et data/manifest.json les liste
-   * (ci/build-pages.sh) : on les charge comme des fichiers déposés. Sans manifeste, ou ouverte en
+   * (ci/build-pages.sh) : on les charge comme des fichiers déposés, avec ceux des dossiers
+   * projets/<chemin>/ que projets/index.json liste (ci/build-project.sh). Sans manifeste, ou ouverte en
    * file://, la page attend qu'on dépose les fichiers. Rend la provenance, ou null :
-   * { generated, group, pipeline, sonarUrl, gitlabUrl, files: [{ name, url }] }.
+   * { generated, group, pipeline, sonarUrl, gitlabUrl, pipelineUrl, files: [{ name, url }] }.
    */
   async autoload() {
     if (location.protocol === 'file:') return null;
-    let manifest;
-    try {
-      const r = await fetch('data/manifest.json', { cache: 'no-cache' });
-      if (!r.ok) return null;
-      manifest = await r.json();
-    } catch { return null; }
-    const files = await Promise.all((manifest.files || []).map(async name => {
-      const r = await fetch('data/' + encodeURIComponent(name), { cache: 'no-cache' });
+    const manifest = await fetchJson('data/manifest.json');
+    const index = await fetchJson('projets/index.json');
+    if (!manifest && !index) return null;
+    const projects = [];
+    for (const path of (index && index.projects) || []) {
+      const dir = 'projets/' + encodePath(path) + '/';
+      const m = await fetchJson(dir + 'manifest.json');
+      if (m) projects.push({ dir, manifest: m });
+    }
+    // Le rapport d'ensemble d'abord, puis les dossiers des projets : un seul chargement, pour que
+    // leurs fichiers Jira s'additionnent.
+    // Avant le chargement : les vues redessinées par load() ont déjà les adresses de leurs liens.
+    if (manifest) {
+      this._instances = { gitlabUrl: manifest.gitlab_url || null, sonarUrl: manifest.sonar_url || null,
+                          pipelineUrl: manifest.analysis_pipeline_url || null };
+    }
+    const wanted = [
+      ...((manifest && manifest.files) || []).map(name => ({ name, url: 'data/' + encodeURIComponent(name) })),
+      ...projects.flatMap(p => (p.manifest.files || []).map(name => ({ name, url: p.dir + encodePath(name) }))),
+    ];
+    const files = await Promise.all(wanted.map(async ({ name, url }) => {
+      const r = await fetch(url, { cache: 'no-cache' });
       if (r.ok) return new File([await r.blob()], name);
-      console.warn('Fichier du manifeste introuvable :', name, r.status);
+      console.warn('Fichier du manifeste introuvable :', url, r.status);
       return null;
     }));
+    // Avant le chargement aussi : le premier dessin a déjà la liste des projets analysés.
+    this._projects = projects.map(({ dir, manifest: m }) => ({
+      path: m.project, sonar: m.sonar || null, jira: m.jira || null, gocd: m.gocd || null,
+      generated: m.generated || null, pipeline: m.pipeline || null,
+      failed: m.failed || [],
+      files: [...(m.files || []), ...(m.extras || [])].map(name => ({ name, url: dir + encodePath(name) })),
+    }));
     await this.load(files.filter(Boolean));
+    // Des dossiers de projets sans rapport d'ensemble : chargés, mais pas de provenance à montrer.
+    if (!manifest) return null;
     return {
       generated: manifest.generated || null, group: manifest.group || null, pipeline: manifest.pipeline || null,
-      sonarUrl: manifest.sonar_url || null, gitlabUrl: manifest.gitlab_url || null,
+      ...this._instances,
       files: [...(manifest.files || []), ...(manifest.extras || [])]
         .map(name => ({ name, url: 'data/' + encodeURIComponent(name) })),
     };
+  }
+
+  /** Les analyses ciblées qu'autoload a trouvées dans projets/, dans l'ordre de l'index. */
+  projects() { return [...(this._projects || [])]; }
+
+  /**
+   * L'analyse ciblée d'un projet GitLab (ci/build-project.sh), si autoload en a trouvé une :
+   * { path, sonar, jira, gocd, generated, pipeline, failed: [outil], files: [{ name, url }] }, ou null.
+   */
+  projectAnalysis(path) {
+    return (this._projects || []).find(p => p.path === path) || null;
   }
 
   /** Branche le dépôt de fichiers : le sélecteur `input`, et le glisser-déposer sur la page (`zone` s'illumine). */

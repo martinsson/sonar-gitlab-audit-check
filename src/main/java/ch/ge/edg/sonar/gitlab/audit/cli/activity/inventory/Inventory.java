@@ -79,20 +79,6 @@ public final class Inventory {
     String archived = scope.includeArchived ? null : "false";
     Path file = scope.projectsFile;
     if (file != null) return fromFile(file, ignored);
-    String group = scope.group;
-    if (group != null && !group.isBlank()) {
-      return gitlab.paged(
-          "groups/" + enc(group) + "/projects",
-          params(
-              "include_subgroups",
-              String.valueOf(scope.includeSubgroups),
-              "with_shared",
-              "false",
-              "statistics",
-              "true",
-              "archived",
-              archived));
-    }
     return gitlab.paged(
         "projects",
         params("statistics", "true", "archived", archived, "order_by", "id", "sort", "asc"));

@@ -18,6 +18,8 @@ const Viz = {
    * { id, title, help, needs: ['croisement', …], spec: (model, h) => spec }
    * `model` est celui de source.get(). `needs` liste les jeux de données sans lesquels
    * le graphique n'a pas de sens, `uses` ceux qu'il lit en plus s'ils sont là.
+   * `place`, facultatif : l'id d'une section de l'onglet Correspondance, au-dessus de laquelle le
+   * graphique se trace au lieu de l'onglet Graphiques (correspondance.js le pose).
    */
   add(chart) { this.charts.push(chart); },
 
@@ -40,7 +42,7 @@ const Viz = {
     const t = new Date(m.generated);
     const when = Number.isNaN(t.getTime()) ? String(m.generated || '?')
       : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
-    p.textContent = `Généré le ${when}${m.group ? `, groupe ${m.group}` : ''}. `;
+    p.textContent = `Généré le ${when}. `;
     if (m.pipeline) {
       const a = document.createElement('a');
       a.href = m.pipeline;
@@ -66,8 +68,9 @@ const Viz = {
     const tbody = document.querySelector('#files-needed tbody');
     tbody.innerHTML = '';
     for (const k of source.datasets().filter(k => used.has(k.kind))) {
-      const charts = this.charts.filter(c => (c.needs || []).includes(k.kind)).map(c => c.title);
-      const optional = this.charts.filter(c => (c.uses || []).includes(k.kind)).map(c => c.title);
+      const name = c => c.place ? `${c.title} (onglet Correspondance)` : c.title;
+      const charts = this.charts.filter(c => (c.needs || []).includes(k.kind)).map(name);
+      const optional = this.charts.filter(c => (c.uses || []).includes(k.kind)).map(name);
       if (this.tabKinds[k.kind]) charts.push(this.tabKinds[k.kind]);
       const tr = document.createElement('tr');
       tr.className = k.loaded ? 'ok' : 'absent';
@@ -90,16 +93,21 @@ const Viz = {
     main.innerHTML = '';
     this.specs = {};
     Correspondance.render(model);
-    for (const c of this.charts) {
-      if (c.step) c.limit = c.step;
-      const s = document.createElement('section');
-      s.id = c.id;
-      s.innerHTML = `<h2></h2><div class="help"></div><div class="plot"></div><div class="more" hidden></div>`;
-      s.querySelector('h2').textContent = c.title;
-      s.querySelector('.help').textContent = c.help || '';
-      main.append(s);
-      this.draw(c, s, model);
-    }
+    for (const c of this.charts.filter(c => !c.place)) main.append(this.section(c, model));
+  },
+
+  /** La section d'un graphique, tracée : l'onglet Graphiques ou Correspondance (c.place) l'insère. */
+  section(c, model) {
+    if (c.step) c.limit = c.step;
+    const s = document.createElement('section');
+    s.id = c.id;
+    // Les liens du projet cliqué au-dessus du tracé : sous un long graphique, on ne les verrait pas.
+    s.innerHTML = '<h2></h2><div class="help"></div><p class="picked" hidden></p><div class="plot"></div>'
+      + '<div class="more" hidden></div>';
+    s.querySelector('h2').textContent = c.title;
+    s.querySelector('.help').textContent = c.help || '';
+    this.draw(c, s, model);
+    return s;
   },
 
   /** Trace un graphique dans sa section ; rappelé seul quand « de plus » en élargit la liste. */
@@ -124,10 +132,16 @@ const Viz = {
       }
       this.specs[c.id] = spec;
       this.showMore(c, s, model);
+      this.showPicked(s, null, this.hasLinks(spec));
       vegaEmbed(plot, spec, {
         theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : undefined,
+        // Le clic sur une marque qui porte un `href` (H.links) ouvre un nouvel onglet, sans opener.
+        loader: { target: '_blank', rel: 'noopener' },
         actions: { export: true, source: true, editor: true, compiled: false } })
-        .then(res => { this.views[c.id] = res.view; })
+        .then(res => {
+          this.views[c.id] = res.view;
+          res.view.addEventListener('click', (e, item) => this.showPicked(s, item && item.datum));
+        })
         .catch(e => this.fail(plot, e));
     } catch (e) {
       this.fail(plot, e);
@@ -149,6 +163,32 @@ const Viz = {
     button.addEventListener('click', () => { c.limit += c.step; this.draw(c, s, model); });
     more.append(`${c.limit} projets affichés sur ${c.total}. `, button);
     more.hidden = false;
+  },
+
+  /**
+   * Au-dessus du graphique, les liens du projet cliqué (GitLab, Sonar, pipeline d'analyse) : une infobulle
+   * ne se clique pas, et `href` n'ouvre qu'un lien. Rien quand la marque n'en porte pas.
+   */
+  showPicked(s, datum, hint) {
+    const box = s.querySelector('.picked');
+    if (!box) return;
+    // Au premier dessin, une ligne d'invite tient la place : le graphique ne saute pas au premier clic.
+    if (hint !== undefined) {
+      box.textContent = hint ? 'Cliquer sur un projet : ses liens (GitLab, Sonar, analyse) s\'affichent ici.' : '';
+      box.hidden = !hint;
+      return;
+    }
+    const links = Links.ofDatum(datum);
+    if (!links.length) return;
+    box.textContent = `Projet ${datum.projet} : `;
+    box.append(Links.anchors(links));
+    box.hidden = false;
+  },
+
+  /** Une valeur au moins du graphique porte un lien (H.links) : Vega-Lite (data.values) ou Vega (data[].values). */
+  hasLinks(spec) {
+    const sets = Array.isArray(spec.data) ? spec.data : [spec.data];
+    return sets.some(d => d && Array.isArray(d.values) && d.values.some(v => v && v.href));
   },
 
   fail(plot, e) {
@@ -222,6 +262,16 @@ const H = {
     let s = p.length > 3 ? `${p[0]}/…/${p.slice(-2).join('/')}` : String(path);
     if (seen) { if (seen.has(s)) s = String(path); seen.add(s); }
     return s;
+  },
+  /**
+   * Les champs de liens d'un projet à ajouter à une valeur de graphique (Links.fields) : `href` pour
+   * l'encodage du même nom, `clic` pour l'infobulle, le reste pour le panneau au-dessus du graphique.
+   */
+  links(path, key) { return Links.fields(source.instances(), path, key); },
+  /** La ligne d'infobulle qui dit où mène le clic ; [] quand aucun lien n'est connu. */
+  linkTooltip() {
+    const i = source.instances();
+    return i.gitlabUrl || i.sonarUrl || i.pipelineUrl ? [{ field: 'clic' }] : [];
   },
   /** Un instant (millisecondes) en « 2026-08-30 », en UTC ; « » pour l'absent. */
   day(ms) { return ms === null || ms === undefined ? '' : new Date(ms).toISOString().slice(0, 10); },

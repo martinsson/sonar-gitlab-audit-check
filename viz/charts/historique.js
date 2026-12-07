@@ -16,19 +16,21 @@ Viz.add({
     const points = {};
     for (const r of d.historique) points[r.key] = (points[r.key] || 0) + 1;
     let keys = Object.keys(points).filter(k => points[k] >= HISTORIQUE_MIN_POINTS);
-    const label = {};
+    const label = {}, pathOf = {};
     if (d.croisement) {
       const paired = d.croisement.filter(r => h.paired(r) && r.sonar)
         .sort((a, b) => (b.gitlab.linesChanged || 0) - (a.gitlab.linesChanged || 0));
       const seen = new Set();
-      paired.forEach(r => { label[r.sonar.key] = h.short(r.projet, seen); });
+      paired.forEach(r => { label[r.sonar.key] = h.short(r.projet, seen); pathOf[r.sonar.key] = r.projet; });
       keys = paired.map(r => r.sonar.key).filter(k => keys.includes(k));
     }
     keys = new Set(keys.slice(0, HISTORIQUE_MAX));
     const values = d.historique.filter(r => keys.has(r.key)).map(r => {
       const v = r.violations, n = r.ncloc;
+      // `projet` est le libellé des facettes ; les liens suivent le chemin GitLab apparié, s'il y en a un.
       return { projet: label[r.key] || r.key, date: r.date,
-               densite: v !== null && n ? v / n * 1000 : null, violations: v, ncloc: n };
+               densite: v !== null && n ? v / n * 1000 : null, violations: v, ncloc: n,
+               ...h.links(pathOf[r.key] || null, r.key) };
     }).filter(v => v.date !== null && v.densite !== null);
     if (!values.length) return null;
     return {
@@ -40,10 +42,12 @@ Viz.add({
         width: 200, height: 90,
         mark: { type: 'line', point: { size: 12 } },
         encoding: {
+          href: { field: 'href' },
           x: { field: 'date', type: 'temporal', title: null, axis: { format: '%d/%m', tickCount: 4 } },
           y: { field: 'densite', type: 'quantitative', title: 'issues/kLOC', scale: { zero: false } },
           tooltip: [{ field: 'projet' }, { field: 'date', type: 'temporal' },
-                    { field: 'densite', format: '.1f', title: 'issues/kLOC' }, { field: 'violations' }, { field: 'ncloc' }],
+                    { field: 'densite', format: '.1f', title: 'issues/kLOC' }, { field: 'violations' }, { field: 'ncloc' },
+                    ...h.linkTooltip()],
         },
       },
       resolve: { scale: { y: 'independent' } },

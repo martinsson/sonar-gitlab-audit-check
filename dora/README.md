@@ -5,6 +5,10 @@ points; the code is in `src/main/java/.../cli/` (`DoraProject`, `JiraExtract`,
 `GocdExtract`, `DoraLocate` and their subpackages), under every gate. Every CSV
 can also be written for a tool with `--comma`.
 
+For the focus on one project (GitLab report, Jira and DORA together, in a folder of its own), don't
+chain the tools by hand: `ci/build-project.sh group/sub/project ABC` runs them (`TOOLS.md`, "One
+project up close"). The tools below, alone, are for one piece or for GoCD.
+
 | Script | Input | Output |
 |---|---|---|
 | `DoraProject` | a GitLab project, its prod GoCD pipeline(s) and Jira project(s), each optional but GitLab | the four DORA measures: `dora-donnees.json`, `dora.html`, `middleware-import.sql` |

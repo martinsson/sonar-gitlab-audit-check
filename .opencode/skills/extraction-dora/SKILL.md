@@ -61,6 +61,10 @@ jbang dora/DoraLocate.java --gitlab-project groupe/projet
 
 ## 3. Extraire
 
+Pour le **focus sur un projet** (rapport GitLab + Jira + DORA ensemble), ne pas enchaîner les
+outils à la main : `ci/build-project.sh groupe/projet <clé Jira>` fait tout, dans un dossier par
+projet (skill `rapport-projet-gitlab`). Ce qui suit sert aux extractions DORA à part, GoCD compris.
+
 ```bash
 jbang dora/JiraExtract.java --project ABC --out-dir extraction/<projet>/jira
 jbang dora/GocdExtract.java --pipeline p-build,p-deploy-prod --durations --out-dir extraction/<projet>/gocd

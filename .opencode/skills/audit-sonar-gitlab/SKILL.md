@@ -41,8 +41,7 @@ jbang SonarAuditCheck.java
 jbang SonarAuditCheck.java --csv inventaire.csv
 
 # 2. GitLab : sélection par activité puis pratiques → ./audit/inventaire.csv, ./audit/pratiques.csv
-jbang GitlabActivityAudit.java --deep --out-dir ./audit                 # toute l'instance
-jbang GitlabActivityAudit.java --group mon/groupe --deep --out-dir ./audit   # un groupe
+jbang GitlabActivityAudit.java --deep --out-dir ./audit                 # toujours toute l'instance
 
 # 3. Croisement → ./audit/croisement.csv, ./audit/sonar-gitlab.csv, ./audit/appariement.csv
 jbang CrossAudit.java --sonar inventaire.csv --gitlab ./audit/pratiques.csv --out ./audit/croisement.csv
@@ -81,11 +80,14 @@ Pour apparier deux CSV quelconques, voir `ProjectMapper` dans `TOOLS.md`.
 ## Graphiques
 
 Ouvrir `viz/index.html` (parc) ou `viz/projet.html` (un projet) et y déposer les CSV : ils sont
-lus dans le navigateur, jamais envoyés. L'export « page autonome » contient des noms et des
+lus dans le navigateur, jamais envoyés. Pour aller plus loin sur un projet repéré ici (rapport
+GitLab, Jira, DORA), une commande : `ci/build-project.sh groupe/projet <clé Jira>` (skill
+`rapport-projet-gitlab`). L'export « page autonome » contient des noms et des
 chiffres : vérifier qui le reçoit.
 
 Le rapport hebdomadaire (job `pages`, `ci/build-pages.sh`) fait la même chaîne sans LLM dans la CI
-GitLab du client et publie ces pages sur GitLab Pages, réservé aux membres du projet.
+GitLab du client et publie ces pages sur GitLab Pages, réservé aux membres du projet. Chaque projet
+affiché y mène à GitLab, à Sonar (clé connue) et au pipeline qui l'analyse seul (`AUDIT_PROJECT`).
 
 ## Rendre compte
 

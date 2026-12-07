@@ -8,6 +8,7 @@ import ch.ge.edg.sonar.gitlab.audit.rest.RestClient.Endpoint;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestClient.Transport;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestResponse;
 import ch.ge.edg.sonar.gitlab.audit.rest.Stop;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Sleeper;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -55,8 +56,8 @@ public final class GocdApi {
   public static GocdApi connect(
       @Nullable String url, @Nullable String token, boolean insecure, Sleeper sleeper)
       throws Stop, IOException {
-    String base = Stop.require(url, "GOCD_URL").replaceAll("/+$", "").replaceFirst("/go$", "");
-    Map<String, String> headers = AuthHeaders.bearer(Stop.require(token, "GOCD_TOKEN"));
+    String base = Stop.require(url, Env.GOCD_URL).replaceAll("/+$", "").replaceFirst("/go$", "");
+    Map<String, String> headers = AuthHeaders.bearer(Stop.require(token, Env.GOCD_TOKEN));
     return new GocdApi(
         new RestClient(
             Endpoint.of(base, headers), Transport.of(insecure), Capture.none(), sleeper));

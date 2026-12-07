@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# What ci/build-pages.sh and ci/build-project.sh share. Sourced from the repository root, it only
+# defines functions: `build_tools` builds the tools once with the Maven wrapper (TOOLS.md, "Running
+# without JBang") unless AUDIT_CP is already the classpath of tools built, and `tool` runs one.
+
+# Fails with the list of the variables in "$@" that are empty or unset.
+require_vars() {
+  local missing="" v
+  for v in "$@"; do
+    [ -n "${!v:-}" ] || missing="$missing $v"
+  done
+  if [ -n "$missing" ]; then
+    echo "Missing variable(s):$missing (CI/CD variables, masked for the tokens)." >&2
+    exit 2
+  fi
+}
+
+step() { printf '\n=== %s\n' "$1"; }
+
+build_tools() {
+  if [ -z "${AUDIT_CP:-}" ]; then
+    step "Build"
+    ./mvnw -q -B compile dependency:copy-dependencies -DoutputDirectory=target/libs -DincludeScope=runtime \
+      -Dspotless.check.skip=true -Dcheckstyle.skip=true
+    AUDIT_CP="target/classes:target/libs/*"
+  fi
+  # shellcheck source=.mvn/use-jdk.sh
+  JDK_ROOT=$PWD . .mvn/use-jdk.sh
+  JAVA=java
+  if [ -n "${JAVA_HOME:-}" ]; then JAVA="$JAVA_HOME/bin/java"; fi
+}
+
+tool() {
+  local main=$1
+  shift
+  "$JAVA" -cp "$AUDIT_CP" "ch.ge.edg.sonar.gitlab.audit.cli.$main" "$@"
+}
+
+json_string() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
+
+# Percent-encodes one URL component (a path segment, a query value): everything but A-Z a-z 0-9 - _ . ~
+url_encode() {
+  local s=$1 out="" c i
+  local LC_ALL=C
+  for ((i = 0; i < ${#s}; i++)); do
+    c=${s:i:1}
+    case "$c" in
+    [A-Za-z0-9._~-]) out+=$c ;;
+    *) out+=$(printf '%%%02X' "'$c") ;;
+    esac
+  done
+  printf '%s' "$out"
+}
