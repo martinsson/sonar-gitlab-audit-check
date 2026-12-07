@@ -6,6 +6,7 @@ import ch.ge.edg.sonar.gitlab.audit.testing.Cli;
 import ch.ge.edg.sonar.gitlab.audit.testing.FakeHttpServer;
 import ch.ge.edg.sonar.gitlab.audit.testing.FakeHttpServer.Response;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -79,6 +80,13 @@ class LastPagesJobTest {
 
     assertThat(result.exitCode()).isEqualTo(1);
     assertThat(result.err()).contains("group/audit", "403", "read_api");
+  }
+
+  @Test
+  void aLoginPageIsAFailureNotAnEmptySite() {
+    gitlab.on(JOBS, r -> new Response(200, "<html>", Map.of("Content-Type", "text/html")));
+
+    assertThat(run().exitCode()).isEqualTo(1);
   }
 
   @Test

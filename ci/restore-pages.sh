@@ -6,17 +6,17 @@
 # The site is the artifact of the latest successful `pages` job on the default branch. LastPagesJob
 # finds that job in the list of jobs, whatever ran since: GitLab's "artifacts of a ref" endpoint only
 # looks in the latest successful pipeline, which after a merge holds no `pages` job. The job token may
-# not list jobs, so both reads use GITLAB_APP_TOKEN, which must see this project.
+# not list jobs, so both reads use GITLAB_APP_TOKEN.
 #
 #   ci/restore-pages.sh
 #
-# Exit status: 0 restored; 3 no `pages` job ever succeeded, so no site to restore; 1 the jobs could not
-# be read, or that job's artifact could not be downloaded or extracted. The caller decides what each
-# means for its run (ci/pages.sh).
+# Exit status: 0 restored; 3 no `pages` job ever succeeded, so there is no site; 4 that job's artifact
+# is gone (404); 1 or other, it could not be read. The caller decides what each means for its run
+# (ci/pages.sh).
 #
 # Variables: GITLAB_URL (the instance running this pipeline) GITLAB_APP_TOKEN; CI_PROJECT_PATH
-# CI_DEFAULT_BRANCH (set by GitLab CI); PUBLIC_DIR, the site (default public); PAGES_JOB, the job
-# whose artifact holds it (default pages). The token is never printed.
+# CI_DEFAULT_BRANCH (set by GitLab CI); PUBLIC_DIR, the site (default public). The token is never
+# printed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,20 +25,19 @@ cd "$(dirname "$0")/.."
 
 require_vars GITLAB_URL GITLAB_APP_TOKEN CI_PROJECT_PATH CI_DEFAULT_BRANCH
 PUBLIC=${PUBLIC_DIR:-public}
-job=${PAGES_JOB:-pages}
 build_tools
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-step "Restore the published site: job $job, branch $CI_DEFAULT_BRANCH"
+step "Restore the published site: job pages, branch $CI_DEFAULT_BRANCH"
 found=0
-id=$(tool pagesjob.LastPagesJob --project "$CI_PROJECT_PATH" --branch "$CI_DEFAULT_BRANCH" --job "$job") ||
+id=$(tool pagesjob.LastPagesJob --project "$CI_PROJECT_PATH" --branch "$CI_DEFAULT_BRANCH") ||
   found=$?
 case "$found" in
 0) ;;
 3)
-  echo "No successful job $job on $CI_DEFAULT_BRANCH yet: nothing to restore."
+  echo "No successful job pages on $CI_DEFAULT_BRANCH yet: nothing to restore."
   exit 3
   ;;
 *) exit 1 ;;
@@ -58,10 +57,17 @@ case "$status" in
   status=$(curl -sS -L -o "$tmp/site.zip" -w '%{http_code}' "${answer#* }") || status=000
   ;;
 esac
-if [ "$status" != 200 ]; then
-  echo "Download refused (HTTP $status; artifacts expired?): $url" >&2
+case "$status" in
+200) ;;
+404)
+  echo "The artifact of job ${id//$'\r'/} is gone (expired?): $url" >&2
+  exit 4
+  ;;
+*)
+  echo "Download refused (HTTP $status): $url" >&2
   exit 1
-fi
+  ;;
+esac
 
 mkdir "$tmp/x"
 if command -v unzip >/dev/null; then

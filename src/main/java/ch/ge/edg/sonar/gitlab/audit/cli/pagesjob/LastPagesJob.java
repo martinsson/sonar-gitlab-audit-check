@@ -8,8 +8,6 @@ import ch.ge.edg.sonar.gitlab.audit.rest.RestResponse;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Host;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
@@ -21,9 +19,7 @@ import picocli.CommandLine.Option;
  * Le numéro du dernier job {@code pages} réussi d'une branche : son artefact est la copie du site
  * que Pages sert, et ci/restore-pages.sh la remet avant qu'une course y ajoute les siennes.
  *
- * <p>L'endpoint « artefact d'un job d'une branche » de GitLab ne regarde que le dernier pipeline
- * réussi : un pipeline de contrôle plus récent, sans job {@code pages}, le fait répondre 404. La
- * liste des jobs va du plus récent au plus ancien, tous pipelines confondus.
+ * <p>La liste des jobs va du plus récent au plus ancien, tous pipelines confondus.
  */
 @Command(
     name = "LastPagesJob",
@@ -35,6 +31,9 @@ public class LastPagesJob implements Callable<Integer> {
 
   static final int NONE = 3;
 
+  /** Le nom qu'impose GitLab Pages. */
+  private static final String JOB = "pages";
+
   /** 50 000 jobs : au-delà, on ne conclut pas qu'il n'y en a aucun. */
   private static final int MAX_PAGES = 500;
 
@@ -43,9 +42,6 @@ public class LastPagesJob implements Callable<Integer> {
 
   @Option(names = "--branch", required = true, description = "branche dont le job a publié")
   String branch = "";
-
-  @Option(names = "--job", defaultValue = "pages", description = "nom du job (défaut : pages)")
-  String job = "pages";
 
   @Mixin GitlabConnectionOptions gitlab = new GitlabConnectionOptions();
 
@@ -69,7 +65,7 @@ public class LastPagesJob implements Callable<Integer> {
       return 2;
     }
     Gitlab client = new Gitlab(connection.get(), GitlabWarnings.onError(console), host.sleeper());
-    String jobs = "projects/" + URLEncoder.encode(project, StandardCharsets.UTF_8) + "/jobs";
+    String jobs = "projects/" + Gitlab.enc(project) + "/jobs";
     for (int page = 1; page <= MAX_PAGES; page++) {
       RestResponse r =
           client.get(
@@ -88,7 +84,7 @@ public class LastPagesJob implements Callable<Integer> {
       }
       if (list.isEmpty()) return NONE;
       for (JsonNode j : list) {
-        if (job.equals(j.path("name").asText()) && branch.equals(j.path("ref").asText())) {
+        if (JOB.equals(j.path("name").asText()) && branch.equals(j.path("ref").asText())) {
           console.out().println(j.path("id").asLong());
           return 0;
         }
@@ -96,7 +92,7 @@ public class LastPagesJob implements Callable<Integer> {
     }
     console
         .err()
-        .println("Aucun job " + job + " dans les jobs les plus récents : recherche arrêtée.");
+        .println("Aucun job " + JOB + " dans les jobs les plus récents : recherche arrêtée.");
     return 1;
   }
 }

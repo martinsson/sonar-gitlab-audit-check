@@ -19,12 +19,11 @@
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.
 #
 # GitLab Pages replaces the whole site at each deployment, so each run first restores the site it
-# serves (ci/restore-pages.sh: the artifact of the latest successful `pages` job of the default
-# branch), then adds to it. GITLAB_APP_TOKEN reads that list of jobs and the artifact: it must see
-# this project, and GITLAB_URL must be this instance. A one-project run whose restore fails stops;
-# before any `pages` job has succeeded, it publishes that project alone. The artifacts expire after
-# 30 days; the weekly run renews them. `resource_group` runs one `pages` job at a time, so two runs do
-# not restore the same site and drop each other's work.
+# serves (ci/restore-pages.sh), then adds to it. Before any `pages` job has succeeded there is nothing
+# to restore, and either run publishes. The copy expires after 30 days without a successful run: the
+# whole report then publishes without the project folders, and a one-project run stops. A copy that
+# cannot be read (token, network) stops both. GITLAB_URL must be this instance. `resource_group` runs
+# one `pages` job at a time, so two runs do not restore the same site and drop each other's work.
 
 pages:
   stage: report
