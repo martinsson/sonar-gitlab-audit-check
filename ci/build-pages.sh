@@ -27,6 +27,11 @@ cd "$(dirname "$0")/.."
 # shellcheck source=ci/tools.sh
 . ci/tools.sh
 
+# Les URLs des instances (GITLAB_URL, SONAR_URL, JIRA_URL, GOCD_URL) : dans l'environnement pour la
+# CI, sinon dans audit-urls.sh du dépôt (fichier local, ignoré par git). Les tokens restent dans
+# l'environnement.
+[ -f audit-urls.sh ] && . ./audit-urls.sh
+
 WORK=${AUDIT_WORK:-target/pages-audit}
 PUBLIC=${PUBLIC_DIR:-public}
 
@@ -87,6 +92,12 @@ json_list() {
   printf '[%s]' "$out"
 }
 
+# appariement.csv is written by the project analyses (ProjectKeys) into the restored site, so it
+# is copied from the site, not from this run's work dir: a full run must not wipe the keys the
+# one-project runs kept there.
+if [ -f "$PUBLIC/data/appariement.csv" ]; then
+  cp "$PUBLIC/data/appariement.csv" "$WORK/appariement.csv"
+fi
 files=$(json_list sonar-inventaire.csv sonar-inventaire-historique.csv inventaire.csv pratiques.csv \
   croisement.csv sonar-gitlab.csv gitlab-actifs-sans-sonar.csv sonar-sans-gitlab.csv appariement.csv)
 extras=$(json_list croisement-essentiel.csv croisement-derive.csv croisement-non-apparies.csv)

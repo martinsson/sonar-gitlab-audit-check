@@ -45,6 +45,11 @@ cd "$(dirname "$0")/.."
 # shellcheck source=ci/tools.sh
 . ci/tools.sh
 
+# Les URLs des instances (GITLAB_URL, SONAR_URL, JIRA_URL, GOCD_URL) : dans l'environnement pour la
+# CI, sinon dans audit-urls.sh du dépôt (fichier local, ignoré par git). Les tokens restent dans
+# l'environnement.
+[ -f audit-urls.sh ] && . ./audit-urls.sh
+
 if [ $# -lt 1 ] || [ $# -gt 3 ]; then
   echo "Usage: ci/build-project.sh <gitlab path> [jira project key] [gocd pipeline(s)]" >&2
   exit 2
