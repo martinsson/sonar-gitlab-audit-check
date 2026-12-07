@@ -11,8 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Les déploiements d'une extraction, selon {@code --deploy-mapping} : les tags de version quand on
- * les demande, ou sans GoCD quand il y en a sur la période ; sinon les runs GoCD ; faute de GoCD,
- * les fusions.
+ * les demande, ou sans GoCD quand il y en a sur la période ; sinon les runs GoCD, avec ce que leurs
+ * matériaux nomment ou la règle {@link ReachedMain} ; faute de GoCD, les fusions.
  *
  * <p>Avec les tags, deux étapes qui ne se connaissent pas : une source donne les déploiements
  * ({@link Deploy.Source}, ici {@link TagReader}), puis la comparaison de chacun au précédent donne
@@ -71,7 +71,23 @@ final class Deployments {
     List<Snapshot.Deployment> runs =
         new GocdReader(connections.gocd(sleeper), request.maxUpstream(), err)
             .deployments(request.pipelines(), p.path(), from);
+    if (reachedMain(runs)) {
+      return new Read(Snapshot.DeploySource.REACHED_MAIN, ReachedMain.carrying(runs, mrs), null);
+    }
     return new Read(Snapshot.DeploySource.GOCD, runs, null);
+  }
+
+  /** La règle « atteint main » : demandée, ou en automatique quand les runs ne nomment rien. */
+  private boolean reachedMain(List<Snapshot.Deployment> runs) {
+    if (rule.mapping() == Extraction.Mapping.REACHABLE) return true;
+    boolean unnamed =
+        rule.mapping() == Extraction.Mapping.AUTO
+            && !runs.isEmpty()
+            && runs.stream().allMatch(r -> r.commits().isEmpty());
+    if (unnamed) {
+      err.println("Aucun run GoCD ne porte de commit du projet : règle « atteint main » appliquée");
+    }
+    return unnamed;
   }
 
   /**

@@ -48,12 +48,14 @@ final class Extraction {
   /** Le choix de --deploy-mapping. */
   enum Mapping {
     /**
-     * Avec GoCD, ses runs ; sans, les tags de version s'il y en a sur la période, sinon les
-     * fusions.
+     * Avec GoCD, ses runs : leurs matériaux, ou « atteint main » si aucun ne nomme un commit du
+     * projet. Sans, les tags de version s'il y en a sur la période, sinon les fusions.
      */
     AUTO,
     /** Les runs GoCD, ou sans GoCD les fusions : jamais les tags. */
     MATERIALS,
+    /** Les runs GoCD par la règle {@link ReachedMain}, ou sans GoCD les fusions. */
+    REACHABLE,
     TAGS
   }
 

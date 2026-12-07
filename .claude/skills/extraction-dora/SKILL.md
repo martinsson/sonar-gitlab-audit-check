@@ -97,6 +97,9 @@ Fichiers produits :
 - **Définitions par projet.** Ce qu'est une mise en prod et ce qu'est un incident se décident
   projet par projet, avec l'utilisateur. Proposer une définition, compter ce qu'elle retient, et
   attendre son choix.
+- **GoCD dont les matériaux ne nomment pas les commits.** `DoraProject` applique alors « atteint
+  main » (`--deploy-mapping reachable` l'impose) : chaque MR fusionnée est livrée par le premier run
+  réussi qui suit. La console le dit ; les commits poussés sans MR ne comptent pas.
 - **Tags de version (sans GoCD).** Si la CI tague chaque livraison sur main (`v20261117.1.1`…),
   `DoraProject` sans `--gocd-pipeline` prend chaque tag (`--release-tag-pattern`, `^v\d{8}` par
   défaut) comme mise en production ; `--deploy-mapping tags` l'impose. Le délai va du dernier

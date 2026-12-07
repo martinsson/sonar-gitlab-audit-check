@@ -168,7 +168,10 @@ final class HtmlPage {
   }
 
   private String leadUnit() {
-    if (s.project().deploySource() == Snapshot.DeploySource.MERGE) return "MR";
+    Snapshot.DeploySource source = s.project().deploySource();
+    if (source == Snapshot.DeploySource.MERGE || source == Snapshot.DeploySource.REACHED_MAIN) {
+      return "MR";
+    }
     if (s.project().tags()) return "fonctionnalités livrées (une par tag qui en livre)";
     return "commits";
   }

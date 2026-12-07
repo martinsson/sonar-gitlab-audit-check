@@ -180,6 +180,25 @@ class DoraProjectTest {
   }
 
   @Test
+  void runsThatNameNoCommitDeliverTheMergeRequestsMergedBeforeThem() throws IOException {
+    try (FakeHttpServer gitlab = Fakes.gitlab();
+        FakeHttpServer gocd = Fakes.gocdNamingNoCommit()) {
+      Cli.Result r = run(args(gitlab(gitlab), gocd(gocd, "prod")));
+      assertThat(r.exitCode()).as(r.err()).isZero();
+      assertThat(r.err()).contains("règle « atteint main » appliquée");
+      // The first two merge requests have a successful run after their merge, the third none yet.
+      // The second skips the failed run: 28 h, against 50 h for the first.
+      assertThat(file("dora.html")).contains("médiane sur 2 MR", "39,0 h");
+      assertThat(file("middleware-import.sql")).contains("RepoWorkflow");
+
+      Cli.Result materials =
+          run(args(gitlab(gitlab), gocd(gocd, "prod"), List.of("--deploy-mapping", "materials")));
+      assertThat(materials.err()).doesNotContain("atteint main");
+      assertThat(file("dora.html")).contains("médiane sur 0 commits");
+    }
+  }
+
+  @Test
   void tagsAreOnlyLookedForWithoutGocdAndAnUnreadablePatternStops() throws IOException {
     try (FakeHttpServer gitlab = Fakes.gitlabWithTags();
         FakeHttpServer gocd = Fakes.gocd()) {

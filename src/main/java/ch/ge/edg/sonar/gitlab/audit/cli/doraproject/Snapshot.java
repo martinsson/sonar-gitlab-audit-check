@@ -78,6 +78,8 @@ record Snapshot(
   enum DeploySource {
     /** Les runs des pipelines GoCD de production. */
     GOCD,
+    /** Les mêmes runs, avec ce que la règle {@link ReachedMain} leur attribue. */
+    REACHED_MAIN,
     /** Faute de GoCD, chaque merge request fusionnée sur la branche par défaut. */
     MERGE,
     /**
@@ -112,7 +114,7 @@ record Snapshot(
 
     /** Les déploiements sont des runs GoCD. */
     boolean gocd() {
-      return deploySource == DeploySource.GOCD;
+      return deploySource == DeploySource.GOCD || deploySource == DeploySource.REACHED_MAIN;
     }
 
     /** Les déploiements sont les tags de version de la branche par défaut. */

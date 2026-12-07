@@ -90,9 +90,11 @@ public class DoraProject implements Callable<Integer> {
       converter = MappingConverter.class,
       description = {
         "Ce qu'est un déploiement et ce qu'il livre : materials (un run GoCD, ce qu'il a",
-        "embarqué ; sans GoCD, chaque fusion), tags (un tag de version de main, ce qu'il",
-        "apporte depuis le précédent), auto (défaut : avec GoCD, materials ; sans GoCD, tags",
-        "s'il y a des tags de version sur la période, sinon chaque fusion)"
+        "embarqué ; sans GoCD, chaque fusion), reachable (un run GoCD réussi, les MR fusionnées",
+        "avant lui ; sans GoCD, chaque fusion), tags (un tag de version de main, ce qu'il",
+        "apporte depuis le précédent), auto (défaut : avec GoCD, materials, ou reachable si",
+        "aucun run ne porte de commit du projet ; sans GoCD, tags s'il y a des tags de version",
+        "sur la période, sinon chaque fusion)"
       })
   Extraction.Mapping deployMapping = Extraction.Mapping.AUTO;
 
@@ -112,7 +114,7 @@ public class DoraProject implements Callable<Integer> {
       description = "Refait la page et l'import depuis un dora-donnees.json, sans rien extraire")
   @Nullable Path from;
 
-  /** auto, materials ou tags, sans égard à la casse. */
+  /** auto, materials, reachable ou tags, sans égard à la casse. */
   static final class MappingConverter implements ITypeConverter<Extraction.Mapping> {
     @Override
     public Extraction.Mapping convert(String value) {
