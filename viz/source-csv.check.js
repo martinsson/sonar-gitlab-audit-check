@@ -251,7 +251,21 @@ two.loadTexts([
 ]);
 assert.deepEqual(two.get().gitlab.map(g => g.path), ['g/b']);
 
-console.log('source-csv.check.js : OK');
-
 // ── Les adresses des instances : inconnues tant qu'aucun manifeste ne les donne ──
 assert.deepEqual(new CsvSource().instances(), { gitlabUrl: null, sonarUrl: null, pipelineUrl: null });
+
+// ── Un site sans rapport d'ensemble : les projets analysés sont connus au premier dessin ──
+(async () => {
+  const site = {
+    'projets/index.json': { projects: ['g/a'] },
+    'projets/g/a/manifest.json': { project: 'g/a', files: [], extras: ['rapport.txt'] },
+  };
+  globalThis.location = { protocol: 'https:' };
+  globalThis.fetch = async url => ({ ok: url in site, json: async () => site[url] });
+  const alone = new CsvSource();
+  let atFirstDraw = null;
+  alone.changed = () => { atFirstDraw = alone.projectAnalyses().map(a => a.path); };
+  assert.equal(await alone.autoload(), null);  // pas de provenance sans rapport d'ensemble
+  assert.deepEqual(atFirstDraw, ['g/a']);
+  console.log('source-csv.check.js : OK');
+})().catch(e => { console.error(e); process.exit(1); });

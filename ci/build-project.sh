@@ -14,8 +14,9 @@
 #   jira-*.csv         JiraExtract --project <key>: tickets, status changes, versions (with a key)
 #   dora/dora.html     DoraProject: the four DORA measures, a page of its own
 #   manifest.json      the project, the Jira key, when, the files, and the pieces that failed
-# and public/projets/index.json lists every project folder, for the pages to find them. projet.html
-# shows the folder on that project's page, on top of the whole report.
+# and public/projets/index.json lists every project folder, for the pages to find them. The script
+# copies the pages (viz/) too: projet.html lists the folder and shows it on that project's page, with
+# the whole report if there is one.
 #
 # The pieces are independent: one that fails is reported and the others are kept; the script then
 # ends with status 1.
@@ -125,6 +126,7 @@ while IFS= read -r m; do
   sep=", "
 done < <(find "$PUBLIC/projets" -name manifest.json | LC_ALL=C sort)
 printf '{ "projects": [%s] }\n' "$entries" >"$PUBLIC/projets/index.json"
+cp -R viz/. "$PUBLIC/"
 
 cat "$OUT/manifest.json"
 if [ ${#failed[@]} -gt 0 ]; then

@@ -131,6 +131,10 @@ not); answer one, then fix the code and remove the marker. Delete the entry when
 7. Design residues to look at in the next review: `matching.Replay` is an enum whose `stale` is
    nullable (absence is not a type there); `cli.activity.model` holds helpers (`Api`, `CellFormat`)
    because everything can see it, a possible grab bag; `HelpersTest` in `cli.sonaraudit` is one.
+8. Pages restore (`ci/restore-pages.sh`, no test): it reads the latest successful pipeline of the
+   default branch, so a later push pipeline without a `pages` job answers 404, as an expired artifact
+   does. A weekly run then drops the project folders and a one-project run stops. How should a run
+   find the published site, and what may a one-project run publish when it finds none?
 
 ## Reporting a batch of work
 

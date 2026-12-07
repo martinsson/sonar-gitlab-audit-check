@@ -415,12 +415,12 @@ class CsvSource {
       console.warn('Fichier du manifeste introuvable :', url, r.status);
       return null;
     }));
-    await this.load(files.filter(Boolean));
     this._projects = projects.map(({ dir, manifest: m }) => ({
       path: m.project, jira: m.jira || null, generated: m.generated || null, pipeline: m.pipeline || null,
       failed: m.failed || [],
       files: [...(m.files || []), ...(m.extras || [])].map(name => ({ name, url: dir + encodePath(name) })),
     }));
+    await this.load(files.filter(Boolean));
     // Des dossiers de projets sans rapport d'ensemble : chargés, mais pas de provenance à montrer.
     if (!manifest) return null;
     return {
@@ -432,11 +432,11 @@ class CsvSource {
   }
 
   /**
-   * L'analyse ciblée d'un projet GitLab (ci/build-project.sh), si autoload en a trouvé une :
-   * { path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }, ou null.
+   * Les analyses ciblées (ci/build-project.sh) que autoload a trouvées :
+   * [{ path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }].
    */
-  projectAnalysis(path) {
-    return (this._projects || []).find(p => p.path === path) || null;
+  projectAnalyses() {
+    return this._projects || [];
   }
 
   /** Branche le dépôt de fichiers : le sélecteur `input`, et le glisser-déposer sur la page (`zone` s'illumine). */
