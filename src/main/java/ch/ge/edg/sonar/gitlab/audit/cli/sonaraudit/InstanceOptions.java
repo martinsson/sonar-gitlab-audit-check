@@ -9,7 +9,7 @@ import picocli.CommandLine.Option;
 final class InstanceOptions {
 
   @FromEnv(Env.SONAR_URL)
-  @Option(names = "--url", description = "URL de l'instance")
+  @Option(names = "--url", description = "URL de l'instance (SONAR_URL ou instances.env)")
   @Nullable String url;
 
   @FromEnv(Env.SONAR_TOKEN)

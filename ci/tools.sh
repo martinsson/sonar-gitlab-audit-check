@@ -3,14 +3,38 @@
 # defines functions: `build_tools` builds the tools once with the Maven wrapper (TOOLS.md, "Running
 # without JBang") unless AUDIT_CP is already the classpath of tools built, and `tool` runs one.
 
-# Fails with the list of the variables in "$@" that are empty or unset.
+# The URLs of the instances may be kept in instances.env, one NAME=value per line (not tracked; see
+# instances.env.example). A variable already set wins. As runtime.InstancesFile does for the tools.
+load_instances() {
+  local line name value current
+  [ -f instances.env ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line//$'\r'/}
+    name=${line%%=*}
+    name=${name#"${name%%[![:space:]]*}"}
+    name=${name%"${name##*[![:space:]]}"}
+    [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    case "$name" in
+    *_URL) ;;
+    *) continue ;;
+    esac
+    value=${line#*=}
+    value=${value#"${value%%[![:space:]]*}"}
+    value=${value%"${value##*[![:space:]]}"}
+    current=${!name:-}
+    if [ -z "${current//[[:space:]]/}" ] && [ -n "$value" ]; then export "$name=$value"; fi
+  done <instances.env
+}
+
+# Fails with the list of the variables in "$@" that are empty or unset, once instances.env is read.
 require_vars() {
   local missing="" v
+  load_instances
   for v in "$@"; do
     [ -n "${!v:-}" ] || missing="$missing $v"
   done
   if [ -n "$missing" ]; then
-    echo "Missing variable(s):$missing (CI/CD variables, masked for the tokens)." >&2
+    echo "Missing variable(s):$missing (CI/CD variables, masked for the tokens; URLs may go in instances.env)." >&2
     exit 2
   fi
 }

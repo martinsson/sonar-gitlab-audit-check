@@ -33,6 +33,11 @@ The most common use: inventory Sonar, audit GitLab, cross the two, then read
 the result as views and charts. The first two steps call the instances; the
 rest works from the CSVs on disk and can be re-run freely.
 
+The URLs of the instances can be written once in `instances.env` (copy `instances.env.example`; git
+ignores it). The Java tools read it in the folder you run from, the `ci/` scripts at the repository
+root; the scripts in `probes/` and `frontend-inventory/` do not. An option wins over an environment
+variable, which wins over the file. Tokens are read from the environment or the command line only.
+
 ```bash
 export SONAR_URL=https://sonar.example.com   SONAR_TOKEN=squ_xxxxxxxx
 export GITLAB_URL=https://gitlab.example.com GITLAB_APP_TOKEN=glpat-xxxxxxxx

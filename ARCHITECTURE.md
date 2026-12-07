@@ -67,7 +67,8 @@ time, a `Sleeper` to the HTTP clients. Nothing below a command sees `Host`.
 Tests build it with fixed values.
 
 - The environment variables the tools read (`GITLAB_URL`, `SONAR_TOKEN`, …) are listed once, in
-  `runtime.Env`: name, role, secret or not. An option takes one as its default with
+  `runtime.Env`: name, role, secret or not. The URLs among them may also come from `instances.env`
+  (`runtime.InstancesFile`, and `load_instances` in `ci/tools.sh`); a set variable wins. An option takes one as its default with
   `@FromEnv(Env.X)`, which `Host.commandLine` resolves from the Host's `env`, never picocli's
   `${env:…}` (which calls `System.getenv`); a "X manquant" or "X est requis" message names the
   variable from `Env` too. EdgeTest fails on `System.getenv` or `${env:` outside `runtime`.
