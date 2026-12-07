@@ -3,6 +3,7 @@ package ch.ge.edg.sonar.gitlab.audit.cli.activity.model;
 import static ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Api.text;
 import static ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab.parse;
 
+import ch.ge.edg.sonar.gitlab.audit.sonarkeys.Repo;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.OffsetDateTime;
 import org.jspecify.annotations.Nullable;
@@ -60,6 +61,11 @@ public record GitlabProject(
                 : null,
             st.hasNonNull("commit_count") ? st.get("commit_count").asLong() : null,
             st.hasNonNull("repository_size") ? st.get("repository_size").asLong() : null));
+  }
+
+  /** Ce que la recherche de sa clé Sonar a besoin de savoir de lui. */
+  public Repo repo() {
+    return new Repo(id, path, name, namespace, defaultBranch());
   }
 
   public String defaultBranch() {

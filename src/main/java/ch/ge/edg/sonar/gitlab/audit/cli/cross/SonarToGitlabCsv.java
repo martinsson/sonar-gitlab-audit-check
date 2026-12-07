@@ -4,6 +4,7 @@ import ch.ge.edg.sonar.gitlab.audit.cli.cross.SonarToGitlab.Pair;
 import ch.ge.edg.sonar.gitlab.audit.cli.cross.SonarToGitlab.Result;
 import ch.ge.edg.sonar.gitlab.audit.csv.Csv;
 import ch.ge.edg.sonar.gitlab.audit.exchange.SonarInventory;
+import ch.ge.edg.sonar.gitlab.audit.exchange.SonarToGitlabColumns;
 import ch.ge.edg.sonar.gitlab.audit.text.Text;
 import com.opencsv.CSVWriter;
 import java.io.IOException;
@@ -19,12 +20,12 @@ final class SonarToGitlabCsv {
 
   static final List<String> HEADER =
       List.of(
-          "sonar_key",
+          SonarToGitlabColumns.SONAR_KEY,
           "sonar_name",
-          "gitlab_path",
+          SonarToGitlabColumns.GITLAB_PATH,
           "gitlab_id",
-          "methode",
-          "confiance",
+          SonarToGitlabColumns.METHOD,
+          SonarToGitlabColumns.CONFIDENCE,
           "score",
           "autres_candidats",
           "raison",
