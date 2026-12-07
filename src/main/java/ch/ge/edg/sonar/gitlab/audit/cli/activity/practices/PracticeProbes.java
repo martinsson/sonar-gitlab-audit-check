@@ -10,7 +10,6 @@ import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Practices;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.preflight.Preflight;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
 import ch.ge.edg.sonar.gitlab.audit.rest.RestResponse;
-import ch.ge.edg.sonar.gitlab.audit.sonarkeys.KeyReader;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +21,7 @@ public final class PracticeProbes {
   private final Funnel funnel;
   private final CodeReviewProbe reviews;
   private final Delivery delivery;
-  private final KeyReader keys;
+  private final CiConfig ci;
   private final SonarProbe sonar;
 
   /**
@@ -40,8 +39,8 @@ public final class PracticeProbes {
     this.funnel = funnel;
     this.reviews = new CodeReviewProbe(gitlab, instance.enterprise(), funnel);
     this.delivery = new Delivery(gitlab, instance.enterprise(), funnel);
-    this.keys = new KeyReader(gitlab, all.stream().map(GitlabProject::repo).toList());
-    this.sonar = new SonarProbe(keys, cache);
+    this.ci = new CiConfig(gitlab, all);
+    this.sonar = new SonarProbe(gitlab, cache, ci);
   }
 
   public Practices measure(AuditedProject a) {
@@ -57,7 +56,7 @@ public final class PracticeProbes {
 
   /** Le statut qui a refusé ci/lint au jeton, 0 tant qu'il ne l'a pas été. */
   public int lintRefusedStatus() {
-    return keys.lintRefusedStatus();
+    return ci.lintRefusedStatus();
   }
 
   /** Binaire, non ambigu, et cela explique le nombre de poussées directes. */

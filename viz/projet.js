@@ -39,7 +39,7 @@ const Page = {
 
   render() {
     this.renderFiles();
-    this.idx = buildIndex(source.get(), analysedProjects());
+    this.idx = buildIndex(source.get());
     this.fromHash();
   },
 
@@ -87,23 +87,7 @@ const Page = {
     if (!hits.length) ul.append(el('li', 'note', 'Aucun projet ne correspond.'));
   },
 
-  /** Un bouton par projet analysé (dossier projets/) : le choisir sans rien taper. */
-  renderChoices() {
-    const box = document.getElementById('projects');
-    box.innerHTML = '';
-    for (const a of analysedProjects()) {
-      const ref = `g:${a.path}`;
-      const b = el('button', '', a.path);
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(ref === this.selected));
-      if (a.sonar) b.title = `Sonar : ${a.sonar}`;
-      b.addEventListener('click', () => { location.hash = encodeURIComponent(ref); });
-      box.append(b);
-    }
-  },
-
   renderProject() {
-    this.renderChoices();
     const main = document.getElementById('project');
     main.innerHTML = '';
     const jira = source.get().jira;
@@ -158,7 +142,7 @@ const store = {
 
 // ── Index : nœuds, appariements, lignes de chaque fichier ──────────────────
 
-function buildIndex(d, analyses = []) {
+function buildIndex(d) {
   const nodes = new Map();
   const node = (kind, id, name) => {
     if (!id) return;
@@ -207,11 +191,6 @@ function buildIndex(d, analyses = []) {
     const path = r.alm === 'gitlab' && byId.get(r.almRepository);
     if (path) add(r.key, path, 'exact', 'liaison DevOps Sonar → GitLab', 'inventaire Sonar');
   }
-  // Un projet analysé seul est là même sans inventaire, avec la clé Sonar que son analyse a trouvée.
-  for (const a of analyses) {
-    node('g', a.path);
-    add(a.sonar, a.path, 'exact', 'analyse ciblée', 'dossier du projet');
-  }
   for (const id of rejected) pairs.delete(id);
 
   const adj = new Map();
@@ -256,11 +235,6 @@ function relation(sonar, gitlab, truncated) {
 
 // ── Sections ───────────────────────────────────────────────────────────────
 
-/** Tous les projets analysés seuls (ci/build-project.sh), si la source sait les lister. */
-function analysedProjects() {
-  return typeof source.projects === 'function' ? source.projects() : [];
-}
-
 /** Les analyses ciblées (ci/build-project.sh) des projets GitLab de la fiche, si la source en a. */
 function targetedAnalyses(paths) {
   if (typeof source.projectAnalysis !== 'function') return [];
@@ -274,9 +248,7 @@ function targetedSection(analyses) {
     const t = new Date(a.generated);
     const when = Number.isNaN(t.getTime()) ? String(a.generated || '?')
       : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
-    const keys = [a.sonar && `clé Sonar ${a.sonar}`, a.jira && `projet Jira ${a.jira}`, a.gocd && `pipeline GoCD ${a.gocd}`]
-      .filter(Boolean).map(k => `, ${k}`).join('');
-    const p = el('p', '', `${a.path} : analysé le ${when}${keys}. `);
+    const p = el('p', '', `${a.path} : analysé le ${when}${a.jira ? `, projet Jira ${a.jira}` : ''}. `);
     a.files.forEach((f, i) => {
       if (i) p.append(', ');
       p.append(Object.assign(el('a', '', f.name), { href: f.url }));

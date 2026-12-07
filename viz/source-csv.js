@@ -415,14 +415,12 @@ class CsvSource {
       console.warn('Fichier du manifeste introuvable :', url, r.status);
       return null;
     }));
-    // Avant le chargement aussi : le premier dessin a déjà la liste des projets analysés.
+    await this.load(files.filter(Boolean));
     this._projects = projects.map(({ dir, manifest: m }) => ({
-      path: m.project, sonar: m.sonar || null, jira: m.jira || null, gocd: m.gocd || null,
-      generated: m.generated || null, pipeline: m.pipeline || null,
+      path: m.project, jira: m.jira || null, generated: m.generated || null, pipeline: m.pipeline || null,
       failed: m.failed || [],
       files: [...(m.files || []), ...(m.extras || [])].map(name => ({ name, url: dir + encodePath(name) })),
     }));
-    await this.load(files.filter(Boolean));
     // Des dossiers de projets sans rapport d'ensemble : chargés, mais pas de provenance à montrer.
     if (!manifest) return null;
     return {
@@ -433,12 +431,9 @@ class CsvSource {
     };
   }
 
-  /** Les analyses ciblées qu'autoload a trouvées dans projets/, dans l'ordre de l'index. */
-  projects() { return [...(this._projects || [])]; }
-
   /**
    * L'analyse ciblée d'un projet GitLab (ci/build-project.sh), si autoload en a trouvé une :
-   * { path, sonar, jira, gocd, generated, pipeline, failed: [outil], files: [{ name, url }] }, ou null.
+   * { path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }, ou null.
    */
   projectAnalysis(path) {
     return (this._projects || []).find(p => p.path === path) || null;

@@ -19,9 +19,8 @@
  *                    { gitlabUrl, sonarUrl, pipelineUrl } ; pipelineUrl est le formulaire « nouveau
  *                    pipeline » du projet de l'audit (ci/audit-pages.yml). Connues avant que load()
  *                    n'appelle changed(), pour que les vues aient leurs liens dès le premier dessin
- *   projects()       facultatif : les analyses ciblées disponibles, une par projet GitLab :
- *                    [{ path, sonar, jira, gocd, generated, pipeline, failed: [outil], files: [{ name, url }] }] ;
- *                    projectAnalysis(path) en rend une, ou null. Connues avant que load() n'appelle changed()
+ *   projectAnalysis(path)  facultatif : l'analyse ciblée d'un projet GitLab, ou null :
+ *                    { path, jira, generated, pipeline, failed: [outil], files: [{ name, url }] }
  *
  * ── Le modèle : ce que get() rend ───────────────────────────────────────────────────────────
  * Les nombres sont des number, les instants des millisecondes (Date.now()), les booléens des
