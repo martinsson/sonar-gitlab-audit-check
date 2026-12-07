@@ -3,7 +3,7 @@
 # run to it, so that the deployment at the end of the job keeps what was there.
 #
 #   PAGES_RUN=full     the whole report (ci/build-pages.sh); the project folders are kept
-#   PAGES_RUN=project  one project only (ci/build-project.sh "$AUDIT_PROJECT" "$AUDIT_JIRA"); the
+#   PAGES_RUN=project  one project only (ci/build-project.sh "$AUDIT_PROJECT"); the
 #                      rest of the site is kept as it was
 #
 # The rules of the job set PAGES_RUN; without it, AUDIT_PROJECT decides (a local run).
@@ -45,9 +45,7 @@ project)
     echo "The published copy is gone: run the whole report first (a pipeline without AUDIT_PROJECT)." >&2
     exit 1
   fi
-  args=("$AUDIT_PROJECT")
-  [ -n "${AUDIT_JIRA:-}" ] && args+=("$AUDIT_JIRA")
-  exec ci/build-project.sh "${args[@]}"
+  exec ci/build-project.sh "$AUDIT_PROJECT"
   ;;
 *)
   echo "PAGES_RUN must be full or project, not: $run" >&2

@@ -152,8 +152,8 @@ weekly report also needs the
 CI/CD variables `SONAR_URL`, `SONAR_TOKEN`, `GITLAB_URL`, `GITLAB_APP_TOKEN` (masked for the
 tokens), or the `pages` job stops with "Missing variable(s)". The user of `GITLAB_APP_TOKEN` also
 needs the Reporter role or higher on this project, to read the published site back. The same job analyses one project
-on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path) and optionally
-`AUDIT_JIRA` (its Jira key, which then needs `JIRA_URL` and `JIRA_TOKEN`). That run does not run the
+on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path). Its Jira keys
+and GoCD pipelines come from the CI/CD variable `AUDIT_MAPPING` ("One project up close"). That run does not run the
 whole audit: it restores the published site (`ci/restore-pages.sh`), runs `ci/build-project.sh`, and publishes; the weekly
 run restores it too, to keep the project folders. The rules and the reasons are in the comments of
 `ci/audit-pages.yml`. Blocking
@@ -196,22 +196,32 @@ read as zero. The method is in `ANALYSIS.md`.
 A focus on one project takes three tools; one command runs them, into a folder of its own:
 
 ```bash
-GITLAB_URL=... GITLAB_APP_TOKEN=... JIRA_URL=... JIRA_TOKEN=... \
-  ci/build-project.sh group/subgroup/project ABC      # ABC: the project's Jira key, optional
+GITLAB_URL=... GITLAB_APP_TOKEN=... JIRA_URL=... JIRA_TOKEN=... GOCD_URL=... GOCD_TOKEN=... \
+  ci/build-project.sh group/subgroup/project          # Jira and GoCD: from the project mapping
 python3 -m http.server -d public                     # then projet.html#g:group/subgroup/project
 ```
 
 | Piece | Tool | In `public/projets/<path>/` |
 |---|---|---|
 | How the project is worked on | `GitLabProjectReport` (below) | `rapport.txt` |
-| Work received, cycle, versions | `JiraExtract --project ABC --days 90` (`dora/README.md`) | `jira-*.csv` |
+| Work received, cycle, versions | `JiraExtract --project <keys> --days 90` (`dora/README.md`) | `jira-*.csv` |
 | The four DORA measures | `DoraProject --days 365` (`dora/README.md`) | `dora/dora.html` |
 
 The script's header lists its variables (each tool's window, `DORA_TAG_PATTERN`, `JIRA_INSECURE`).
-The Jira key is not in the GitLab data: `DoraLocate` suggests it (`dora/README.md`). Another
-project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
-that project's page. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT` and
-`AUDIT_JIRA` (section "CI" above); the pages link to that form from every project. Run a tool alone only when you want that piece alone.
+The Jira keys and GoCD pipelines are not in the GitLab data: they are written by hand in
+`mapping-projets.csv` (not tracked; `DoraLocate` suggests them, `dora/README.md`), one value per
+cell, a project taking as many lines as it has values:
+
+```
+gitlab;sonar;jira;gocd
+group/subgroup/project;;ABC;project-prod
+```
+
+`sonar` is not read yet. In GitLab CI, put the file's content in the variable `AUDIT_MAPPING`, type
+**File**. Without a mapping, or for a project it does not list, the analysis uses GitLab alone.
+Another project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
+that project's page. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT`
+(section "CI" above); the pages link to that form from every project. Run a tool alone only when you want that piece alone.
 
 ### `GitLabProjectReport.java` alone
 

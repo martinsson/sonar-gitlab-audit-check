@@ -47,6 +47,7 @@ date out of a JSON node is the client's job, next to the response (`Gitlab.insta
 | `cli.cross` | CrossAudit | Crossing Sonar and GitLab, including the SonarToGitlab wide pass |
 | `cli.vues` | Vues | Views over the CSVs |
 | `cli.pagesjob` | (CI only) LastPagesJob | The job whose artifact holds the published site, for `ci/restore-pages.sh` |
+| `cli.projectmapping` | (CI only) ProjectResources | The Jira projects and GoCD pipelines the hand-kept mapping gives a GitLab project, for `ci/build-project.sh` |
 | `cli.doralocate` | dora/DoraLocate | Where the DORA data lives: finds the Jira and GoCD sources of the projects |
 | `cli.doraproject` | dora/DoraProject | The four DORA measures of one project: a page, and an import for Middleware HQ |
 | `cli.gocdextract` | dora/GocdExtract | GoCD pipeline runs extracted for the DORA measures |

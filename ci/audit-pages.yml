@@ -10,12 +10,14 @@
 #   folders of the projects analysed one by one are kept.
 #
 # - One project (PAGES_RUN=project): Run pipeline on the default branch with the variable
-#   AUDIT_PROJECT = the project's GitLab path (group/sub/project), and optionally AUDIT_JIRA = its
-#   Jira key. Runs ci/build-project.sh on that project alone, into projets/<path>/; the rest of the
-#   site is kept as it was, and the full audit does not run. The pages link to this form, prefilled,
-#   from every project they show (viz/links.js): <project URL>/-/pipelines/new?ref=<default
-#   branch>&var[AUDIT_PROJECT]=<path>. Who may run it: whoever may run pipelines on this project
-#   (Developer and above). It needs JIRA_URL and JIRA_TOKEN only with AUDIT_JIRA.
+#   AUDIT_PROJECT = the project's GitLab path (group/sub/project). Runs ci/build-project.sh on that
+#   project alone, into projets/<path>/; the rest of the site is kept as it was, and the full audit
+#   does not run. The pages link to this form, prefilled, from every project they show
+#   (viz/links.js): <project URL>/-/pipelines/new?ref=<default branch>&var[AUDIT_PROJECT]=<path>. Who may run it: whoever may run pipelines on this project
+#   (Developer and above). Its Jira keys and GoCD pipelines come from the project mapping, the CI/CD
+#   variable AUDIT_MAPPING of type File (columns gitlab, sonar, jira, gocd; header of
+#   ci/build-project.sh), and are read with JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without
+#   AUDIT_MAPPING the analysis uses GitLab alone.
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.
 #
 # GitLab Pages replaces the whole site at each deployment, so each run first restores the site it
