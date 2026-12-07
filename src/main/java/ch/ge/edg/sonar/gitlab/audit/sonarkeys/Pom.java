@@ -1,4 +1,4 @@
-package ch.ge.edg.sonar.gitlab.audit.cli.activity.practices;
+package ch.ge.edg.sonar.gitlab.audit.sonarkeys;
 
 import java.io.IOException;
 import java.io.StringReader;

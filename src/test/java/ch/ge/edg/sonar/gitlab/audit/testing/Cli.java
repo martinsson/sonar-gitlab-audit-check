@@ -63,7 +63,8 @@ public final class Cli {
     return run(env, Clock.systemUTC(), workDir(), command, args);
   }
 
-  private static Result run(
+  /** The same with its working directory: a command that reads files there and the environment. */
+  public static Result run(
       Map<String, String> env,
       Clock clock,
       Path workDir,

@@ -14,7 +14,8 @@ this file and the rules disagree, the rules decide.
       │
  domain           matching (Sonar ↔ GitLab pairing, with .similarity and .report),
                   exclusions, dora (incl. the commits a GoCD run deployed),
-                  contributors (bots, one person across identities, merge commits)
+                  contributors (bots, one person across identities, merge commits),
+                  sonarkeys (the Sonar key a GitLab repository gives: CI, properties, pom)
       │
  exchange         the contract of the CSV files one command writes and another reads
       │
@@ -42,6 +43,7 @@ date out of a JSON node is the client's job, next to the response (`Gitlab.insta
 | `cli.sonaraudit` | SonarAuditCheck | Sonar inventory, history, trends |
 | `cli.activity` | GitlabActivityAudit | GitLab funnel, one sub-package per stage: `model` (shared records), `inventory`, `commits`, `selection`, `preflight`, `practices`, `report`. The root holds the command and the stage order |
 | `cli.projectreport` | GitLabProjectReport | One project up close: its GitLab piece (`ci/build-project.sh` runs it with Jira and DORA) |
+| `cli.projectkeys` | ProjectKeys | The Sonar, Jira and GoCD keys of one project, from its GitLab path, kept in the mapping |
 | `cli.rank` | SonarRank | Ranking of the Sonar inventory |
 | `cli.mapper` | ProjectMapper | The matcher on its own |
 | `cli.cross` | CrossAudit | Crossing Sonar and GitLab, including the SonarToGitlab wide pass |

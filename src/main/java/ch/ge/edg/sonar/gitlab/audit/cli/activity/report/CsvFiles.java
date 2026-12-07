@@ -7,13 +7,13 @@ import static ch.ge.edg.sonar.gitlab.audit.cli.activity.model.CellFormat.orEmpty
 
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Assessed;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.AuditedProject;
-import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.CiFacts;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.CommitMeasure;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.GitlabProject;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Practices;
 import ch.ge.edg.sonar.gitlab.audit.csv.Column;
 import ch.ge.edg.sonar.gitlab.audit.exchange.GitlabInventory;
 import ch.ge.edg.sonar.gitlab.audit.exchange.GitlabPractices;
+import ch.ge.edg.sonar.gitlab.audit.sonarkeys.CiFacts;
 import ch.ge.edg.sonar.gitlab.audit.text.Text;
 import java.util.List;
 import java.util.function.Function;

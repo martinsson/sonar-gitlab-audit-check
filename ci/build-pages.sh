@@ -33,11 +33,13 @@ PUBLIC=${PUBLIC_DIR:-public}
 require_vars SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_APP_TOKEN
 build_tools
 
-# The site is rebuilt, except projets/: the analyses of one project (ci/build-project.sh) stay.
+# The site is rebuilt, except projets/: the analyses of one project (ci/build-project.sh) stay. So
+# does the published mapping: CrossAudit takes it up again, with the keys and the hand-made pairs.
 rm -rf "$WORK"
-mkdir -p "$PUBLIC"
+mkdir -p "$WORK" "$PUBLIC"
+if [ -f "$PUBLIC/data/appariement.csv" ]; then cp "$PUBLIC/data/appariement.csv" "$WORK/"; fi
 find "$PUBLIC" -mindepth 1 -maxdepth 1 ! -name projets -exec rm -rf {} +
-mkdir -p "$WORK" "$PUBLIC/data"
+mkdir -p "$PUBLIC/data"
 
 exclusions=()
 if [ -n "${AUDIT_EXCLUSIONS:-}" ]; then

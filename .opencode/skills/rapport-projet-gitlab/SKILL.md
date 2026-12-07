@@ -23,6 +23,13 @@ jbang dora/DoraLocate.java --gitlab-project groupe/projet
 
 Faire confirmer la clé par l'utilisateur. Sans clé, le dossier se fait quand même, sans Jira.
 
+**Les clés ne se donnent qu'une fois.** La clé Jira (2e argument) et le pipeline GoCD de mise en
+production (3e argument) sont gardés dans `appariement.csv` (colonnes `jira`, `gocd`) et relus aux
+lancements suivants : regarder d'abord si la ligne du projet les a déjà. La clé Sonar ne se donne
+pas : `ProjectKeys` la trouve (appariement, CSV de l'inventaire global, sinon la CI ou le pom du
+dépôt) et la garde. Ces fichiers sont dans `public/data/`, ou dans `./audit` (`AUDIT_DATA` pour un
+autre dossier).
+
 ## 1. Le dossier, en une commande
 
 Bash (Git Bash sous Windows), depuis la racine du dépôt :
@@ -69,7 +76,8 @@ python -m http.server 8000 -d public      # en file:// la page ne peut pas lire 
 - Plus besoin de copier les `jira-*.csv` dans `public/data/` : les pages chargent tous les
   dossiers de `public/projets/`.
 - **Sur GitLab Pages**, sans rien lancer en local : Build → Pipelines → Run pipeline sur la branche
-  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet` et, si on l'a, `AUDIT_JIRA=<clé>`.
+  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet` et, la première fois,
+  `AUDIT_JIRA=<clé>` et `AUDIT_GOCD=<pipeline>`.
   Seul ce projet est analysé, le reste du site est gardé. Chaque projet affiché par les pages a un
   lien « Analyser » vers ce formulaire déjà rempli (`ci/audit-pages.yml`).
 

@@ -19,6 +19,12 @@ public record Spec(
   public static final String NAMES_LABEL = "noms ressemblants (TF-IDF)";
   public static final String NONE_LABEL = "aucune";
 
+  /** La méthode d'une clé lue dans la CI, telle que l'appariement l'écrit. */
+  public static final String CI_KEY_LABEL = "clé lue dans la CI";
+
+  /** La méthode d'une clé lue dans le pom. */
+  public static final String POM_KEY_LABEL = "clé Maven du pom";
+
   /**
    * Le croisement tel que CrossAudit le fait : gauche = pratiques.csv, droite = inventaire Sonar.
    */
@@ -45,7 +51,7 @@ public record Spec(
         // lit l'instruction donnée au pipeline.
         new KeyMethod(
             "cle_ci",
-            "clé lue dans la CI",
+            CI_KEY_LABEL,
             Kind.EXACT,
             GitlabPractices.SONAR_KEY,
             SonarInventory.KEY,
@@ -56,7 +62,7 @@ public record Spec(
         // composant Sonar partagé avec project_key vide.
         new KeyMethod(
             "cle_pom",
-            "clé Maven du pom",
+            POM_KEY_LABEL,
             Kind.EXACT,
             GitlabPractices.POM_KEY,
             SonarInventory.KEY,
