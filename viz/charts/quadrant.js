@@ -35,7 +35,7 @@ for (const axis of QUADRANT_AXES) {
         projet: r.projet, cle: sq(r, 'key'), ns: h.ns(r.projet), namespace: h.ns(r.projet),
         churn: r.gitlab.linesChanged, y: axis.value(r, h),
         ncloc: sq(r, 'ncloc') || 0, commits: r.gitlab.commitsWindow,
-        gate: sq(r, 'alertStatus') || '—',
+        gate: sq(r, 'alertStatus') || '—', ...h.links(r.projet, sq(r, 'key')),
       })).filter(v => v.churn > 0 && v.y !== null);
       if (!values.length) return `Aucun projet apparié n'a de valeur pour « ${axis.label} » dans ${source.short('croisement')}.`;
       const domain = h.top(values, 'ns');
@@ -65,11 +65,13 @@ for (const axis of QUADRANT_AXES) {
               color: { field: 'ns', type: 'nominal', title: 'namespace', scale: h.colors(domain),
                        legend: { labelLimit: 260 } },
               opacity: { condition: { param: 'ns', value: 0.8 }, value: 0.08 },
+              href: { field: 'href' },
               tooltip: [
                 { field: 'projet' }, { field: 'namespace' }, { field: 'cle', title: 'clé Sonar' },
                 { field: 'churn', title: 'lignes modifiées', format: ',' }, { field: 'commits' },
                 { field: 'y', title: axis.label, format: '.1f' },
                 { field: 'ncloc', title: 'lignes de code', format: ',' }, { field: 'gate', title: 'quality gate' },
+                ...h.linkTooltip(),
               ],
             },
           },

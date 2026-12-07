@@ -252,3 +252,6 @@ two.loadTexts([
 assert.deepEqual(two.get().gitlab.map(g => g.path), ['g/b']);
 
 console.log('source-csv.check.js : OK');
+
+// ── Les adresses des instances : inconnues tant qu'aucun manifeste ne les donne ──
+assert.deepEqual(new CsvSource().instances(), { gitlabUrl: null, sonarUrl: null, pipelineUrl: null });

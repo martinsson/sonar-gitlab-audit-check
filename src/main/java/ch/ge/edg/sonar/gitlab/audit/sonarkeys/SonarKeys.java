@@ -1,10 +1,8 @@
-package ch.ge.edg.sonar.gitlab.audit.cli.activity.practices;
+package ch.ge.edg.sonar.gitlab.audit.sonarkeys;
 
 import static ch.ge.edg.sonar.gitlab.audit.text.Text.isBlank;
 import static ch.ge.edg.sonar.gitlab.audit.text.Text.orEmpty;
 
-import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.CiFacts;
-import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.GitlabProject;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,7 +50,7 @@ final class SonarKeys {
    * prédéfinies de GitLab se calculent ici, sans un appel de plus, et la clé résolue est celle que
    * le scanner a réellement envoyée.
    */
-  static void ciKey(CiConfig.Ci ci, GitlabProject p, CiFacts f) {
+  static void ciKey(CiConfig.Ci ci, Repo p, CiFacts f) {
     String firstUnresolved = null;
     for (Pattern pat : SONAR_KEY_CI) {
       Matcher m = pat.matcher(ci.yaml());
@@ -83,7 +81,7 @@ final class SonarKeys {
    * dur — se lirait « clé inconnue » sur tout le parc, alors que c'est précisément le cas où elle
    * est calculable.
    */
-  static String expandPredefined(String raw, GitlabProject p) {
+  static String expandPredefined(String raw, Repo p) {
     String path = orEmpty(p.path());
     String out = raw;
     // CI_PROJECT_NAME est le répertoire du dépôt — le dernier segment du

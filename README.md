@@ -67,11 +67,16 @@ Other entry points:
 
 ```bash
 jbang SonarRank.java --in inventaire.csv --out classement.csv   # Sonar shortlist, no API call
-ci/build-project.sh my/group/project ABC                        # focus on one project (ABC: its Jira key)
+ci/build-project.sh my/group/project ABC                        # focus on one project (ABC: its Jira key, once)
 ```
 
 **Every week, without anyone running it**: a pipeline schedule runs the same chain in GitLab CI and
 publishes the charts on GitLab Pages, with the CSVs already loaded (`ci/build-pages.sh`, `ci/audit-pages.yml`).
+
+**Its GitLab path is enough.** The focus finds the project's Sonar key (in `appariement.csv`, else
+in the CSVs of the usual run, else in the repository's CI or `pom.xml`) and keeps it there. The Jira
+key and the GoCD production pipeline are given once, kept in the same file, and read back every time
+(`jira` and `gocd` columns). `viz/projet.html` shows one button per analysed project.
 
 **Focus on one project: one command.** The focus takes three tools, and `ci/build-project.sh
 group/sub/project [JIRA_KEY]` runs them all into the project's dossier in `public/projets/<path>/`:
@@ -81,8 +86,10 @@ piece (`TOOLS.md`, "One project up close"). Each project keeps its folder:
 analysing another one, or rebuilding the whole report with `ci/build-pages.sh`, leaves it alone, and
 `viz/projet.html` shows it on that project's page (links to the report and the DORA page, its Jira
 project preselected).
-For now this is local: GitLab Pages replaces the whole site at each deployment, so keeping these
-folders there needs the run history of issue #71.
+On GitLab Pages, the same focus runs from the pipeline form: **Run pipeline** on the default
+branch with `AUDIT_PROJECT=group/sub/project` (and optionally `AUDIT_JIRA=ABC`) analyses that
+project alone and keeps the rest of the site; every project the pages show links to that form,
+prefilled (`ci/audit-pages.yml`).
 
 Each tool's `--help` lists its options and ends with more recipes:
 whole-instance runs, longer windows, SonarQube Cloud.
@@ -210,6 +217,10 @@ recomputes `exact` and `derived` too but keeps the hand-made rows. The previous
 file is left as `appariement.csv.bak`. `ProjectMapper.java` is the matcher on
 its own, for any two CSVs: `TOOLS.md`.
 
+The columns `jira` and `gocd` hold a project's Jira key(s) and GoCD production
+pipeline(s), comma-separated. `ProjectKeys` writes them (`ci/build-project.sh`
+runs it) and the next runs keep them, in the weekly report too.
+
 ---
 
 ## Leaving projects out
@@ -267,7 +278,14 @@ front-end checks.
 The **Correspondance** tab holds two full, searchable tables: active GitLab repositories Sonar does not see,
 and Sonar projects no repository carries. Above the first, the chart *Projets actifs sans projet Sonar*
 shows the most active unpaired projects of the selection, 40 at a time ("40 de plus"), coloured by
-whether their CI mentions Sonar (it needs `croisement.csv`). They need `gitlab-actifs-sans-sonar.csv` and
+whether their CI mentions Sonar (it needs `croisement.csv`).
+
+**Links from every project.** Each project mark in the charts and each row of the Correspondance
+tables links to the project in GitLab, to its Sonar dashboard when a Sonar key is known, and to the
+pipeline that analyses it alone. A click on a mark opens GitLab (or Sonar) in a new tab and lists
+the three links above the chart; the tooltip says so. The addresses come from `data/manifest.json`
+(`gitlab_url`, `sonar_url`, `analysis_pipeline_url`, written by `ci/build-pages.sh` from the CI
+variables) and are built in one place, `viz/links.js`; a missing address or key gives no link. They need `gitlab-actifs-sans-sonar.csv` and
 `sonar-sans-gitlab.csv`, written by `CrossAudit` next to `sonar-gitlab.csv`.
 
 The wheel zooms the y axis only; double-click resets. **Exporter une page

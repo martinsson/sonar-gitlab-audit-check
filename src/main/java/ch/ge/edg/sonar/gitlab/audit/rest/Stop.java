@@ -1,5 +1,6 @@
 package ch.ge.edg.sonar.gitlab.audit.rest;
 
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
 import java.io.Serial;
 import org.jspecify.annotations.Nullable;
 
@@ -15,9 +16,9 @@ public final class Stop extends Exception {
     super(message);
   }
 
-  /** La valeur d'une option qui retombe sur une variable d'environnement. */
-  public static String require(@Nullable String value, String env) throws Stop {
-    if (value == null || value.isBlank()) throw new Stop(env + " manquant");
+  /** La valeur d'une option qui retombe sur la variable d'environnement {@code env}. */
+  public static String require(@Nullable String value, Env env) throws Stop {
+    if (value == null || value.isBlank()) throw new Stop(env.variable() + " manquant");
     return value.trim();
   }
 

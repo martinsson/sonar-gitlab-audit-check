@@ -1,6 +1,8 @@
 package ch.ge.edg.sonar.gitlab.audit.cli.shared;
 
 import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
+import ch.ge.edg.sonar.gitlab.audit.runtime.FromEnv;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -12,18 +14,12 @@ import picocli.CommandLine.Option;
  */
 public final class GitlabConnectionOptions {
 
-  @Option(
-      names = "--url",
-      order = 1,
-      defaultValue = "${env:GITLAB_URL}",
-      description = "URL de l'instance GitLab")
+  @FromEnv(Env.GITLAB_URL)
+  @Option(names = "--url", order = 1, description = "URL de l'instance GitLab")
   @Nullable String url;
 
-  @Option(
-      names = "--token",
-      order = 2,
-      defaultValue = "${env:GITLAB_APP_TOKEN}",
-      description = "jeton personnel glpat-... (portée read_api)")
+  @FromEnv(Env.GITLAB_APP_TOKEN)
+  @Option(names = "--token", order = 2, description = "jeton personnel glpat-... (portée read_api)")
   @Nullable String token;
 
   @Option(

@@ -16,9 +16,9 @@ import java.util.function.Function;
 
 /**
  * Runs a picocli command in-process, as {@code main} would minus {@code System.exit}, on a {@link
- * Host} of fixed values: captured streams, no environment, no terminal, no sleep, the given clock
- * (UTC by default) and a working directory with an empty namespace-mapping.yaml and no
- * exclusions.txt. Nothing global is swapped: runs may overlap.
+ * Host} of fixed values: captured streams, no environment unless one is given, no terminal, no
+ * sleep, the given clock (UTC by default) and a working directory with an empty
+ * namespace-mapping.yaml and no exclusions.txt. Nothing global is swapped: runs may overlap.
  */
 public final class Cli {
 
@@ -52,9 +52,27 @@ public final class Cli {
   }
 
   public static Result run(Clock clock, Path workDir, Function<Host, ?> command, String... args) {
+    return run(Map.of(), clock, workDir, command, args);
+  }
+
+  /**
+   * A run whose Host carries {@code env}: the variables of {@link
+   * ch.ge.edg.sonar.gitlab.audit.runtime.Env} the command takes as option defaults.
+   */
+  public static Result run(Map<String, String> env, Function<Host, ?> command, String... args) {
+    return run(env, Clock.systemUTC(), workDir(), command, args);
+  }
+
+  /** The same with its working directory: a command that reads files there and the environment. */
+  public static Result run(
+      Map<String, String> env,
+      Clock clock,
+      Path workDir,
+      Function<Host, ?> command,
+      String... args) {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     ByteArrayOutputStream err = new ByteArrayOutputStream();
-    Host host = host(stream(out), stream(err), clock, workDir);
+    Host host = new Host(stream(out), stream(err), env, clock, pause -> {}, workDir, Terminal.NONE);
     int code = host.commandLine(command.apply(host)).execute(args);
     return new Result(
         code,

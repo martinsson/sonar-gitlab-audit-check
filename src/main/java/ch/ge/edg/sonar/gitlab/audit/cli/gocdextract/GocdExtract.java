@@ -2,6 +2,8 @@ package ch.ge.edg.sonar.gitlab.audit.cli.gocdextract;
 
 import ch.ge.edg.sonar.gitlab.audit.cli.shared.CommaOption;
 import ch.ge.edg.sonar.gitlab.audit.rest.Stop;
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
+import ch.ge.edg.sonar.gitlab.audit.runtime.FromEnv;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Host;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -65,10 +67,12 @@ public class GocdExtract implements Callable<Integer> {
 
   @Mixin CommaOption comma = new CommaOption();
 
-  @Option(names = "--url", defaultValue = "${env:GOCD_URL}", description = "env GOCD_URL")
+  @FromEnv(Env.GOCD_URL)
+  @Option(names = "--url", description = "env GOCD_URL")
   @Nullable String url;
 
-  @Option(names = "--token", defaultValue = "${env:GOCD_TOKEN}", description = "env GOCD_TOKEN")
+  @FromEnv(Env.GOCD_TOKEN)
+  @Option(names = "--token", description = "env GOCD_TOKEN")
   @Nullable String token;
 
   @Option(names = "--insecure", description = "Accepte un certificat auto-signé")

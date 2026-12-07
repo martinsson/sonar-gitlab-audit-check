@@ -2,8 +2,8 @@ package ch.ge.edg.sonar.gitlab.audit.cli.activity.practices;
 
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.AuditedProject;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.CellFormat;
-import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.CiFacts;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
+import ch.ge.edg.sonar.gitlab.audit.sonarkeys.CiFacts;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;

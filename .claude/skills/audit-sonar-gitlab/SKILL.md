@@ -85,7 +85,8 @@ GitLab, Jira, DORA), une commande : `ci/build-project.sh groupe/projet <clé Jir
 chiffres : vérifier qui le reçoit.
 
 Le rapport hebdomadaire (job `pages`, `ci/build-pages.sh`) fait la même chaîne sans LLM dans la CI
-GitLab du client et publie ces pages sur GitLab Pages, réservé aux membres du projet.
+GitLab du client et publie ces pages sur GitLab Pages, réservé aux membres du projet. Chaque projet
+affiché y mène à GitLab, à Sonar (clé connue) et au pipeline qui l'analyse seul (`AUDIT_PROJECT`).
 
 ## Rendre compte
 

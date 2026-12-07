@@ -14,7 +14,8 @@ this file and the rules disagree, the rules decide.
       │
  domain           matching (Sonar ↔ GitLab pairing, with .similarity and .report),
                   exclusions, dora (incl. the commits a GoCD run deployed),
-                  contributors (bots, one person across identities, merge commits)
+                  contributors (bots, one person across identities, merge commits),
+                  sonarkeys (the Sonar key a GitLab repository gives: CI, properties, pom)
       │
  exchange         the contract of the CSV files one command writes and another reads
       │
@@ -42,6 +43,7 @@ date out of a JSON node is the client's job, next to the response (`Gitlab.insta
 | `cli.sonaraudit` | SonarAuditCheck | Sonar inventory, history, trends |
 | `cli.activity` | GitlabActivityAudit | GitLab funnel, one sub-package per stage: `model` (shared records), `inventory`, `commits`, `selection`, `preflight`, `practices`, `report`. The root holds the command and the stage order |
 | `cli.projectreport` | GitLabProjectReport | One project up close: its GitLab piece (`ci/build-project.sh` runs it with Jira and DORA) |
+| `cli.projectkeys` | ProjectKeys | The Sonar, Jira and GoCD keys of one project, from its GitLab path, kept in the mapping |
 | `cli.rank` | SonarRank | Ranking of the Sonar inventory |
 | `cli.mapper` | ProjectMapper | The matcher on its own |
 | `cli.cross` | CrossAudit | Crossing Sonar and GitLab, including the SonarToGitlab wide pass |
@@ -65,6 +67,11 @@ separately: a `Console` (streams, colour, locale) to printers, a `Clock` to what
 time, a `Sleeper` to the HTTP clients. Nothing below a command sees `Host`.
 Tests build it with fixed values.
 
+- The environment variables the tools read (`GITLAB_URL`, `SONAR_TOKEN`, …) are listed once, in
+  `runtime.Env`: name, role, secret or not. An option takes one as its default with
+  `@FromEnv(Env.X)`, which `Host.commandLine` resolves from the Host's `env`, never picocli's
+  `${env:…}` (which calls `System.getenv`); a "X manquant" or "X est requis" message names the
+  variable from `Env` too. EdgeTest fails on `System.getenv` or `${env:` outside `runtime`.
 - No static state other than constants. No I/O in static initialisers.
 - One time zone per run, the clock's. No `now()` without a clock, no sleeping outside the
   sleeper.

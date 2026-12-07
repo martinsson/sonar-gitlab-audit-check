@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Assessed;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.AuditedProject;
-import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.CiFacts;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.GitlabProject;
 import ch.ge.edg.sonar.gitlab.audit.cli.activity.model.Practices;
 import ch.ge.edg.sonar.gitlab.audit.csv.Column;
 import ch.ge.edg.sonar.gitlab.audit.gitlab.Gitlab;
+import ch.ge.edg.sonar.gitlab.audit.sonarkeys.CiFacts;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;

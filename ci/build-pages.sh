@@ -7,6 +7,9 @@
 #   SONAR_URL=... SONAR_TOKEN=... GITLAB_URL=... GITLAB_APP_TOKEN=... ci/build-pages.sh
 #   python3 -m http.server -d public   # then http://localhost:8000 (file:// cannot fetch the CSVs)
 #
+# In GitLab CI, CI_PROJECT_URL and CI_DEFAULT_BRANCH give the pages the link that analyses one
+# project (data/manifest.json, analysis_pipeline_url).
+#
 # Optional variables:
 #   AUDIT_SINCE        activity window in days (--since, default 90)
 #   AUDIT_TOP          deep-pass budget (--top, default 200)
@@ -30,11 +33,13 @@ PUBLIC=${PUBLIC_DIR:-public}
 require_vars SONAR_URL SONAR_TOKEN GITLAB_URL GITLAB_APP_TOKEN
 build_tools
 
-# The site is rebuilt, except projets/: the analyses of one project (ci/build-project.sh) stay.
+# The site is rebuilt, except projets/: the analyses of one project (ci/build-project.sh) stay. So
+# does the published mapping: CrossAudit takes it up again, with the keys and the hand-made pairs.
 rm -rf "$WORK"
-mkdir -p "$PUBLIC"
+mkdir -p "$WORK" "$PUBLIC"
+if [ -f "$PUBLIC/data/appariement.csv" ]; then cp "$PUBLIC/data/appariement.csv" "$WORK/"; fi
 find "$PUBLIC" -mindepth 1 -maxdepth 1 ! -name projets -exec rm -rf {} +
-mkdir -p "$WORK" "$PUBLIC/data"
+mkdir -p "$PUBLIC/data"
 
 exclusions=()
 if [ -n "${AUDIT_EXCLUSIONS:-}" ]; then
@@ -85,12 +90,19 @@ json_list() {
 files=$(json_list sonar-inventaire.csv sonar-inventaire-historique.csv inventaire.csv pratiques.csv \
   croisement.csv sonar-gitlab.csv gitlab-actifs-sans-sonar.csv sonar-sans-gitlab.csv appariement.csv)
 extras=$(json_list croisement-essentiel.csv croisement-derive.csv croisement-non-apparies.csv)
+# The form that runs the analysis of one project (ci/audit-pages.yml, AUDIT_PROJECT): the pages add
+# &var[AUDIT_PROJECT]=<path> to it (viz/links.js). Known only in GitLab CI.
+analysis_pipeline=""
+if [ -n "${CI_PROJECT_URL:-}" ] && [ -n "${CI_DEFAULT_BRANCH:-}" ]; then
+  analysis_pipeline="${CI_PROJECT_URL%/}/-/pipelines/new?ref=$(url_encode "$CI_DEFAULT_BRANCH")"
+fi
 cat >"$PUBLIC/data/manifest.json" <<EOF
 {
   "generated": $(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)"),
   "pipeline": $(json_string "${CI_PIPELINE_URL:-}"),
   "sonar_url": $(json_string "$SONAR_URL"),
   "gitlab_url": $(json_string "$GITLAB_URL"),
+  "analysis_pipeline_url": $(json_string "$analysis_pipeline"),
   "files": $files,
   "extras": $extras
 }

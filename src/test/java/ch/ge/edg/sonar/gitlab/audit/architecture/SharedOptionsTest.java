@@ -1,8 +1,12 @@
 package ch.ge.edg.sonar.gitlab.audit.architecture;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import ch.ge.edg.sonar.gitlab.audit.runtime.Env;
+import ch.ge.edg.sonar.gitlab.audit.runtime.FromEnv;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaCall;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -54,20 +58,22 @@ class SharedOptionsTest {
           .that()
           .resideInAPackage(SHARED)
           .should()
-          .onlyDependOnClassesThat()
-          .resideInAnyPackage(
-              SHARED,
-              "picocli..",
-              "org.jspecify..",
-              "java.lang..",
-              "java.util..",
-              "java.nio.file..",
-              "java.io",
-              ROOT + "matching..",
-              ROOT + "exclusions..",
-              ROOT + "gitlab..",
-              ROOT + "console..",
-              ROOT + "text..")
+          .onlyDependOnClassesThat(
+              resideInAnyPackage(
+                      SHARED,
+                      "picocli..",
+                      "org.jspecify..",
+                      "java.lang..",
+                      "java.util..",
+                      "java.nio.file..",
+                      "java.io",
+                      ROOT + "matching..",
+                      ROOT + "exclusions..",
+                      ROOT + "gitlab..",
+                      ROOT + "console..",
+                      ROOT + "text..")
+                  // The catalogue an option takes its default from, not the Host.
+                  .or(belongToAnyOf(Env.class, FromEnv.class)))
           .because(
               "an option group resolves what the command line said into a value the commands"
                   + " use, nothing else");
