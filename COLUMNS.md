@@ -295,7 +295,10 @@ should not be used, as a ranking.
 **`commits_window` empty versus 0.** Empty means the commits could not be read —
 a 403, or an error — and the project is excluded as *activité non mesurable*.
 Zero means it was read and there was nothing there. Reading a permission gap as
-inactivity would drop exactly the projects most likely to need attention.
+inactivity would drop exactly the projects most likely to need attention. The
+same holds for projects set aside at inventory time (`exclu` = `miroir`,
+`dépôt vide`, …): they are not counted either, and their window columns stay
+empty — *not measured*, never *no activity*.
 
 **A repository whose only activity is Renovate** shows `commits_window = 0` with
 `commits_bots > 0`. That is a finding, not an empty row, and it gets its own
