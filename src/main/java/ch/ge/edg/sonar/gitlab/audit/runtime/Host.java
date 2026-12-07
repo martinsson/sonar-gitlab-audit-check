@@ -29,7 +29,7 @@ import picocli.CommandLine.Help.Ansi;
  * commandes ne le voit. Les tests le construisent avec des valeurs fixes. (Host et pas Runtime : le
  * nom de java.lang.Runtime, qu'il masquerait dans chaque fichier qui l'importe.)
  *
- * @param env les variables d'environnement
+ * @param env les variables d'environnement, complétées des URL de instances.env
  * @param workDir contre quoi se résolvent les fichiers nommés en ligne de commande et les fichiers
  *     par défaut
  */
@@ -81,7 +81,7 @@ public record Host(
     return new Host(
         out,
         err,
-        System.getenv(),
+        InstancesFile.complete(System.getenv(), Path.of(InstancesFile.NAME), err),
         Clock.system(ZoneId.systemDefault()),
         Sleeper.system(),
         // Le répertoire courant, laissé relatif : un fichier par défaut s'affiche comme on le

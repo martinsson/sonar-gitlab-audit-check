@@ -3,9 +3,30 @@
 # defines functions: `build_tools` builds the tools once with the Maven wrapper (TOOLS.md, "Running
 # without JBang") unless AUDIT_CP is already the classpath of tools built, and `tool` runs one.
 
-# Fails with the list of the variables in "$@" that are empty or unset.
+# The URLs of the instances may be kept in instances.env, one NAME=value per line (not tracked; see
+# instances.env.example). A variable already set wins. As runtime.InstancesFile does for the tools.
+load_instances() {
+  local line name value
+  [ -f instances.env ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line//$'\r'/}
+    name=${line%%=*}
+    name=${name//[[:space:]]/}
+    case "$name" in
+    GITLAB_URL | SONAR_URL | JIRA_URL | GOCD_URL) ;;
+    *) continue ;;
+    esac
+    value=${line#*=}
+    value=${value#"${value%%[![:space:]]*}"}
+    value=${value%"${value##*[![:space:]]}"}
+    if [ -z "${!name:-}" ] && [ -n "$value" ]; then export "$name=$value"; fi
+  done <instances.env
+}
+
+# Fails with the list of the variables in "$@" that are empty or unset, once instances.env is read.
 require_vars() {
   local missing="" v
+  load_instances
   for v in "$@"; do
     [ -n "${!v:-}" ] || missing="$missing $v"
   done
