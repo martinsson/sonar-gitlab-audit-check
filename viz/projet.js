@@ -39,7 +39,7 @@ const Page = {
 
   render() {
     this.renderFiles();
-    this.idx = buildIndex(source.get());
+    this.idx = buildIndex(source.get(), analysedPaths());
     this.fromHash();
   },
 
@@ -95,6 +95,7 @@ const Page = {
       main.append(jiraProjectPage(this.selected.slice(2)));
       return;
     }
+    if (!this.selected && analysedPaths().length) main.append(analysedSection(analysedPaths()));
     if (!this.selected && jira) main.append(jiraOverviewSection(jira));
     if (!this.idx || !this.idx.nodes.size) {
       if (jira) return;
@@ -142,7 +143,7 @@ const store = {
 
 // ── Index : nœuds, appariements, lignes de chaque fichier ──────────────────
 
-function buildIndex(d) {
+function buildIndex(d, analysed) {
   const nodes = new Map();
   const node = (kind, id, name) => {
     if (!id) return;
@@ -169,6 +170,8 @@ function buildIndex(d) {
     node('s', r.key);
   }
   for (const r of d.etendu || []) { node('s', r.sonarKey, r.sonarName); node('g', r.gitlabPath); }
+  // Un projet analysé seul a sa fiche même quand aucun inventaire ne le connaît.
+  for (const path of analysed) node('g', path);
 
   // Les appariements, d'où qu'ils viennent ; le plus sûr l'emporte, et un
   // « rejete » posé à la main dans les appariements corrigés les annule tous.
@@ -235,10 +238,28 @@ function relation(sonar, gitlab, truncated) {
 
 // ── Sections ───────────────────────────────────────────────────────────────
 
-/** Les analyses ciblées (ci/build-project.sh) des projets GitLab de la fiche, si la source en a. */
+/** Les analyses ciblées (ci/build-project.sh), si la source en a. */
+function analyses() {
+  return typeof source.projectAnalyses === 'function' ? source.projectAnalyses() : [];
+}
+
+function analysedPaths() {
+  return analyses().map(a => a.path);
+}
+
+function analysedSection(paths) {
+  const ul = el('ul');
+  for (const path of paths) {
+    const li = el('li');
+    li.append(ficheLink(`g:${path}`, path));
+    ul.append(li);
+  }
+  return section('Projets analysés', ul);
+}
+
+/** Les analyses ciblées des projets GitLab de la fiche. */
 function targetedAnalyses(paths) {
-  if (typeof source.projectAnalysis !== 'function') return [];
-  return paths.map(p => source.projectAnalysis(p)).filter(Boolean);
+  return analyses().filter(a => paths.includes(a.path));
 }
 
 function targetedSection(analyses) {
