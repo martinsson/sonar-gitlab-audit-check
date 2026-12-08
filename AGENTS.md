@@ -47,8 +47,11 @@ Les skills de revue viennent d'une bibliothèque générique ; ce qui suit est p
 l'emporte sur elle.
 
 - **Critical** : un appel qui modifie Sonar, GitLab, Jira ou GoCD (PUT, DELETE, PATCH, POST REST,
-  mutation GraphQL ; le POST des requêtes GraphQL de lecture dans `Gitlab.java` est normal) ; une
-  donnée client ou un jeton dans le code, les tests, la doc, un commit ou la PR.
+  mutation GraphQL ; le POST des requêtes GraphQL de lecture dans `Gitlab.java` est normal). Une seule
+  exception, autorisée par le propriétaire : `ci/run-store-packages.sh` dépose les données de chaque
+  run dans le registre de paquets du projet d'audit lui-même ;
+- **Critical** aussi : une donnée client ou un jeton dans le code, les tests, la doc, un commit ou
+  la PR.
 - **Major** : une colonne de CSV renommée ou déplacée sans ses lecteurs (`exchange`, `viz/`) ni
   `COLUMNS.md` ; une option de ligne de commande changée sans son `--help`, `README.md` ou
   `TOOLS.md` ; une CI changée sur GitHub sans son pendant dans `.gitlab-ci.yml`, ni raison donnée.
