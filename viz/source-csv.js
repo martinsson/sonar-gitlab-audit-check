@@ -256,10 +256,17 @@ const CSV_FILL_KEYS = {
   appariement: r => r.gitlabPath,
 };
 
-/** `rows`, puis les lignes d'`extra` dont l'identité n'est pas déjà dans `rows`. */
-function csvFill(kind, rows, extra) {
-  const known = new Set(rows.map(CSV_FILL_KEYS[kind]));
-  return [...rows, ...extra.filter(r => !known.has(CSV_FILL_KEYS[kind](r)))];
+/**
+ * `rows`, puis les lignes d'`extra` dont l'identité n'est pas déjà dans `rows`. Une exception :
+ * l'inventaire GitLab du rapport liste aussi les projets qu'il n'a pas mesurés, sans leurs commits ;
+ * pour ceux qui ne sont pas dans `measured`, la ligne du dossier le remplace.
+ */
+function csvFill(kind, rows, extra, measured) {
+  const id = CSV_FILL_KEYS[kind];
+  const replaced = new Set(kind === 'gitlab' ? extra.map(id).filter(p => !measured.has(p)) : []);
+  const kept = rows.filter(r => !replaced.has(id(r)));
+  const known = new Set(kept.map(id));
+  return [...kept, ...extra.filter(r => !known.has(id(r)))];
 }
 
 /** `before` puis `after`, sans doublon de clé ; `process` seulement si les deux l'ont. */
@@ -381,7 +388,9 @@ class CsvSource {
   loadTexts(items, dossiers = [], fill = this._fill) {
     const batch = new Set();
     const all = [...items, ...dossiers.map(d => ({ ...d, dossier: true }))];
+    let measured = null; // les projets dont le rapport a les pratiques, avant tout dossier
     for (const { name, text: raw, dossier } of all) {
+      if (dossier && !measured) measured = new Set((this._typed.pratiques || []).map(r => r.path));
       const text = raw.replace(/^﻿/, '');
       if (/\.ya?ml$/i.test(name)) {
         const parser = csvStructureParser();
@@ -397,7 +406,7 @@ class CsvSource {
       if (filling && !(fill && CSV_FILL_KEYS[kind])) continue;
       const merge = batch.has(kind) && CSV_MERGE_KEYS[kind];
       const added = filling && this._typed[kind];
-      if (added) this._typed[kind] = csvFill(kind, this._typed[kind], rows);
+      if (added) this._typed[kind] = csvFill(kind, this._typed[kind], rows, measured);
       else this._typed[kind] = merge ? csvMerge(kind, this._typed[kind], rows) : rows;
       this._files[kind] = merge || added ? `${this._files[kind]}, ${name}` : name;
       batch.add(kind);

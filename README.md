@@ -79,13 +79,12 @@ ci/build-project.sh my/group/project                            # focus on one p
 **Every week, without anyone running it**: a pipeline schedule runs the same chain in GitLab CI and
 publishes the charts on GitLab Pages, with the CSVs already loaded (`ci/build-pages.sh`, `ci/audit-pages.yml`).
 
-**Focus on one project: one command.** The focus takes three tools, and `ci/build-project.sh
+**Focus on one project: one command.** The focus takes several tools, and `ci/build-project.sh
 group/sub/project` runs them all into the project's dossier in `public/projets/<path>/`:
 `GitLabProjectReport`, `JiraExtract --project` over 90 days (when the project mapping,
 `mapping-projets.csv`, gives its Jira keys), and `DoraProject` over 365 days, with the GoCD pipelines
-the mapping gives; a piece that fails is noted and the others kept. When the whole report has no
-practices for the project, the folder also gets its activity, practices, Sonar side and crossing
-(`SONAR_URL` / `SONAR_TOKEN`). Run one of the tools alone only for that one
+the mapping gives; a piece that fails is noted and the others kept. A project the whole report has
+not measured is measured too (`TOOLS.md`). Run one of the tools alone only for that one
 piece (`TOOLS.md`, "One project up close"). Each project keeps its folder:
 analysing another one, or rebuilding the whole report with `ci/build-pages.sh`, leaves it alone, and
 `viz/projet.html` shows it on that project's page (links to the report and the DORA page, its Jira

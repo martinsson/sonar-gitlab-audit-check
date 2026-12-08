@@ -205,7 +205,7 @@ read as zero. The method is in `ANALYSIS.md`.
 
 ## One project up close: `ci/build-project.sh`
 
-A focus on one project takes three tools; one command runs them, into a folder of its own:
+A focus on one project takes several tools; one command runs them, into a folder of its own:
 
 ```bash
 GITLAB_URL=... GITLAB_APP_TOKEN=... JIRA_URL=... JIRA_TOKEN=... GOCD_URL=... GOCD_TOKEN=... \
@@ -220,20 +220,23 @@ python3 -m http.server -d public                     # then projet.html#g:group/
 | The four DORA measures | `DoraProject --days 365` (`dora/README.md`) | `dora/dora.html` |
 | Activity and practices, if the whole report lacks them | `GitlabActivityAudit --only <path> --deep` | `inventaire.csv`, `pratiques.csv` |
 | Its Sonar project, if the whole report lacks it | `SonarAuditCheck --only <keys>` | `sonar-inventaire*.csv` |
-| The pair, for the same projects | `CrossAudit` | `croisement.csv`, `appariement.csv` |
+| The pair, for the same projects | `CrossAudit` | `croisement.csv` (and `appariement.csv`: the pairs the mapping or a human gave) |
 
 **What the whole report lacks.** The script looks for the project in `public/data/pratiques.csv`.
 When it is there, none of the last three rows runs: the project's page already reads the report.
 When it is not (outside the deep-analysis selection, created since, or no report at all), the project
 is measured alone, without the funnel's recency, floor, quotas or exclusion list, and the folder gets
 those files. The report's own files are read, never written. On the project's page, a folder only
-fills what the report does not have: once a later report measures the project, its lines win. The
-overview page ignores these files, so its figures do not move.
+fills what the report does not have: once a later report measures the project, its lines win. One
+exception: the report's `inventaire.csv` also lists projects it did not measure, without their
+commits, and for those the folder's line replaces it. The overview page ignores these files, so its
+figures do not move.
 
 The Sonar keys are the mapping's, else the ones the CI and the pom declare. Sonar is read
 (`SONAR_URL`, `SONAR_TOKEN`) only when the report's inventory does not know them; without any key,
-the crossing uses the report's inventory (DevOps binding, names). A name suggestion made for one
-project alone has no rival projects to be compared with: check it before confirming it.
+the crossing uses the report's inventory (DevOps binding, names). A name suggestion in
+`croisement.csv` made for one project alone has no rival projects to be compared with: check it
+before writing it in the mapping's `sonar` column.
 
 The script's header lists its variables (each tool's window, `DORA_TAG_PATTERN`, `JIRA_INSECURE`).
 The Sonar keys, Jira keys and GoCD pipelines are not in the GitLab data: they are written by hand in

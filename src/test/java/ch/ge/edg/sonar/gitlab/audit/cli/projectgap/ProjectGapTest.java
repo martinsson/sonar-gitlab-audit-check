@@ -88,6 +88,15 @@ class ProjectGapTest {
   }
 
   @Test
+  void readsNothingWhenTheReportKnowsEveryMappedKey() throws IOException {
+    global("sonar-inventaire.csv", "key;ncloc\napp-front;10\napp-back;20\n");
+
+    Cli.Result r = afterMeasure(measured("", ""), "app-front,app-back");
+
+    assertThat(r.out()).isEqualTo("sonar=\n");
+  }
+
+  @Test
   void thePairIsWrittenWithThePathAsGitlabSpellsIt() throws IOException {
     Path pratiques =
         Files.writeString(dir.resolve("pratiques.csv"), "path;cle_sonar;cle_pom\nGroup/App;;\n");

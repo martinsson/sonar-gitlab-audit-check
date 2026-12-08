@@ -63,7 +63,7 @@ Sortie dans `public/projets/<groupe/projet>/` (git-ignoré) :
 | Rapport GitLab (commits, bus factor, MR) | `GitLabProjectReport` | `rapport.txt` |
 | Tickets Jira (travail reçu, cycle, versions) | `JiraExtract` | `jira-tickets.csv`, `jira-transitions.csv`, `jira-versions.csv` |
 | DORA (4 mesures) | `DoraProject` | `dora/dora.html` (page autonome) |
-| Activité, pratiques, Sonar, croisement : **seulement si absents** du rapport d'ensemble | `GitlabActivityAudit --only`, `SonarAuditCheck --only`, `CrossAudit` | `inventaire.csv`, `pratiques.csv`, `sonar-inventaire.csv`, `croisement.csv` |
+| Activité, pratiques, Sonar, croisement : **seulement si absents** du rapport d'ensemble | `GitlabActivityAudit --only`, `SonarAuditCheck --only`, `CrossAudit` | `inventaire.csv`, `pratiques.csv`, `sonar-inventaire*.csv`, `croisement.csv`, `appariement.csv` |
 | Ce qui a été fait, et ce qui a échoué | le script | `manifest.json` |
 
 - Chaque projet a son dossier. Analyser un autre projet, ou reconstruire le rapport d'ensemble
@@ -86,8 +86,8 @@ python -m http.server 8000 -d public      # en file:// la page ne peut pas lire 
 - Plus besoin de copier les `jira-*.csv` dans `public/data/` : les pages chargent tous les
   dossiers de `public/projets/`.
 - **Sur GitLab Pages**, sans rien lancer en local : Build → Pipelines → Run pipeline sur la branche
-  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet`. Les clés Jira et les
-  pipelines GoCD viennent de la variable `AUDIT_MAPPING` (`TOOLS.md`, « One project up close »).
+  par défaut du projet de l'audit, avec `AUDIT_PROJECT=groupe/projet`. Les clés Sonar et Jira et
+  les pipelines GoCD viennent de la variable `AUDIT_MAPPING` (`TOOLS.md`, « One project up close »).
   Seul ce projet est analysé, le reste du site est gardé. Chaque projet affiché par les pages a un
   lien « Analyser » vers ce formulaire déjà rempli (`ci/audit-pages.yml`).
 

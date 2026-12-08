@@ -266,6 +266,12 @@ fiche.loadTexts(whole, folder, true);
 assert.deepEqual(fiche.get().pratiques.map(r => [r.path, r.commitsWindow]), [['g/a', 10], ['g/b', 3]]);
 assert.deepEqual(fiche.get().historique.map(r => [r.key, r.violations]), [['k:a', 1], ['k:b', 2], ['k:b', 4]]);
 assert.deepEqual(fiche.get().croisement.map(r => r.projet), ['g/b']);   // le rapport n'en avait pas
+// L'inventaire du rapport liste aussi les projets non mesurés : la ligne du dossier les remplace
+const listed = new CsvSource();
+listed.loadTexts(
+  [...whole, { name: 'inventaire.csv', text: 'path;selectionne;commits_window\ng/a;true;10\ng/b;false;\n' }],
+  [{ name: 'inventaire.csv', text: 'path;selectionne;commits_window\ng/a;true;99\ng/b;true;3\n' }], true);
+assert.deepEqual(listed.get().gitlab.map(r => [r.path, r.commitsWindow]), [['g/a', 10], ['g/b', 3]]);
 const overview = new CsvSource();
 overview.loadTexts(whole, folder, false);
 assert.deepEqual(overview.get().pratiques.map(r => r.path), ['g/a']);   // ses chiffres ne bougent pas
