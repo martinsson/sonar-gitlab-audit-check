@@ -161,7 +161,8 @@ run restores it too, to keep the project folders. The rules and the reasons are 
 After `pages`, the job `archive` keeps the data of that run (`ci/archive-run.sh`) in the project's
 package registry: Deploy → Package registry, packages `audit-report` (whole report) and
 `audit-project.<group>.<name>` (one project), one version per run, named by date and pipeline. It
-needs no variable of its own. These are client data: the job fails unless the project is private.
+needs no variable of its own. These are client data, shared inside the organisation only: the job
+fails unless the project is private or internal.
 Check once on the instance:
 
 - Settings → General → Visibility: "Allow anyone to pull from package registry" is off;

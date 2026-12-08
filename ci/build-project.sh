@@ -38,7 +38,7 @@
 #   AUDIT_CP           classpath of tools already built (skips the Maven build)
 #
 # Tokens come from the environment and are never printed. The output is client data: never commit
-# it, and publish it only where access is limited to the project's members.
+# it, and publish it only inside the client's organisation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -152,12 +152,24 @@ class RunArchiveScriptTest {
   }
 
   @Test
-  void nothingIsUploadedFromAProjectThatIsNotPrivate() throws Exception {
+  void anInternalProjectKeepsItsRuns() throws Exception {
     try (FakeHttpServer gitlab = new FakeHttpServer()) {
+      gitlab.onPrefix("/api/v4/", r -> Response.status(201, "{}"));
+
       Ran ran = upload(gitlab, "internal");
 
+      assertThat(ran.exit()).isZero();
+      assertThat(gitlab.requests()).hasSize(1);
+    }
+  }
+
+  @Test
+  void nothingIsUploadedFromAPublicProject() throws Exception {
+    try (FakeHttpServer gitlab = new FakeHttpServer()) {
+      Ran ran = upload(gitlab, "public");
+
       assertThat(ran.exit()).isEqualTo(1);
-      assertThat(ran.output()).contains("this project is internal");
+      assertThat(ran.output()).contains("this project is public");
       assertThat(gitlab.requests()).isEmpty();
     }
   }
@@ -165,8 +177,10 @@ class RunArchiveScriptTest {
   /** What a function of ci/tools.sh prints for one value. */
   private String tools(String function, String value) throws IOException, InterruptedException {
     Path log = tmp.resolve("log");
-    ProcessBuilder bash =
-        new ProcessBuilder(BASH, "-c", ". ci/tools.sh; " + function + " \"$VALUE\"");
+    // From a file: on Windows, Java loses the quotes inside an argument such as that of bash -c.
+    Path script = tmp.resolve("call.sh");
+    Files.writeString(script, ". ci/tools.sh\n" + function + " \"$VALUE\"\n");
+    ProcessBuilder bash = new ProcessBuilder(BASH, forBash(script));
     bash.environment().put("VALUE", value);
     int exit = bash.redirectErrorStream(true).redirectOutput(log.toFile()).start().waitFor();
     assertThat(exit).isZero();

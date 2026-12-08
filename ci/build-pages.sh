@@ -20,7 +20,7 @@
 #   PUBLIC_DIR         the site (default public)
 #
 # Tokens come from the environment and are never printed. The output is client data: publish it
-# only where Pages access is limited to the project's members, and never commit it.
+# only inside the client's organisation, and never commit it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
