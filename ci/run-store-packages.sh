@@ -13,11 +13,14 @@
 store_save() {
   local kind=$1 id=$2 dir=$3 archive size url status
   require_vars CI_API_V4_URL CI_PROJECT_ID CI_PROJECT_VISIBILITY CI_JOB_TOKEN
-  # Client data: on an internal or public project, people who are not its members could download it.
-  [ "$CI_PROJECT_VISIBILITY" = private ] || {
-    echo "Not archived: this project is $CI_PROJECT_VISIBILITY, and a run is only kept in a private one." >&2
+  # Client data, shared inside the organisation only: a public project would let it out.
+  case "$CI_PROJECT_VISIBILITY" in
+  private | internal) ;;
+  *)
+    echo "Not archived: this project is $CI_PROJECT_VISIBILITY, and a run is only kept in a private or internal one." >&2
     return 1
-  }
+    ;;
+  esac
   archive=$dir.tar.gz
   tar -czf "$archive" -C "$dir" .
   size=$(wc -c <"$archive" | tr -d ' ')
