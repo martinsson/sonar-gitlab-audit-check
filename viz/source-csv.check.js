@@ -251,6 +251,32 @@ two.loadTexts([
 ]);
 assert.deepEqual(two.get().gitlab.map(g => g.path), ['g/b']);
 
+// ── Les dossiers de projets ne font que combler le rapport d'ensemble, et seulement sur la fiche ──
+const whole = [
+  { name: 'pratiques.csv', text: 'path;ci_sonar;commits_window\ng/a;true;10\n' },
+  { name: 'sonar-inventaire-historique.csv', text: 'key;date;violations\nk:a;2026-01-01;1\n' },
+];
+const folder = [
+  { name: 'pratiques.csv', text: 'path;ci_sonar;commits_window\ng/a;false;99\ng/b;false;3\n' },
+  { name: 'sonar-inventaire-historique.csv', text: 'key;date;violations\nk:a;2026-02-01;9\nk:b;2026-02-01;2\nk:b;2026-03-01;4\n' },
+  { name: 'croisement.csv', text: 'projet;confiance\ng/b;none\n' },
+];
+const fiche = new CsvSource();
+fiche.loadTexts(whole, folder, true);
+assert.deepEqual(fiche.get().pratiques.map(r => [r.path, r.commitsWindow]), [['g/a', 10], ['g/b', 3]]);
+assert.deepEqual(fiche.get().historique.map(r => [r.key, r.violations]), [['k:a', 1], ['k:b', 2], ['k:b', 4]]);
+assert.deepEqual(fiche.get().croisement.map(r => r.projet), ['g/b']);   // le rapport n'en avait pas
+// L'inventaire du rapport liste aussi les projets non mesurés : la ligne du dossier les remplace
+const listed = new CsvSource();
+listed.loadTexts(
+  [...whole, { name: 'inventaire.csv', text: 'path;selectionne;commits_window\ng/a;true;10\ng/b;false;\n' }],
+  [{ name: 'inventaire.csv', text: 'path;selectionne;commits_window\ng/a;true;99\ng/b;true;3\n' }], true);
+assert.deepEqual(listed.get().gitlab.map(r => [r.path, r.commitsWindow]), [['g/a', 10], ['g/b', 3]]);
+const overview = new CsvSource();
+overview.loadTexts(whole, folder, false);
+assert.deepEqual(overview.get().pratiques.map(r => r.path), ['g/a']);   // ses chiffres ne bougent pas
+assert.equal(overview.get().croisement, null);
+
 // ── Les adresses des instances : inconnues tant qu'aucun manifeste ne les donne ──
 assert.deepEqual(new CsvSource().instances(), { gitlabUrl: null, sonarUrl: null, pipelineUrl: null });
 

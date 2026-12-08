@@ -77,6 +77,8 @@ public final class Inventory {
 
   private List<JsonNode> fetch(List<Ignored> ignored) throws IOException {
     String archived = scope.includeArchived ? null : "false";
+    String only = scope.only;
+    if (only != null) return fromPaths(List.of(only), ignored);
     Path file = scope.projectsFile;
     if (file != null) return fromFile(file, ignored);
     return gitlab.paged(
@@ -90,6 +92,10 @@ public final class Inventory {
             .map(String::trim)
             .filter(l -> !l.isEmpty() && !l.startsWith("#"))
             .toList();
+    return fromPaths(paths, ignored);
+  }
+
+  private List<JsonNode> fromPaths(List<String> paths, List<Ignored> ignored) {
     List<RestResponse> rs =
         gitlab.map(
             paths,
@@ -106,11 +112,18 @@ public final class Inventory {
 
   private @Nullable String exclusionReason(GitlabProject p, Exclusions exclusions) {
     GitlabProject.Repository repo = p.repository();
+    // Un projet visé se mesure : seul ce qui n'a rien à lire l'écarte encore.
+    if (scope.targeted()) return unreadable(repo);
     if (exclusions.match(p.path()) != null) return GitlabInventory.EXCLUSION_LIST;
     if (repo.archived() && !scope.includeArchived) return GitlabInventory.ARCHIVED;
     if (repo.empty()) return GitlabInventory.EMPTY;
     if (repo.mirror()) return GitlabInventory.MIRROR;
     if (isUndivergedFork(p)) return GitlabInventory.UNDIVERGED_FORK;
+    return unreadable(repo);
+  }
+
+  private static @Nullable String unreadable(GitlabProject.Repository repo) {
+    if (repo.empty()) return GitlabInventory.EMPTY;
     if (isBlank(repo.defaultBranch())) return GitlabInventory.NO_DEFAULT_BRANCH;
     return null;
   }

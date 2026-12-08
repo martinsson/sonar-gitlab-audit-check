@@ -83,6 +83,10 @@ final class ActivityAudit {
                   + " sont requis (variables d'env ou --url/--token).");
       return 2;
     }
+    if (settings.scope().contradictory()) {
+      out.err().println("--only et --projects ne se combinent pas.");
+      return 2;
+    }
     Gitlab gitlab = new Gitlab(connection.get(), GitlabWarnings.onOutput(out), sleeper);
     Funnel funnel = Funnel.start(settings.funnel(), clock);
     Outputs outputs = settings.output().resolve();
@@ -101,10 +105,15 @@ final class ActivityAudit {
       screen.say("\n  Aucun projet dans le périmètre. Rien à faire.", YELLOW);
       return 1;
     }
-    FunnelResult result = FunnelStages.run(gitlab, report, funnel, census.all());
+    boolean targeted = settings.scope().targeted();
+    FunnelResult result =
+        targeted
+            ? FunnelStages.targeted(gitlab, funnel, census.all())
+            : FunnelStages.run(gitlab, report, funnel, census.all());
     write(outputs, result.projects(), report);
     if (outputs.deep()) new DeepPass(gitlab, screen, instance.get(), funnel).run(outputs, result);
-    new Summary(gitlab, screen, funnel, outputs).print(result);
+    // La synthèse compte un entonnoir : un projet visé n'en a pas traversé.
+    if (!targeted) new Summary(gitlab, screen, funnel, outputs).print(result);
     return 0;
   }
 

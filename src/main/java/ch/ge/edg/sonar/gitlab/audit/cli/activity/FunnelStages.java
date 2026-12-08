@@ -19,6 +19,12 @@ final class FunnelStages {
 
   private FunnelStages() {}
 
+  /** Pour --only : les commits comptés, puis le projet retenu sans qu'aucune étape ne l'écarte. */
+  static FunnelResult targeted(Gitlab gitlab, Funnel funnel, List<AuditedProject> inventory) {
+    List<AuditedProject> counted = new CommitActivity(gitlab, funnel).count(inventory);
+    return new FunnelResult(Selection.targeted(counted), 0);
+  }
+
   /** Chaque projet exclu, ou sélectionné avec son motif. */
   static FunnelResult run(
       Gitlab gitlab, FunnelReport report, Funnel funnel, List<AuditedProject> inventory) {

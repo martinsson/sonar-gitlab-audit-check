@@ -5,12 +5,12 @@
 #
 #   GITLAB_URL=... GITLAB_APP_TOKEN=... ci/build-project.sh group/sub/project
 #
-# Only the GitLab path is given. The project's Jira keys and GoCD pipelines come from the project
-# mapping, maintained by hand: $AUDIT_MAPPING, else mapping-projets.csv at the repository root, with
-# the columns gitlab, sonar, jira, gocd (one value per cell, several lines for several values; sonar
-# is not read yet), and optionally deploiement, a value of DoraProject --deploy-mapping (empty:
-# auto). Reading Jira and GoCD also needs JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without a
-# mapping, or for a project it does not list, the analysis uses GitLab alone.
+# Only the GitLab path is given. The project's Sonar keys, Jira keys and GoCD pipelines come from the
+# project mapping, maintained by hand: $AUDIT_MAPPING, else mapping-projets.csv at the repository
+# root, with the columns gitlab, sonar, jira, gocd (one value per cell, several lines for several
+# values), and optionally deploiement, a value of DoraProject --deploy-mapping (empty: auto). Reading
+# Jira and GoCD also needs JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without a mapping, or for
+# a project it does not list, nothing is read from Jira or GoCD.
 #   (on Windows, from Git Bash)
 #   python3 -m http.server -d public   # then http://localhost:8000/projet.html
 #
@@ -19,6 +19,12 @@
 #   rapport.txt        GitLabProjectReport: cadence, contributors, merge requests, findings
 #   jira-*.csv         JiraExtract --project <keys>: tickets, status changes, versions
 #   dora/dora.html     DoraProject: the four DORA measures, a page of its own
+#   and, only when the whole report ($PUBLIC_DIR/data/, read and never written) has no practices for
+#   the project:
+#   inventaire.csv, pratiques.csv  GitlabActivityAudit --only: activity and practices
+#   sonar-inventaire*.csv          SonarAuditCheck --only: when the report lacks its Sonar project
+#   croisement.csv                 CrossAudit: the project against its Sonar project
+#   appariement.csv                ProjectGap: the pairs the mapping or a human gave, if any
 #   manifest.json      the project, the Jira keys, when, the files, and the pieces that failed
 # and public/projets/index.json lists every project folder, for the pages to find them. The script
 # copies the pages (viz/) too: projet.html lists the folder and shows it on that project's page, with
@@ -34,6 +40,8 @@
 #   DORA_TAG_PATTERN   release tags that count as deployments (default: DoraProject's, vYYYYMMDD)
 #   JIRA_INSECURE      true: accept the self-signed certificate of Jira (JiraExtract, DoraProject)
 #   AUDIT_MAPPING      the project mapping (a CI/CD variable of type File)
+#   AUDIT_SINCE, AUDIT_GITLAB_ARGS, AUDIT_SONAR_ARGS  as for the whole report (ci/build-pages.sh)
+#   SONAR_URL, SONAR_TOKEN  read only when the report lacks the project's Sonar side
 #   PUBLIC_DIR         the site (default public)
 #   AUDIT_CP           classpath of tools already built (skips the Maven build)
 #
@@ -66,6 +74,7 @@ if [ -n "${AUDIT_MAPPING:-}" ] && [ ! -f "$AUDIT_MAPPING" ]; then
 fi
 build_tools
 
+sonar=""
 jira=""
 gocd=""
 deploy=""
@@ -74,13 +83,14 @@ if [ -f "$mapping" ]; then
   resources=$(tool projectmapping.ProjectResources --mapping "$mapping" --gitlab-project "$path")
   while IFS='=' read -r name value; do
     case "$name" in
+    sonar) sonar=$value ;;
     jira) jira=$value ;;
     gocd) gocd=$value ;;
     deploiement) deploy=$value ;;
     esac
   done <<<"${resources//$'\r'/}"
 else
-  echo "No project mapping ($mapping): GitLab only." >&2
+  echo "No project mapping ($mapping): no Jira, no GoCD." >&2
 fi
 
 PUBLIC=${PUBLIC_DIR:-public}
@@ -131,6 +141,71 @@ step "DoraProject: $path"
 tool doraproject.DoraProject --gitlab-project "$path" --days "${DORA_DAYS:-365}" --out-dir "$OUT/dora" \
   "${dora_args[@]+"${dora_args[@]}"}" "${tags[@]+"${tags[@]}"}" || failed+=(DoraProject)
 
+# The Sonar side of a project just measured, and the crossing of the two.
+cross_project() {
+  local read_keys inventory="$PUBLIC/data/sonar-inventaire.csv"
+  read_keys=$(tool projectgap.ProjectGap --data "$PUBLIC/data" --gitlab-project "$path" \
+    --pratiques "$OUT/pratiques.csv" --sonar="$sonar" --appariement "$OUT/appariement.csv") || {
+    failed+=(ProjectGap)
+    return
+  }
+  read_keys=${read_keys//$'\r'/}
+  read_keys=${read_keys#sonar=}
+  if [ -n "$read_keys" ]; then
+    if [ -n "${SONAR_URL:-}" ] && [ -n "${SONAR_TOKEN:-}" ]; then
+      step "SonarAuditCheck: $read_keys"
+      tool sonaraudit.SonarAuditCheck --only "$read_keys" --csv "$OUT/sonar-inventaire.csv" \
+        --color never "${sonar_args[@]+"${sonar_args[@]}"}" || failed+=(SonarAuditCheck)
+      # A header alone: no project has these keys, the report's inventory may still pair by name.
+      if [ -f "$OUT/sonar-inventaire.csv" ] && [ "$(wc -l <"$OUT/sonar-inventaire.csv")" -gt 1 ]; then
+        inventory="$OUT/sonar-inventaire.csv"
+      else
+        rm -f "$OUT/sonar-inventaire.csv"
+      fi
+    else
+      echo "Sonar not read: SONAR_URL / SONAR_TOKEN missing (key(s) $read_keys)." >&2
+      failed+=(Sonar)
+    fi
+  fi
+  if [ ! -f "$inventory" ]; then
+    echo "No Sonar project to cross with: no crossing." >&2
+    return
+  fi
+  step "CrossAudit: $path"
+  # Copies, in a folder without inventaire.csv: CrossAudit rewrites the pairing file it is given, and
+  # with the GitLab inventory beside it would report every other Sonar project as having no repository.
+  mkdir -p "$work/cross"
+  cp "$OUT/pratiques.csv" "$work/cross/"
+  [ ! -f "$OUT/appariement.csv" ] || cp "$OUT/appariement.csv" "$work/cross/"
+  tool cross.CrossAudit --sonar "$inventory" --gitlab "$work/cross/pratiques.csv" \
+    --out "$OUT/croisement.csv" --color never || failed+=(CrossAudit)
+}
+
+# Unquoted on purpose, as ci/build-pages.sh does: extra options are split on spaces.
+read -r -a sonar_args <<<"${AUDIT_SONAR_ARGS:-}"
+read -r -a gitlab_args <<<"${AUDIT_GITLAB_ARGS:-}"
+[ -n "${AUDIT_SINCE:-}" ] && gitlab_args+=(--since "$AUDIT_SINCE")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+step "Whole report: $path"
+gap=$(tool projectgap.ProjectGap --data "$PUBLIC/data" --gitlab-project "$path") || failed+=(ProjectGap)
+echo "${gap:-}"
+if [ "${gap//$'\r'/}" = "pratiques=absentes" ]; then
+  step "GitlabActivityAudit: $path"
+  if tool activity.GitlabActivityAudit --only "$path" --deep --out-dir "$work/gitlab" --color never \
+    "${gitlab_args[@]+"${gitlab_args[@]}"}"; then
+    cp "$work/gitlab/inventaire.csv" "$OUT/"
+    if [ -f "$work/gitlab/pratiques.csv" ]; then
+      cp "$work/gitlab/pratiques.csv" "$OUT/"
+      cross_project
+    else
+      echo "Nothing to measure in $path: the exclu column of inventaire.csv says why." >&2
+    fi
+  else
+    failed+=(GitlabActivityAudit)
+  fi
+fi
+
 files=""
 sep=""
 for f in "$OUT"/*.csv; do
@@ -161,6 +236,9 @@ cat >"$OUT/manifest.json" <<EOF
   "tool_commit": $(json_string "${CI_COMMIT_SHA:-}"),
   "options": {
     "report_days": $(json_string "${REPORT_DAYS:-}"),
+    "since": $(json_string "${AUDIT_SINCE:-}"),
+    "sonar_args": $(json_string "$(without_secrets "${AUDIT_SONAR_ARGS:-}")"),
+    "gitlab_args": $(json_string "$(without_secrets "${AUDIT_GITLAB_ARGS:-}")"),
     "jira_days": $(json_string "${JIRA_DAYS:-}"),
     "dora_days": $(json_string "${DORA_DAYS:-}"),
     "dora_tag_pattern": $(json_string "${DORA_TAG_PATTERN:-}"),

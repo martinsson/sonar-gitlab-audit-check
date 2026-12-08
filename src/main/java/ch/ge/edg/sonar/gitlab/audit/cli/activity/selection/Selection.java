@@ -41,6 +41,17 @@ public final class Selection {
     this.nsCap = namespaceCap(top);
   }
 
+  /** Le motif d'entrée d'un projet visé par --only, que l'entonnoir n'a pas tiré. */
+  static final String TARGETED = "analyse ciblée";
+
+  /** Sans entonnoir : chaque projet qui a quelque chose à lire est retenu. */
+  public static List<AuditedProject> targeted(List<AuditedProject> all) {
+    return all.stream()
+        .map(
+            p -> p.fate().inPlay() ? p.with(new Fate.Selected(bucketOf(p.project()), TARGETED)) : p)
+        .toList();
+  }
+
   /** Le plafond par namespace : 15 % du budget, et jamais moins de trois. */
   public static int namespaceCap(int top) {
     return Math.max(3, (int) Math.ceil(top * 0.15));

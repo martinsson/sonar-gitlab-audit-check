@@ -11,20 +11,20 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 /**
- * Ce que le mapping des projets, tenu à la main, rattache à un projet GitLab : ses projets Jira,
- * ses pipelines GoCD et sa stratégie de déploiement, pour ci/build-project.sh.
+ * Ce que le mapping des projets, tenu à la main, rattache à un projet GitLab : ses projets Sonar et
+ * Jira, ses pipelines GoCD et sa stratégie de déploiement, pour ci/build-project.sh.
  *
  * <p>Colonnes {@code gitlab, sonar, jira, gocd}, une valeur par cellule ; un projet qui en a
- * plusieurs occupe plusieurs lignes. {@code sonar} n'est pas encore lue. La colonne facultative
- * {@code deploiement} est une valeur de {@code DoraProject --deploy-mapping}, une seule par projet.
+ * plusieurs occupe plusieurs lignes. La colonne facultative {@code deploiement} est une valeur de
+ * {@code DoraProject --deploy-mapping}, une seule par projet.
  */
 @Command(
     name = "ProjectResources",
     mixinStandardHelpOptions = true,
     sortOptions = false,
     description =
-        "Écrit les projets Jira, les pipelines GoCD et la stratégie de déploiement d'un projet"
-            + " GitLab.")
+        "Écrit les projets Sonar et Jira, les pipelines GoCD et la stratégie de déploiement d'un"
+            + " projet GitLab.")
 public class ProjectResources implements Callable<Integer> {
 
   @Option(
@@ -64,6 +64,7 @@ public class ProjectResources implements Callable<Integer> {
       host.err().println(project + " : une seule stratégie de déploiement, pas " + deploy + ".");
       return 2;
     }
+    host.out().println("sonar=" + values(rows, "sonar"));
     host.out().println("jira=" + values(rows, "jira"));
     host.out().println("gocd=" + values(rows, "gocd"));
     host.out().println("deploiement=" + deploy);

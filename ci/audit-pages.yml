@@ -14,10 +14,11 @@
 #   project alone, into projets/<path>/; the rest of the site is kept as it was, and the full audit
 #   does not run. The pages link to this form, prefilled, from every project they show
 #   (viz/links.js): <project URL>/-/pipelines/new?ref=<default branch>&var[AUDIT_PROJECT]=<path>. Who may run it: whoever may run pipelines on this project
-#   (Developer and above). Its Jira keys and GoCD pipelines come from the project mapping, the CI/CD
+#   (Developer and above). Its Sonar and Jira keys and GoCD pipelines come from the project mapping, the CI/CD
 #   variable AUDIT_MAPPING of type File (columns gitlab, sonar, jira, gocd, deploiement; header of
 #   ci/build-project.sh), and are read with JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without
-#   AUDIT_MAPPING the analysis uses GitLab alone.
+#   AUDIT_MAPPING nothing is read from Jira or GoCD. What the run measures: TOOLS.md, "One project up
+#   close".
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.
 #
 # The site only holds the latest run, so the job `archive` then keeps the data this run produced, one

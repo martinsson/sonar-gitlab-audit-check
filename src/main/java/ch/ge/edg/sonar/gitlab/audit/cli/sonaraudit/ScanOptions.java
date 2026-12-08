@@ -1,5 +1,7 @@
 package ch.ge.edg.sonar.gitlab.audit.cli.sonaraudit;
 
+import java.util.ArrayList;
+import java.util.List;
 import picocli.CommandLine.Option;
 
 /** Comment le parc est lu : largeur, passes facultatives, fenêtres, transport. */
@@ -10,6 +12,14 @@ final class ScanOptions {
       defaultValue = "8",
       description = "appels en vol à la fois ; 1 = séquentiel " + "(défaut : ${DEFAULT-VALUE})")
   int concurrency;
+
+  @Option(
+      names = "--only",
+      split = ",",
+      paramLabel = "<clé>",
+      description =
+          "ne lire que ces projets (clés séparées par des virgules), sans liste d'exclusion")
+  List<String> only = new ArrayList<>();
 
   @Option(
       names = "--main-branch-only",

@@ -89,6 +89,18 @@ final class Projects {
     return kept;
   }
 
+  /** Les projets demandés par --only ; une clé qu'on ne voit pas est nommée, jamais tue. */
+  List<Component> only(List<Component> projects, List<String> keys) {
+    List<Component> kept = projects.stream().filter(p -> keys.contains(p.key())).toList();
+    for (String key : keys) {
+      if (kept.stream().noneMatch(p -> key.equals(p.key()))) {
+        out.println(out.color("  Pas de projet visible avec la clé " + key, YELLOW));
+      }
+    }
+    out.println("  Limité par --only à : " + out.color(String.valueOf(kept.size()), BOLD));
+    return kept;
+  }
+
   /**
    * Le périmètre visible peut être incomplet, et on ne peut pas le vérifier sans 'Administer
    * System' : le dire, pour que l'écart éventuel ne reste pas un point aveugle silencieux.
