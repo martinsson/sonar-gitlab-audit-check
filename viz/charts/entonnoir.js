@@ -7,9 +7,8 @@ Viz.add({
   needs: ['gitlab'],
   uses: ['pratiques', 'croisement'],
   spec(d, h) {
-    // La liste d'exclusion retire ce que l'audit a décidé de ne pas regarder :
-    // ce n'est pas une perte de l'entonnoir.
-    const parc = d.gitlab.filter(r => r.excluded !== 'liste d\'exclusion');
+    // La liste d'exclusion n'est pas une perte de l'entonnoir (figures.js).
+    const parc = Figures.park(d.gitlab);
     const stages = [
       ['Projets GitLab (hors liste d\'exclusion)', parc.length],
       ['Non exclus (actifs, ni archive, ni fork, ni miroir)', parc.filter(r => !r.excluded).length],
@@ -19,8 +18,7 @@ Viz.add({
     if (d.croisement) {
       const paired = d.croisement.filter(h.paired);
       stages.push(['Appariés à un projet Sonar', paired.length]);
-      stages.push(['Analysés dans les 90 derniers jours',
-        paired.filter(r => { const a = r.sonar ? r.sonar.daysSinceAnalysis : null; return a !== null && a <= 90; }).length]);
+      stages.push([`Analysés dans les ${Figures.recentDays} derniers jours`, paired.filter(r => Figures.recent(r)).length]);
     }
     const top = stages[0][1] || 1;
     const values = stages.map(([etape, n], i) => ({
@@ -29,15 +27,16 @@ Viz.add({
     }));
     return {
       $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
-      width: 700, data: { values },
+      width: 'container', height: { step: 38 }, data: { values },
       encoding: {
         y: { field: 'etape', sort: { field: 'ordre' }, title: null, axis: { labelLimit: 360 } },
-        x: { field: 'n', type: 'quantitative', title: 'projets (échelle racine carrée)', scale: { type: 'sqrt' } },
+        // Pas d'axe : chaque barre porte son nombre. La marge à droite est pour ce texte.
+        x: { field: 'n', type: 'quantitative', axis: null, scale: { type: 'sqrt', domain: [0, top * 1.35] } },
         tooltip: [{ field: 'etape' }, { field: 'n' }, { field: 'part', format: '.0%', title: 'du total' }],
       },
       layer: [
-        { mark: { type: 'bar', color: '#4c78a8' } },
-        { mark: { type: 'text', align: 'left', dx: 4 }, encoding: { text: { field: 'label' } } },
+        { mark: { type: 'bar', color: Theme.color('chart-bar'), height: { band: 0.72 } } },
+        { mark: { type: 'text', align: 'left', dx: 8, fontWeight: 600 }, encoding: { text: { field: 'label' } } },
       ],
     };
   },

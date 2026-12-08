@@ -40,7 +40,7 @@ Viz.add({
     }
     return {
       $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
-      data: { values },
+      width: 'container', height: { step: 36 }, data: { values },
       encoding: {
         x: { field: 'pratique', type: 'nominal', sort: PRATIQUES.map(p => p[0]), title: null,
              axis: { labelAngle: -35, labelLimit: 200, orient: 'top' } },
@@ -48,14 +48,17 @@ Viz.add({
              sort: groups.map(([ns, rows]) => `${ns} (${rows.length})`) },
       },
       layer: [
-        { mark: 'rect', encoding: {
-            color: { field: 'part', type: 'quantitative', title: 'part', scale: { scheme: 'redyellowgreen', domain: [0, 1] },
+        { mark: { type: 'rect', cornerRadius: 6, stroke: Theme.color('card'), strokeWidth: 3 }, encoding: {
+            color: { field: 'part', type: 'quantitative', title: 'part',
+                     scale: { domain: [0, 1], range: [Theme.color('heat-low'), Theme.color('heat-high')] },
                      legend: { format: '.0%' } },
             tooltip: [{ field: 'equipe' }, { field: 'pratique' }, { field: 'n', title: 'projets' },
                       { field: 'total' }, { field: 'part', format: '.0%' }] } },
-        { mark: { type: 'text', fontSize: 11, color: 'black' }, encoding: { text: { field: 'part', format: '.0%' } } },
+        { mark: 'text', encoding: {
+            text: { field: 'part', format: '.0%' },
+            color: { condition: { test: 'datum.part > 0.55', value: Theme.color('heat-high-fg') },
+                     value: Theme.color('heat-low-fg') } } },
       ],
-      config: { view: { step: 34 } },
     };
   },
 });

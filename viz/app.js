@@ -35,7 +35,7 @@ const Viz = {
     source.autoload().then(p => { if (p) this.showProvenance(p); });
   },
 
-  /** « Généré le … », et les fichiers publiés en lien, dans #generated. */
+  /** « Généré le … » sous le titre (#generated), les fichiers publiés en lien avec les données. */
   showProvenance(m) {
     const p = document.getElementById('generated');
     if (!p) return;
@@ -49,15 +49,17 @@ const Viz = {
       a.textContent = 'ce pipeline';
       p.append('Produit par ', a, '. ');
     }
-    p.append('Fichiers : ');
+    p.hidden = false;
+    const files = document.getElementById('generated-files');
+    files.textContent = 'Fichiers : ';
     m.files.forEach((f, i) => {
       const a = document.createElement('a');
       a.href = f.url;
       a.textContent = f.name;
-      if (i) p.append(', ');
-      p.append(a);
+      if (i) files.append(', ');
+      files.append(a);
     });
-    p.hidden = false;
+    files.hidden = false;
   },
 
   /** Les jeux de données que les graphiques déclarés lisent, chargés ou non. */
@@ -67,7 +69,9 @@ const Viz = {
       ...Object.keys(this.tabKinds)]);
     const tbody = document.querySelector('#files-needed tbody');
     tbody.innerHTML = '';
-    for (const k of source.datasets().filter(k => used.has(k.kind))) {
+    const datasets = source.datasets().filter(k => used.has(k.kind));
+    this.foldData(datasets.filter(k => k.loaded).length, datasets.length);
+    for (const k of datasets) {
       const name = c => c.place ? `${c.title} (onglet Correspondance)` : c.title;
       const charts = this.charts.filter(c => (c.needs || []).includes(k.kind)).map(name);
       const optional = this.charts.filter(c => (c.uses || []).includes(k.kind)).map(name);
@@ -86,14 +90,43 @@ const Viz = {
     }
   },
 
+  /** Repliée dès que des fichiers sont là, la liste ne prend plus le haut de la page. */
+  foldData(loaded, total) {
+    const box = document.getElementById('data');
+    box.querySelector('summary').textContent = `Données : ${loaded} fichier(s) chargé(s) sur ${total}`;
+    // Seulement quand le nombre change : ce que le lecteur a ouvert le reste.
+    if (loaded !== this.loadedFiles) box.open = !loaded;
+    this.loadedFiles = loaded;
+  },
+
   render() {
     this.renderFiles();
     const model = source.get();
     const main = document.getElementById('charts');
     main.innerHTML = '';
     this.specs = {};
+    this.renderFigures(model);
     Correspondance.render(model);
     for (const c of this.charts.filter(c => !c.place)) main.append(this.section(c, model));
+  },
+
+  /** Les chiffres clés (figures.js) ; rien tant qu'aucun des fichiers qu'ils comptent n'est là. */
+  renderFigures(model) {
+    const box = document.getElementById('figures');
+    box.textContent = '';
+    if (!model.gitlab && !model.croisement) return;
+    for (const f of Figures.headline(model, H.paired)) {
+      const card = document.createElement('div');
+      card.className = 'figure';
+      card.innerHTML = '<h2></h2><strong></strong><div class="meter"><span></span></div><p></p>';
+      card.querySelector('h2').textContent = f.label;
+      const value = card.querySelector('strong');
+      value.textContent = f.value === null ? '—' : f.value.toLocaleString('fr-CH');
+      if (f.unit) value.append(Object.assign(document.createElement('small'), { textContent: f.unit }));
+      card.querySelector('.meter span').style.width = `${Math.round((f.share || 0) * 100)}%`;
+      card.querySelector('p').textContent = f.needs ? `Il manque : ${source.label(f.needs)}` : f.detail;
+      box.append(card);
+    }
   },
 
   /** La section d'un graphique, tracée : l'onglet Graphiques ou Correspondance (c.place) l'insère. */
@@ -134,7 +167,7 @@ const Viz = {
       this.showMore(c, s, model);
       this.showPicked(s, null, this.hasLinks(spec));
       vegaEmbed(plot, spec, {
-        theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : undefined,
+        config: vegaConfig(),
         // Le clic sur une marque qui porte un `href` (H.links) ouvre un nouvel onglet, sans opener.
         loader: { target: '_blank', rel: 'noopener' },
         actions: { export: true, source: true, editor: true, compiled: false } })
@@ -244,10 +277,9 @@ const H = {
     for (const v of values) if (!set.has(v[field])) v[field] = 'autres';
     return keep.length < Object.keys(count).length ? [...keep, 'autres'] : keep;
   },
-  /** Couleurs pour H.top : tableau10, gris pour « autres ». */
+  /** Couleurs pour H.top : les 10 séries du thème, et celle d'« autres ». */
   colors(domain) {
-    const t10 = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#17becf'];
-    return { domain, range: domain.map((d, i) => d === 'autres' ? '#bab0ac' : t10[i % t10.length]) };
+    return { domain, range: domain.map((d, i) => Theme.color(d === 'autres' ? 'series-other' : `series-${i % 10 + 1}`)) };
   },
   /** Un axe log lisible : une graduation par puissance de 10, « 10k », « 1M ». */
   logAxis(title) {
