@@ -16,6 +16,8 @@ import org.jspecify.annotations.Nullable;
  * @param to fin de la période : l'heure de l'extraction
  * @param releases avec les tags de version, ce qu'ils ont livré ; absent sinon, et dans un fichier
  *     écrit avant eux
+ * @param fromMergeCommits les {@code mergeRequests} sont les commits de fusion de la branche par
+ *     défaut, et non les merge requests de GitLab
  */
 record Snapshot(
     Project project,
@@ -24,7 +26,8 @@ record Snapshot(
     List<MergeRequest> mergeRequests,
     List<Deployment> deployments,
     List<Incident> incidents,
-    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Releases releases) {
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Releases releases,
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean fromMergeCommits) {
 
   Snapshot {
     mergeRequests = List.copyOf(mergeRequests);
@@ -124,16 +127,19 @@ record Snapshot(
   }
 
   /**
-   * Une merge request fusionnée sur la branche par défaut.
+   * Une merge request fusionnée sur la branche par défaut ; avec {@code fromMergeCommits}, un
+   * commit de fusion de cette branche, numéroté du plus ancien au plus récent.
    *
+   * @param createdAt son ouverture ; absente pour un commit de fusion
    * @param firstCommitAt la date d'auteur de son plus ancien commit
-   * @param shas ses commits, et les commits de fusion ou d'écrasement qui la portent
+   * @param shas ses commits, et les commits de fusion ou d'écrasement qui la portent ; le commit de
+   *     fusion en tête pour un commit de fusion
    */
   record MergeRequest(
       int iid,
       String title,
       String author,
-      Instant createdAt,
+      @Nullable Instant createdAt,
       Instant mergedAt,
       @Nullable Instant firstCommitAt,
       List<String> shas,

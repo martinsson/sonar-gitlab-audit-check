@@ -57,6 +57,41 @@ final class Fakes {
   }
 
   /**
+   * The same project with its merge requests reviewed outside GitLab: main only has merge commits,
+   * m1 and m2, and one commit pushed straight to it. The dates carry offsets, as GitLab's do.
+   */
+  static FakeHttpServer gitlabWithMergeCommits() {
+    FakeHttpServer gitlab = new FakeHttpServer();
+    gitlab.json("/api/v4/projects/octocat%2FHello-World", PROJECT);
+    String main =
+        "["
+            + onMain("m2", "\"m1\",\"c2\"", "Merge branch 'feature/b'", "2026-09-02T09:00:00+02:00")
+            + ","
+            + onMain("d1", "\"m1\"", "hotfix", "2026-08-20T10:00:00+02:00")
+            + ","
+            + onMain("m1", "\"m0\",\"c1\"", "Merge branch 'feature/a'", "2026-08-02T11:00:00+02:00")
+            + "]";
+    gitlab.on(
+        "/api/v4/projects/42/repository/commits",
+        q ->
+            FakeHttpServer.Response.json(
+                switch (String.valueOf(q.param("ref_name"))) {
+                  case "main" -> main;
+                  case "m0..c1" -> commits("c1", "2026-08-01T08:00:00Z");
+                  case "m1..c2" -> commits("c2", "2026-09-01T08:00:00Z");
+                  default -> "[]";
+                }));
+    return gitlab;
+  }
+
+  private static String onMain(String sha, String parents, String title, String committed) {
+    return """
+        {"id":"%s","parent_ids":[%s],"title":"%s","author_name":"Dev","committed_date":"%s"}
+        """
+        .formatted(sha, parents, title, committed);
+  }
+
+  /**
    * The same project, released by CI with tags ({@link ReleaseHistory}): the period's four release
    * tags, one before it, one off main, one that is not a release; the compare of each pair; one
    * merge request, ABC-483's last piece.

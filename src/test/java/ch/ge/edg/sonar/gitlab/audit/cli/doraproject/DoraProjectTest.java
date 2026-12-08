@@ -11,9 +11,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -223,6 +225,80 @@ class DoraProjectTest {
       Cli.Result r = run(args(gitlab(gitlab), gocd(gocd, "prod"), forced));
       assertThat(r.exitCode()).as(r.err()).isZero();
       assertThat(file("dora.html")).contains("médiane sur 2 MR", "GoCD n'en nomme pas");
+    }
+  }
+
+  @Test
+  void mergeCommitsOfMainAreDeliveredByTheNextSuccessfulRun() throws IOException {
+    try (FakeHttpServer gitlab = Fakes.gitlabWithMergeCommits();
+        FakeHttpServer gocd = Fakes.gocdNamingNoCommit()) {
+      List<String> merges = List.of("--deploy-mapping", "merges");
+      Cli.Result r = run(args(gitlab(gitlab), gocd(gocd, "prod"), merges));
+      assertThat(r.exitCode()).as(r.err()).isZero();
+      assertThat(r.err())
+          .contains("1 commits posés sur main sans merge : non comptés", "2 merges sur main");
+      assertThat(gitlab.requests("/api/v4/projects/42/merge_requests")).isEmpty();
+      assertThat(gitlab.requests("/api/v4/projects/42/repository/commits"))
+          .extracting(q -> q.param("ref_name") + " " + q.param("first_parent"))
+          .contains("main true");
+      // As with merge requests: 50 h for the first, 28 h for the second, after the failed run.
+      assertThat(file("dora.html"))
+          .contains("médiane sur 2 merges", "39,0 h", "Merges sur main (2)")
+          .contains("du premier commit d&#39;un merge au premier déploiement réussi");
+
+      Cli.Result capped =
+          run(args(gitlab(gitlab), gocd(gocd, "prod"), merges, List.of("--max-mrs", "1")));
+      assertThat(capped.err()).contains("seuls les 1 plus récents", "1 merges sur main");
+
+      Cli.Result withoutGocd = run(args(gitlab(gitlab), merges));
+      assertThat(withoutGocd.exitCode()).as(withoutGocd.err()).isZero();
+      assertThat(file("dora.html"))
+          .contains(
+              "un merge sur main (pas de GoCD)", "du premier commit d&#39;un merge à sa fusion");
+    }
+  }
+
+  /** A calculation of its own: only the wait between the merge and its run. */
+  private record Waiting() implements LeadTime {
+
+    @Override
+    public List<Duration> leads(Snapshot s, Links links) {
+      return s.mergeRequests().stream()
+          .map(
+              mr -> {
+                Snapshot.Deployment run = Objects.requireNonNull(links.deployedBy().get(mr.iid()));
+                return Duration.between(mr.mergedAt(), run.at());
+              })
+          .toList();
+    }
+
+    @Override
+    public String unit() {
+      return "attentes";
+    }
+
+    @Override
+    public String rule() {
+      return "de la fusion au déploiement";
+    }
+  }
+
+  @Test
+  void anotherLeadTimeCalculationCanBeGivenToTheCommand() throws IOException {
+    try (FakeHttpServer gitlab = Fakes.gitlabWithMergeCommits();
+        FakeHttpServer gocd = Fakes.gocdNamingNoCommit()) {
+      List<String> all =
+          args(
+              List.of("--out-dir", dir.toString(), "--deploy-mapping", "merges"),
+              gitlab(gitlab),
+              gocd(gocd, "prod"));
+      Cli.Result r =
+          Cli.run(CLOCK, h -> new DoraProject(h, s -> new Waiting()), all.toArray(String[]::new));
+      assertThat(r.exitCode()).as(r.err()).isZero();
+      // From each merge to its run: 25 h and 5 h.
+      assertThat(r.out()).contains("15,0 h (médiane sur 2)");
+      assertThat(file("dora.html"))
+          .contains("médiane sur 2 attentes", "de la fusion au déploiement");
     }
   }
 

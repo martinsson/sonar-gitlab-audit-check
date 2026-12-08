@@ -30,7 +30,8 @@ class DeliveredFeaturesTest {
         List.of(),
         releases.deployments(WEB),
         List.of(),
-        releases);
+        releases,
+        false);
   }
 
   private static List<DeliveredFeatures.Shipment> history() {

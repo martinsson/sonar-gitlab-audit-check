@@ -26,9 +26,9 @@ final class HtmlPage {
   private final ZoneId zone;
   private final Markup out = new Markup();
 
-  private HtmlPage(Snapshot s, ZoneId zone) {
+  private HtmlPage(Snapshot s, Metrics m, ZoneId zone) {
     this.s = s;
-    this.m = Metrics.of(s);
+    this.m = m;
     this.zone = zone;
   }
 
@@ -52,10 +52,11 @@ final class HtmlPage {
   /**
    * La page.
    *
+   * @param m ses mesures
    * @param json l'instantané en JSON, glissé tel quel dans la page
    */
-  static String render(Snapshot s, String json, ZoneId zone) {
-    return new HtmlPage(s, zone).page(json);
+  static String render(Snapshot s, Metrics m, String json, ZoneId zone) {
+    return new HtmlPage(s, m, zone).page(json);
   }
 
   private String page(String json) {
@@ -83,7 +84,8 @@ final class HtmlPage {
     levels();
     new RulesSection(s, m, zone, out).write();
     deployments();
-    mergeRequests();
+    if (s.fromMergeCommits()) mergeCommits();
+    else mergeRequests();
     incidents();
     out.line(
         "<script type=\"application/json\" id=\"donnees\">"
@@ -95,7 +97,6 @@ final class HtmlPage {
 
   private void tiles() {
     out.line("<div class=\"wrap figures\">");
-    String unit = leadUnit();
     tile(
         "Fréquence de déploiement",
         Show.tenths(m.perWeek()) + " / sem.",
@@ -105,7 +106,7 @@ final class HtmlPage {
         "Délai de mise en production",
         Show.duration(m.leadTime()),
         Bands.leadTime(m.leadTime()),
-        "médiane sur " + m.leads().size() + " " + unit);
+        "médiane sur " + m.leads().size() + " " + m.leadTimeRule().unit());
     if (m.incidentsRead()) {
       tile(
           "Taux d'échec des changements",
@@ -141,15 +142,6 @@ final class HtmlPage {
     out.line(
         "<p class=\"note\">Niveaux du rapport DORA 2023, aux seuils du tableau de bord DORA"
             + " d'Apache DevLake : élite, haut, moyen, bas.</p>");
-  }
-
-  private String leadUnit() {
-    Snapshot.DeploySource source = s.project().deploySource();
-    if (source == Snapshot.DeploySource.MERGE || source == Snapshot.DeploySource.REACHED_MAIN) {
-      return "MR";
-    }
-    if (s.project().tags()) return "fonctionnalités livrées (une par tag qui en livre)";
-    return "commits";
   }
 
   private void tile(String title, String value, Bands.@Nullable Band band, String detail) {
@@ -211,15 +203,48 @@ final class HtmlPage {
     }
     if (s.project().deploySource() == Snapshot.DeploySource.REACHED_MAIN) {
       out.line(
-          "<p class=\"note\">Embarqués : les commits des merge requests que la règle « atteint main »"
-              + " attribue au run ; GoCD n'en nomme pas. Livrés : ceux mis en production pour la"
-              + " première fois.</p>");
+          "<p class=\"note\">Embarqués : les commits des "
+              + (s.fromMergeCommits() ? "merges" : "merge requests")
+              + " que la règle « atteint main » attribue au run ; GoCD n'en nomme pas. Livrés :"
+              + " ceux mis en production pour la première fois.</p>");
       return;
     }
     out.line(
         "<p class=\"note\">Embarqués : les commits du projet que GoCD dit avoir embarqués."
             + " Livrés : ceux que nos règles lui attribuent, mis en production pour la première"
             + " fois.</p>");
+  }
+
+  /** Les commits de fusion de la branche par défaut : sans ouverture, donc sans revue. */
+  private void mergeCommits() {
+    List<Snapshot.MergeRequest> all = s.mergeRequests();
+    out.line("<h2>Merges sur " + html(s.project().defaultBranch()) + " (" + all.size() + ")</h2>");
+    if (all.isEmpty()) {
+      out.empty("Aucun merge sur la branche par défaut pendant la période.");
+      return;
+    }
+    out.table("Merge", "Titre", "Auteur", "Fusionné", "En production", "Écriture", "Attente");
+    for (Snapshot.MergeRequest mr : all.reversed()) {
+      Snapshot.Deployment d = m.links().deployedBy().get(mr.iid());
+      Instant deployed = d == null ? null : d.at();
+      String sha = mr.shas().getFirst();
+      out.row(
+          "<td><a href=\""
+              + html(mr.url())
+              + "\">"
+              + html(sha.substring(0, Math.min(8, sha.length())))
+              + "</a></td>",
+          "<td class=\"t\">" + html(mr.title()) + "</td>",
+          Markup.td(mr.author()),
+          Markup.td(Show.dateTime(mr.mergedAt(), zone)),
+          Markup.td(Show.dateTime(deployed, zone)),
+          Markup.td(Show.duration(Metrics.between(mr.firstCommitAt(), mr.mergedAt()))),
+          Markup.td(Show.duration(Metrics.between(mr.mergedAt(), deployed))));
+    }
+    out.endTable();
+    out.line(
+        "<p class=\"note\">Écriture : du premier commit de la branche au merge. Attente : du merge à"
+            + " la mise en production.</p>");
   }
 
   private void mergeRequests() {
