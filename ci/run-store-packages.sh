@@ -4,16 +4,23 @@
 # one version per run, one file run.tar.gz. Nothing expires; a package goes only if someone removes
 # it or a cleanup rule is set on the project.
 #
-# This upload is the only write the repository makes to GitLab (AGENTS.md), with the job token, into
-# its own project. Another store replaces this file, with the same function (ci/archive-run.sh).
+# This upload is the one exception to the audit's read-only rule (AGENTS.md): with the job token,
+# into its own project. Another store replaces this file, with the same function (ci/archive-run.sh).
 #
-# Variables, set by GitLab CI: CI_API_V4_URL CI_PROJECT_ID CI_JOB_TOKEN. The token is never printed.
+# Variables, set by GitLab CI: CI_API_V4_URL CI_PROJECT_ID CI_PROJECT_VISIBILITY CI_JOB_TOKEN. The
+# token is never printed.
 
 store_save() {
-  local kind=$1 id=$2 dir=$3 archive url status
-  require_vars CI_API_V4_URL CI_PROJECT_ID CI_JOB_TOKEN
+  local kind=$1 id=$2 dir=$3 archive size url status
+  require_vars CI_API_V4_URL CI_PROJECT_ID CI_PROJECT_VISIBILITY CI_JOB_TOKEN
+  # Client data: on an internal or public project, people who are not its members could download it.
+  [ "$CI_PROJECT_VISIBILITY" = private ] || {
+    echo "Not archived: this project is $CI_PROJECT_VISIBILITY, and a run is only kept in a private one." >&2
+    return 1
+  }
   archive=$dir.tar.gz
   tar -czf "$archive" -C "$dir" .
+  size=$(wc -c <"$archive" | tr -d ' ')
   url="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$kind/$id/run.tar.gz"
   # The header comes from standard input, so the token is in no command line (ps) and no log.
   status=$(printf 'JOB-TOKEN: %s\n' "$CI_JOB_TOKEN" |
@@ -24,9 +31,9 @@ store_save() {
   case "$status" in
   200 | 201) ;;
   *)
-    echo "Upload refused (HTTP $status): $url" >&2
+    echo "Upload refused (HTTP $status, $size bytes): $url" >&2
     return 1
     ;;
   esac
-  echo "Archived: package $kind, version $id, $(wc -c <"$archive" | tr -d ' ') bytes."
+  echo "Archived: package $kind, version $id, $size bytes."
 }

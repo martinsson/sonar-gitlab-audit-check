@@ -4,7 +4,8 @@
 # alone, without running the audit again.
 #
 #   PAGES_RUN=full     keeps data/ of the site, as a run of kind audit-report
-#   PAGES_RUN=project  keeps projets/<AUDIT_PROJECT>/, as a run of kind audit-project
+#   PAGES_RUN=project  keeps projets/<AUDIT_PROJECT>/, as a run of a kind of that project:
+#                      audit-project.group.app for group/app
 #
 # A run is identified by the date its manifest gives and by the pipeline. What is kept has the layout
 # of the site, so that reading a run back is unpacking it.
@@ -32,9 +33,11 @@ full)
   ;;
 project)
   require_vars AUDIT_PROJECT
-  kind=audit-project
   path=${AUDIT_PROJECT#/}
-  folder=projets/${path%/}
+  path=${path%/}
+  # One kind per project, so that its history is listed on its own.
+  kind=audit-project.${path//\//.}
+  folder=projets/$path
   ;;
 *)
   echo "PAGES_RUN must be full or project, not: $PAGES_RUN" >&2

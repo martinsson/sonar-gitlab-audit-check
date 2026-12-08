@@ -160,11 +160,12 @@ run restores it too, to keep the project folders. The rules and the reasons are 
 
 After `pages`, the job `archive` keeps the data of that run (`ci/archive-run.sh`) in the project's
 package registry: Deploy → Package registry, packages `audit-report` (whole report) and
-`audit-project` (one project), one version per run, named by date and pipeline. It needs no variable
-of its own. These are client data, so check once on the instance:
+`audit-project.<group>.<name>` (one project), one version per run, named by date and pipeline. It
+needs no variable of its own. These are client data: the job fails unless the project is private.
+Check once on the instance:
 
-- the project is private: on an internal one, every signed-in user could download the packages;
-- the package registry is enabled, and accepts a file the size the job's log prints;
+- Settings → General → Visibility: "Allow anyone to pull from package registry" is off;
+- the package registry is enabled and accepts the size of a run (a refused upload prints it);
 - no cleanup rule removes old packages.
 
 Blocking

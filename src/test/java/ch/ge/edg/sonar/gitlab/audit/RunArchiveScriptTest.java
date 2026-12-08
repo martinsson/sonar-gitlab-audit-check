@@ -13,7 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** ci/archive-run.sh and its store, ci/run-store-packages.sh. */
+/** ci/archive-run.sh, its store ci/run-store-packages.sh, and what ci/tools.sh gives a manifest. */
 class RunArchiveScriptTest {
 
   @TempDir Path tmp;
@@ -84,7 +84,7 @@ class RunArchiveScriptTest {
 
     assertThat(ran.exit()).isZero();
     assertThat(ran.output())
-        .contains("kind=audit-project id=20260102T030405Z-42")
+        .contains("kind=audit-project.group.app id=20260102T030405Z-42")
         .contains("./projets/group/app/some.csv")
         .doesNotContain("./data/");
   }
@@ -97,7 +97,8 @@ class RunArchiveScriptTest {
     assertThat(ran.output()).contains("Nothing to archive");
   }
 
-  private Ran upload(FakeHttpServer gitlab) throws IOException, InterruptedException {
+  private Ran upload(FakeHttpServer gitlab, String visibility)
+      throws IOException, InterruptedException {
     site("data");
     return archive(
         Map.of(
@@ -109,6 +110,8 @@ class RunArchiveScriptTest {
             "7",
             "CI_JOB_TOKEN",
             "secret-job-token",
+            "CI_PROJECT_VISIBILITY",
+            visibility,
             "no_proxy",
             "127.0.0.1"));
   }
@@ -118,7 +121,7 @@ class RunArchiveScriptTest {
     try (FakeHttpServer gitlab = new FakeHttpServer()) {
       gitlab.onPrefix("/api/v4/", r -> Response.status(201, "{}"));
 
-      Ran ran = upload(gitlab);
+      Ran ran = upload(gitlab, "private");
 
       assertThat(ran.exit()).isZero();
       assertThat(gitlab.requests())
@@ -141,10 +144,43 @@ class RunArchiveScriptTest {
     try (FakeHttpServer gitlab = new FakeHttpServer()) {
       gitlab.onPrefix("/api/v4/", r -> Response.status(403, "{}"));
 
-      Ran ran = upload(gitlab);
+      Ran ran = upload(gitlab, "private");
 
       assertThat(ran.exit()).isEqualTo(1);
-      assertThat(ran.output()).contains("Upload refused (HTTP 403)");
+      assertThat(ran.output()).containsPattern("Upload refused \\(HTTP 403, \\d+ bytes\\)");
     }
+  }
+
+  @Test
+  void nothingIsUploadedFromAProjectThatIsNotPrivate() throws Exception {
+    try (FakeHttpServer gitlab = new FakeHttpServer()) {
+      Ran ran = upload(gitlab, "internal");
+
+      assertThat(ran.exit()).isEqualTo(1);
+      assertThat(ran.output()).contains("this project is internal");
+      assertThat(gitlab.requests()).isEmpty();
+    }
+  }
+
+  /** What a function of ci/tools.sh prints for one value. */
+  private String tools(String function, String value) throws IOException, InterruptedException {
+    Path log = tmp.resolve("log");
+    ProcessBuilder bash =
+        new ProcessBuilder(BASH, "-c", ". ci/tools.sh; " + function + " \"$VALUE\"");
+    bash.environment().put("VALUE", value);
+    int exit = bash.redirectErrorStream(true).redirectOutput(log.toFile()).start().waitFor();
+    assertThat(exit).isZero();
+    return Files.readString(log, StandardCharsets.UTF_8);
+  }
+
+  @Test
+  void anOptionThatLooksLikeACredentialIsNotRecorded() throws Exception {
+    assertThat(tools("without_secrets", "--token abc")).isEqualTo("(masked)");
+    assertThat(tools("without_secrets", "--max 5")).isEqualTo("--max 5");
+  }
+
+  @Test
+  void aValueOnSeveralLinesStaysAValidJsonString() throws Exception {
+    assertThat(tools("json_string", "--a\t\"b\"\n--c")).isEqualTo("\"--a \\\"b\\\" --c\"");
   }
 }

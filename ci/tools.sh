@@ -68,7 +68,8 @@ without_secrets() {
   esac
 }
 
-json_string() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
+# On one line: a tab or a line break in a value (a CI variable) would make the JSON invalid.
+json_string() { printf '"%s"' "$(printf '%s' "$1" | tr '\n\r\t' '   ' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
 
 # Percent-encodes one URL component (a path segment, a query value): everything but A-Z a-z 0-9 - _ . ~
 url_encode() {

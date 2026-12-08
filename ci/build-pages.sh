@@ -46,12 +46,14 @@ find "$PUBLIC" -mindepth 1 -maxdepth 1 ! -name projets -exec rm -rf {} +
 mkdir -p "$WORK" "$PUBLIC/data"
 
 exclusions=()
+exclusions_file=exclusions.txt # the tools' own default
 if [ -n "${AUDIT_EXCLUSIONS:-}" ]; then
   [ -f "$AUDIT_EXCLUSIONS" ] || {
     echo "AUDIT_EXCLUSIONS must be a file (a CI/CD variable of type File)." >&2
     exit 2
   }
-  exclusions=(--exclusions "$AUDIT_EXCLUSIONS")
+  exclusions_file=$AUDIT_EXCLUSIONS
+  exclusions=(--exclusions "$exclusions_file")
 fi
 
 # Unquoted on purpose: extra options are split on spaces.
@@ -103,8 +105,8 @@ fi
 # What the measure depended on, so that two archived runs can be compared: the commit of the tools,
 # the options (empty: that commit's default) and the exclusions list.
 excluded=""
-if [ -f "${AUDIT_EXCLUSIONS:-exclusions.txt}" ]; then
-  cp "${AUDIT_EXCLUSIONS:-exclusions.txt}" "$PUBLIC/data/exclusions.txt"
+if [ -f "$exclusions_file" ]; then
+  cp "$exclusions_file" "$PUBLIC/data/exclusions.txt"
   excluded=exclusions.txt
 fi
 cat >"$PUBLIC/data/manifest.json" <<EOF
