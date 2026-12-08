@@ -91,12 +91,6 @@ json_list() {
   printf '[%s]' "$out"
 }
 
-# appariement.csv is written by the project analyses (ProjectKeys) into the restored site, so it
-# is copied from the site, not from this run's work dir: a full run must not wipe the keys the
-# one-project runs kept there.
-if [ -f "$PUBLIC/data/appariement.csv" ]; then
-  cp "$PUBLIC/data/appariement.csv" "$WORK/appariement.csv"
-fi
 files=$(json_list sonar-inventaire.csv sonar-inventaire-historique.csv inventaire.csv pratiques.csv \
   croisement.csv sonar-gitlab.csv gitlab-actifs-sans-sonar.csv sonar-sans-gitlab.csv appariement.csv)
 extras=$(json_list croisement-essentiel.csv croisement-derive.csv croisement-non-apparies.csv)
@@ -106,10 +100,25 @@ analysis_pipeline=""
 if [ -n "${CI_PROJECT_URL:-}" ] && [ -n "${CI_DEFAULT_BRANCH:-}" ]; then
   analysis_pipeline="${CI_PROJECT_URL%/}/-/pipelines/new?ref=$(url_encode "$CI_DEFAULT_BRANCH")"
 fi
+# What the measure depended on, so that two archived runs can be compared: the commit of the tools,
+# the options (empty: that commit's default) and the exclusions list.
+excluded=""
+if [ -f "${AUDIT_EXCLUSIONS:-exclusions.txt}" ]; then
+  cp "${AUDIT_EXCLUSIONS:-exclusions.txt}" "$PUBLIC/data/exclusions.txt"
+  excluded=exclusions.txt
+fi
 cat >"$PUBLIC/data/manifest.json" <<EOF
 {
   "generated": $(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)"),
   "pipeline": $(json_string "${CI_PIPELINE_URL:-}"),
+  "tool_commit": $(json_string "${CI_COMMIT_SHA:-}"),
+  "options": {
+    "since": $(json_string "${AUDIT_SINCE:-}"),
+    "top": $(json_string "${AUDIT_TOP:-}"),
+    "sonar_args": $(json_string "$(without_secrets "${AUDIT_SONAR_ARGS:-}")"),
+    "gitlab_args": $(json_string "$(without_secrets "${AUDIT_GITLAB_ARGS:-}")")
+  },
+  "exclusions": $(json_string "$excluded"),
   "sonar_url": $(json_string "$SONAR_URL"),
   "gitlab_url": $(json_string "$GITLAB_URL"),
   "analysis_pipeline_url": $(json_string "$analysis_pipeline"),

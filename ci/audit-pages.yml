@@ -20,6 +20,11 @@
 #   AUDIT_MAPPING the analysis uses GitLab alone.
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.
 #
+# The site only holds the latest run, so the job `archive` then keeps the data this run produced, one
+# version per run in the project's package registry (ci/archive-run.sh). It is a job of its own: when
+# it fails, the site is published all the same, and retrying it does not run the audit again (as long
+# as the artifact of `pages` is there).
+#
 # GitLab Pages replaces the whole site at each deployment, so each run first restores the site it
 # serves (ci/restore-pages.sh), then adds to it. Before any `pages` job has succeeded there is nothing
 # to restore, and either run publishes. The copy expires after 30 days without a successful run: the
@@ -27,8 +32,8 @@
 # cannot be read (token, network) stops both. GITLAB_URL must be this instance. `resource_group` runs
 # one `pages` job at a time, so two runs do not restore the same site and drop each other's work.
 
-pages:
-  stage: report
+# The runs that publish the site, for `pages` and `archive`.
+.pages-runs:
   rules:
     - if: $AUDIT_PROJECT && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api") && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       variables:
@@ -41,6 +46,10 @@ pages:
     - if: ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api") && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       variables:
         PAGES_RUN: full
+
+pages:
+  extends: .pages-runs
+  stage: report
   variables:
     GIT_DEPTH: "1"
   resource_group: pages
@@ -50,3 +59,13 @@ pages:
   artifacts:
     paths: [public]
     expire_in: 30 days
+
+archive:
+  extends: .pages-runs
+  stage: archive
+  needs: [pages] # brings its artifact, public/
+  variables:
+    GIT_DEPTH: "1"
+  before_script: []
+  cache: []
+  script: ci/archive-run.sh

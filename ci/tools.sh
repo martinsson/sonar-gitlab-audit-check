@@ -60,6 +60,14 @@ tool() {
   "$JAVA" -cp "$AUDIT_CP" "ch.ge.edg.sonar.gitlab.audit.cli.$main" "$@"
 }
 
+# Extra options are recorded with a run, and printed: never with what looks like a credential.
+without_secrets() {
+  case "$1" in
+  *token* | *password* | *glpat-*) printf '(masked)' ;;
+  *) printf '%s' "$1" ;;
+  esac
+}
+
 json_string() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"; }
 
 # Percent-encodes one URL component (a path segment, a query value): everything but A-Z a-z 0-9 - _ . ~

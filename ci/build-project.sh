@@ -157,6 +157,13 @@ cat >"$OUT/manifest.json" <<EOF
   "jira": $(json_string "$jira"),
   "generated": $(json_string "$(date -u +%Y-%m-%dT%H:%M:%SZ)"),
   "pipeline": $(json_string "${CI_PIPELINE_URL:-}"),
+  "tool_commit": $(json_string "${CI_COMMIT_SHA:-}"),
+  "options": {
+    "report_days": $(json_string "${REPORT_DAYS:-}"),
+    "jira_days": $(json_string "${JIRA_DAYS:-}"),
+    "dora_days": $(json_string "${DORA_DAYS:-}"),
+    "dora_tag_pattern": $(json_string "${DORA_TAG_PATTERN:-}")
+  },
   "files": [$files],
   "extras": [$extras],
   "failed": [$failed_json]

@@ -1,0 +1,150 @@
+package ch.ge.edg.sonar.gitlab.audit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ch.ge.edg.sonar.gitlab.audit.testing.FakeHttpServer;
+import ch.ge.edg.sonar.gitlab.audit.testing.FakeHttpServer.Response;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** ci/archive-run.sh and its store, ci/run-store-packages.sh. */
+class RunArchiveScriptTest {
+
+  @TempDir Path tmp;
+
+  private record Ran(int exit, String output) {}
+
+  /** Git's bash on Windows, where the bare name finds the WSL launcher of System32 first. */
+  private static final String BASH =
+      File.separatorChar == '/' ? "bash" : "C:/Program Files/Git/bin/bash.exe";
+
+  /** A path as a bash script takes it, Windows' included. */
+  private static String forBash(Path path) {
+    return path.toString().replace(File.separatorChar, '/');
+  }
+
+  private Path site(String folder) throws IOException {
+    Path dir = Files.createDirectories(tmp.resolve("public").resolve(folder));
+    Files.writeString(
+        dir.resolve("manifest.json"), "{\n  \"generated\": \"2026-01-02T03:04:05Z\"\n}\n");
+    Files.writeString(dir.resolve("some.csv"), "a;b\n");
+    return tmp.resolve("public");
+  }
+
+  /** A store that lists what it is handed. */
+  private String listingStore() throws IOException {
+    Path store = tmp.resolve("store.sh");
+    Files.writeString(
+        store,
+        "store_save() { echo \"kind=$1 id=$2\"; (cd \"$3\" && find . -type f | LC_ALL=C sort); }\n");
+    return forBash(store);
+  }
+
+  private Ran archive(Map<String, String> env) throws IOException, InterruptedException {
+    ProcessBuilder script = new ProcessBuilder(BASH, "ci/archive-run.sh");
+    script.environment().put("PUBLIC_DIR", forBash(tmp.resolve("public")));
+    script.environment().put("CI_PIPELINE_ID", "42");
+    script.environment().putAll(env);
+    Path log = tmp.resolve("log");
+    int exit = script.redirectErrorStream(true).redirectOutput(log.toFile()).start().waitFor();
+    return new Ran(exit, Files.readString(log, StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void aWholeReportKeepsItsDataAndNotTheProjectFolders() throws Exception {
+    site("data");
+    site("projets/group/app");
+
+    Ran ran = archive(Map.of("PAGES_RUN", "full", "RUN_STORE", listingStore()));
+
+    assertThat(ran.exit()).isZero();
+    assertThat(ran.output())
+        .contains("kind=audit-report id=20260102T030405Z-42")
+        .contains("./data/manifest.json", "./data/some.csv")
+        .doesNotContain("projets");
+  }
+
+  @Test
+  void aProjectRunKeepsThatProjectAlone() throws Exception {
+    site("data");
+    site("projets/group/app");
+
+    Ran ran =
+        archive(
+            Map.of(
+                "PAGES_RUN", "project",
+                "AUDIT_PROJECT", "/group/app/",
+                "RUN_STORE", listingStore()));
+
+    assertThat(ran.exit()).isZero();
+    assertThat(ran.output())
+        .contains("kind=audit-project id=20260102T030405Z-42")
+        .contains("./projets/group/app/some.csv")
+        .doesNotContain("./data/");
+  }
+
+  @Test
+  void aSiteWithoutTheRunFails() throws Exception {
+    Ran ran = archive(Map.of("PAGES_RUN", "full", "RUN_STORE", listingStore()));
+
+    assertThat(ran.exit()).isEqualTo(1);
+    assertThat(ran.output()).contains("Nothing to archive");
+  }
+
+  private Ran upload(FakeHttpServer gitlab) throws IOException, InterruptedException {
+    site("data");
+    return archive(
+        Map.of(
+            "PAGES_RUN",
+            "full",
+            "CI_API_V4_URL",
+            gitlab.url() + "/api/v4",
+            "CI_PROJECT_ID",
+            "7",
+            "CI_JOB_TOKEN",
+            "secret-job-token",
+            "no_proxy",
+            "127.0.0.1"));
+  }
+
+  @Test
+  void theRunIsUploadedAsOneVersionOfAPackageWithTheJobToken() throws Exception {
+    try (FakeHttpServer gitlab = new FakeHttpServer()) {
+      gitlab.onPrefix("/api/v4/", r -> Response.status(201, "{}"));
+
+      Ran ran = upload(gitlab);
+
+      assertThat(ran.exit()).isZero();
+      assertThat(gitlab.requests())
+          .singleElement()
+          .satisfies(
+              r -> {
+                assertThat(r.method()).isEqualTo("PUT");
+                assertThat(r.path())
+                    .isEqualTo(
+                        "/api/v4/projects/7/packages/generic/audit-report"
+                            + "/20260102T030405Z-42/run.tar.gz");
+                assertThat(r.header("job-token")).isEqualTo("secret-job-token");
+              });
+      assertThat(ran.output()).doesNotContain("secret-job-token");
+    }
+  }
+
+  @Test
+  void aRefusedUploadFailsTheJob() throws Exception {
+    try (FakeHttpServer gitlab = new FakeHttpServer()) {
+      gitlab.onPrefix("/api/v4/", r -> Response.status(403, "{}"));
+
+      Ran ran = upload(gitlab);
+
+      assertThat(ran.exit()).isEqualTo(1);
+      assertThat(ran.output()).contains("Upload refused (HTTP 403)");
+    }
+  }
+}

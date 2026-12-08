@@ -92,6 +92,18 @@ other path (a tool's database, an undocumented endpoint, scraping) needs a human
 and the decision is written down where the code that takes that path is documented. The SQL import
 for Middleware predates this rule; DevLake will be fed through its REST API (#52).
 
+## Keeping the runs
+
+The published site holds the latest run only. `ci/archive-run.sh` keeps each run's data (what it
+puts in `data/`, or one project's folder), and knows where through one shell function that the store
+file defines: `store_save <kind> <id> <dir>`. The store today is `ci/run-store-packages.sh`, GitLab's
+generic package registry (option A of #71). Another one, such as a dedicated Git repository (option
+B), is another file with that function, named by `RUN_STORE` or made the default. It is handed a
+directory, not an archive, so that a store may keep the files as they are.
+
+The upload is the one exception to the read-only rule, agreed by the owner: a write into the audit's
+own project, with the job token, never into what is audited. The Java clients stay read-only.
+
 ## HTTP and errors
 
 `rest` is the only package that opens connections. It owns TLS, authentication headers, retries
