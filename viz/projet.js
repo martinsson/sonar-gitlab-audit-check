@@ -25,7 +25,7 @@ const Page = {
     document.getElementById('search').addEventListener('input', e => this.search(e.target.value));
     addEventListener('hashchange', () => this.fromHash());
     this.render();
-    source.autoload().then(m => {
+    source.autoload({ fill: true }).then(m => {
       if (!m) return;
       Viz.showProvenance(m);
       // Les URL des instances viennent de la provenance, sauf si on en a saisi d'autres.
@@ -268,7 +268,7 @@ function targetedAnalyses(paths) {
 
 function targetedSection(analyses) {
   const body = [el('p', 'help',
-    "Ce projet a été analysé seul (ci/build-project.sh) : son dossier garde le rapport GitLab, l'extraction Jira et la page DORA, sans toucher au reste.")];
+    "Ce projet a été analysé seul (ci/build-project.sh) : son dossier garde le rapport GitLab, l'extraction Jira et la page DORA, sans toucher au reste. Quand le rapport d'ensemble n'avait pas ses pratiques, le dossier les donne aussi, avec son côté Sonar et le croisement.")];
   for (const a of analyses) {
     const t = new Date(a.generated);
     const when = Number.isNaN(t.getTime()) ? String(a.generated || '?')

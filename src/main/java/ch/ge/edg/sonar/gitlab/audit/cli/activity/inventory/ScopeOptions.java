@@ -18,8 +18,27 @@ public final class ScopeOptions {
               + " introuvable dans GitLab")
   @Nullable Path projectsFile;
 
+  @Option(
+      names = "--only",
+      order = 6,
+      paramLabel = "<chemin>",
+      description =
+          "un seul projet (groupe/projet), mesuré quoi qu'il en soit : ni fraîcheur, ni plancher,"
+              + " ni quotas, ni liste d'exclusion ; --projects ne se combine pas avec")
+  @Nullable String only;
+
   public @Mixin ExclusionsOption exclusions = new ExclusionsOption();
 
   @Option(names = "--include-archived", order = 13, description = "inclure les projets archivés")
   boolean includeArchived;
+
+  /** Vrai quand --only vise un projet : il se mesure sans passer par l'entonnoir. */
+  public boolean targeted() {
+    return only != null;
+  }
+
+  /** Vrai quand deux périmètres sont demandés à la fois. */
+  public boolean contradictory() {
+    return only != null && projectsFile != null;
+  }
 }

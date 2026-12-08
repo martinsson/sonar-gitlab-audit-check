@@ -17,7 +17,8 @@
 #   (Developer and above). Its Jira keys and GoCD pipelines come from the project mapping, the CI/CD
 #   variable AUDIT_MAPPING of type File (columns gitlab, sonar, jira, gocd, deploiement; header of
 #   ci/build-project.sh), and are read with JIRA_URL / JIRA_TOKEN and GOCD_URL / GOCD_TOKEN. Without
-#   AUDIT_MAPPING the analysis uses GitLab alone.
+#   AUDIT_MAPPING nothing is read from Jira or GoCD. A project the restored whole report has not
+#   measured is also measured in GitLab and, if needed, Sonar (SONAR_URL / SONAR_TOKEN).
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.
 #
 # The site only holds the latest run, so the job `archive` then keeps the data this run produced, one

@@ -331,6 +331,8 @@ next to `mr_fusionnees` in `pratiques.csv` before concluding anything.
   whole point — they are the comparison, not part of the result.
 - `reliquat de budget` — the budget was not exhausted by the quota slices and
   the remainder went back to the ranking.
+- `analyse ciblée` — asked for by name (`--only`), without the funnel: only in a project's folder
+  (`ci/build-project.sh`), never in the whole report's figures.
 
 ---
 

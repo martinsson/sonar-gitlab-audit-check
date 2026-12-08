@@ -242,6 +242,26 @@ const CSV_MERGE_KEYS = {
   jiraBoards: b => b.projet,
 };
 
+/**
+ * Les jeux qu'un dossier de projet peut compléter : seulement quand le rapport d'ensemble n'a pas
+ * mesuré ce projet (ci/build-project.sh). L'identité d'une ligne : ce que le rapport a déjà, il le
+ * garde.
+ */
+const CSV_FILL_KEYS = {
+  sonar: r => r.key,
+  historique: r => r.key,
+  gitlab: r => r.path,
+  pratiques: r => r.path,
+  croisement: r => r.projet,
+  appariement: r => r.gitlabPath,
+};
+
+/** `rows`, puis les lignes d'`extra` dont l'identité n'est pas déjà dans `rows`. */
+function csvFill(kind, rows, extra) {
+  const known = new Set(rows.map(CSV_FILL_KEYS[kind]));
+  return [...rows, ...extra.filter(r => !known.has(CSV_FILL_KEYS[kind](r)))];
+}
+
 /** `before` puis `after`, sans doublon de clé ; `process` seulement si les deux l'ont. */
 function csvMerge(kind, before, after) {
   const byKey = new Map();
@@ -346,20 +366,22 @@ class CsvSource {
   short(kind) { return this.dataset(kind).short; }
 
   /** Charge des fichiers déposés ou choisis (`File`), puis prévient avec `changed`. */
-  async load(files) {
-    const items = [];
-    for (const f of files) items.push({ name: f.name, text: await f.text() });
-    this.loadTexts(items);
+  async load(files, dossiers = []) {
+    const read = list => Promise.all([...list].map(async f => ({ name: f.name, text: await f.text() })));
+    this.loadTexts(await read(files), await read(dossiers));
   }
 
   /**
    * Charge des fichiers déjà lus : [{ name, text }]. Un CSV est reconnu à ses colonnes, un YAML est
    * la structure Jira ; le reste est ignoré avec un avertissement. Un jeu déjà chargé est remplacé,
    * sauf deux fichiers Jira du même chargement : ils s'additionnent (CSV_MERGE_KEYS).
+   * `dossiers` : les fichiers des dossiers de projets. Leur Jira s'additionne de même ; le reste ne
+   * fait que combler ce que `items` n'a pas (CSV_FILL_KEYS), et seulement si `fill` le demande.
    */
-  loadTexts(items) {
+  loadTexts(items, dossiers = [], fill = this._fill) {
     const batch = new Set();
-    for (const { name, text: raw } of items) {
+    const all = [...items, ...dossiers.map(d => ({ ...d, dossier: true }))];
+    for (const { name, text: raw, dossier } of all) {
       const text = raw.replace(/^﻿/, '');
       if (/\.ya?ml$/i.test(name)) {
         const parser = csvStructureParser();
@@ -371,9 +393,13 @@ class CsvSource {
       const kind = CsvSource.recognize(cols);
       if (!kind) { console.warn('CSV non reconnu :', name, cols); continue; }
       const rows = CsvSource.typeRows(kind, parsed.data, cols);
+      const filling = dossier && !CSV_MERGE_KEYS[kind];
+      if (filling && !(fill && CSV_FILL_KEYS[kind])) continue;
       const merge = batch.has(kind) && CSV_MERGE_KEYS[kind];
-      this._typed[kind] = merge ? csvMerge(kind, this._typed[kind], rows) : rows;
-      this._files[kind] = merge ? `${this._files[kind]}, ${name}` : name;
+      const added = filling && this._typed[kind];
+      if (added) this._typed[kind] = csvFill(kind, this._typed[kind], rows);
+      else this._typed[kind] = merge ? csvMerge(kind, this._typed[kind], rows) : rows;
+      this._files[kind] = merge || added ? `${this._files[kind]}, ${name}` : name;
       batch.add(kind);
     }
     this._model = this._build();
@@ -386,8 +412,11 @@ class CsvSource {
    * projets/<chemin>/ que projets/index.json liste (ci/build-project.sh). Sans manifeste, ou ouverte en
    * file://, la page attend qu'on dépose les fichiers. Rend la provenance, ou null :
    * { generated, group, pipeline, sonarUrl, gitlabUrl, pipelineUrl, files: [{ name, url }] }.
+   * `fill` : les dossiers complètent aussi les inventaires (la fiche d'un projet) ; sans lui, la
+   * vue d'ensemble garde les chiffres du rapport.
    */
-  async autoload() {
+  async autoload({ fill = false } = {}) {
+    this._fill = fill;
     if (location.protocol === 'file:') return null;
     const manifest = await fetchJson('data/manifest.json');
     const index = await fetchJson('projets/index.json');
@@ -405,22 +434,25 @@ class CsvSource {
       this._instances = { gitlabUrl: manifest.gitlab_url || null, sonarUrl: manifest.sonar_url || null,
                           pipelineUrl: manifest.analysis_pipeline_url || null };
     }
-    const wanted = [
-      ...((manifest && manifest.files) || []).map(name => ({ name, url: 'data/' + encodeURIComponent(name) })),
-      ...projects.flatMap(p => (p.manifest.files || []).map(name => ({ name, url: p.dir + encodePath(name) }))),
-    ];
-    const files = await Promise.all(wanted.map(async ({ name, url }) => {
-      const r = await fetch(url, { cache: 'no-cache' });
-      if (r.ok) return new File([await r.blob()], name);
-      console.warn('Fichier du manifeste introuvable :', url, r.status);
-      return null;
-    }));
+    const fetchAll = async wanted => {
+      const files = await Promise.all(wanted.map(async ({ name, url }) => {
+        const r = await fetch(url, { cache: 'no-cache' });
+        if (r.ok) return new File([await r.blob()], name);
+        console.warn('Fichier du manifeste introuvable :', url, r.status);
+        return null;
+      }));
+      return files.filter(Boolean);
+    };
+    const whole = await fetchAll(((manifest && manifest.files) || [])
+      .map(name => ({ name, url: 'data/' + encodeURIComponent(name) })));
+    const own = await fetchAll(projects.flatMap(p =>
+      (p.manifest.files || []).map(name => ({ name, url: p.dir + encodePath(name) }))));
     this._projects = projects.map(({ dir, manifest: m }) => ({
       path: m.project, jira: m.jira || null, generated: m.generated || null, pipeline: m.pipeline || null,
       failed: m.failed || [],
       files: [...(m.files || []), ...(m.extras || [])].map(name => ({ name, url: dir + encodePath(name) })),
     }));
-    await this.load(files.filter(Boolean));
+    await this.load(whole, own);
     // Des dossiers de projets sans rapport d'ensemble : chargés, mais pas de provenance à montrer.
     if (!manifest) return null;
     return {

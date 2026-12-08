@@ -218,9 +218,25 @@ python3 -m http.server -d public                     # then projet.html#g:group/
 | How the project is worked on | `GitLabProjectReport` (below) | `rapport.txt` |
 | Work received, cycle, versions | `JiraExtract --project <keys> --days 90` (`dora/README.md`) | `jira-*.csv` |
 | The four DORA measures | `DoraProject --days 365` (`dora/README.md`) | `dora/dora.html` |
+| Activity and practices, if the whole report lacks them | `GitlabActivityAudit --only <path> --deep` | `inventaire.csv`, `pratiques.csv` |
+| Its Sonar project, if the whole report lacks it | `SonarAuditCheck --only <keys>` | `sonar-inventaire*.csv` |
+| The pair, for the same projects | `CrossAudit` | `croisement.csv`, `appariement.csv` |
+
+**What the whole report lacks.** The script looks for the project in `public/data/pratiques.csv`.
+When it is there, none of the last three rows runs: the project's page already reads the report.
+When it is not (outside the deep-analysis selection, created since, or no report at all), the project
+is measured alone, without the funnel's recency, floor, quotas or exclusion list, and the folder gets
+those files. The report's own files are read, never written. On the project's page, a folder only
+fills what the report does not have: once a later report measures the project, its lines win. The
+overview page ignores these files, so its figures do not move.
+
+The Sonar keys are the mapping's, else the ones the CI and the pom declare. Sonar is read
+(`SONAR_URL`, `SONAR_TOKEN`) only when the report's inventory does not know them; without any key,
+the crossing uses the report's inventory (DevOps binding, names). A name suggestion made for one
+project alone has no rival projects to be compared with: check it before confirming it.
 
 The script's header lists its variables (each tool's window, `DORA_TAG_PATTERN`, `JIRA_INSECURE`).
-The Jira keys and GoCD pipelines are not in the GitLab data: they are written by hand in
+The Sonar keys, Jira keys and GoCD pipelines are not in the GitLab data: they are written by hand in
 `mapping-projets.csv` (not tracked; `DoraLocate` suggests them, `dora/README.md`), one value per
 cell, a project taking as many lines as it has values:
 
@@ -229,10 +245,11 @@ gitlab;sonar;jira;gocd;deploiement
 group/subgroup/project;;ABC;project-prod;reachable
 ```
 
-`sonar` is not read yet. `deploiement` is optional: how DORA reads the project's deploys, a value of
+`sonar` is only needed when the CI and the pom do not name the project's Sonar key: it then pairs
+them as `manuel`. `deploiement` is optional: how DORA reads the project's deploys, a value of
 `--deploy-mapping` (`materials`, `reachable`, `tags`; `dora/README.md`), one per project. Empty or
 absent: `auto`. In GitLab CI, put the file's content in the variable `AUDIT_MAPPING`, type
-**File**. Without a mapping, or for a project it does not list, the analysis uses GitLab alone.
+**File**. Without a mapping, or for a project it does not list, nothing is read from Jira or GoCD.
 Another project, or a rebuild of the whole report, never touches the folder; `viz/projet.html` shows it on
 that project's page. On GitLab Pages it runs from the pipeline form, with `AUDIT_PROJECT`
 (section "CI" above); the pages link to that form from every project. Run a tool alone only when you want that piece alone.

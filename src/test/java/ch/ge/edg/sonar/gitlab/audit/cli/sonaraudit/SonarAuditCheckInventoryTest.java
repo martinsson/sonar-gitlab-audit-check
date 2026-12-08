@@ -215,4 +215,17 @@ class SonarAuditCheckInventoryTest extends SonarAuditCheckTestBase {
         .contains(
             "  Liés à une plateforme DevOps   : 0 / 4\n  Avec au moins un lien saisi    : 0 / 4\n");
   }
+
+  @Test
+  void onlyReadsTheAskedProjectsAndNamesTheOnesItCannotSee() throws IOException {
+    Cli.Result r =
+        runCsv("--only", "beta-api,nowhere", "--main-branch-only", "--no-bindings", "--no-trend");
+
+    assertThat(r.exitCode()).isZero();
+    assertThat(r.out())
+        .contains("  Pas de projet visible avec la clé nowhere\n", "  Limité par --only à : 1\n")
+        .doesNotContain("Administer System");
+    assertThat(excelCsv(csv()).lines().skip(1).map(l -> l.substring(1, l.indexOf("\";"))))
+        .containsExactly("beta-api");
+  }
 }

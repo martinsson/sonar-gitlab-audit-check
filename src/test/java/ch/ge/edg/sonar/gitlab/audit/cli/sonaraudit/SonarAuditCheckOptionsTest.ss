@@ -136,6 +136,9 @@ Diagnostic d'accès Sonar avant audit de parc.
       --concurrency=<concurrency>
                              appels en vol à la fois ; 1 = séquentiel (défaut :
                                8)
+      --only=<clé>[,<clé>...]
+                             ne lire que ces projets (clés séparées par des
+                               virgules), sans liste d'exclusion
       --main-branch-only     ne lire que la branche principale, comme
                                search_projects (sans chercher le dernier scan
                                sur les autres branches)

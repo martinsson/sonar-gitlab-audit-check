@@ -40,8 +40,12 @@ final class Inventory {
     out.println(
         "  Projets visibles avec ce token : " + out.color(String.valueOf(projects.size()), BOLD));
 
-    visible.reportScopeGap(projects.size());
-    projects = visible.exclude(projects, exclusions);
+    if (scan.only.isEmpty()) {
+      visible.reportScopeGap(projects.size());
+      projects = visible.exclude(projects, exclusions);
+    } else {
+      projects = visible.only(projects, scan.only);
+    }
     if (!scan.mainBranchOnly) projects = new Branches(session).resolveLatest(projects);
     visible.reportFreshness(projects, scan.staleDays);
 

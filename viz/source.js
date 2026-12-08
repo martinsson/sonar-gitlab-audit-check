@@ -12,8 +12,9 @@
  *                    loaded, name, count }] ; dataset(kind), label(kind) et short(kind) en lisent un.
  *                    `label` et `short` sont du texte pour l'utilisateur (un nom de fichier pour une
  *                    source de fichiers, « le croisement » pour une API), `cmd` dit comment produire le jeu
- *   load(files)      donne des fichiers à lire ; autoload() va chercher ceux que le déploiement publie
- *                    et rend leur provenance, ou null ; bindUi(input, zone) branche le sélecteur et
+ *   load(files)      donne des fichiers à lire ; autoload({ fill }) va chercher ceux que le déploiement
+ *                    publie et rend leur provenance, ou null. `fill` : les analyses ciblées complètent
+ *                    les inventaires, sans jamais remplacer une ligne du rapport d'ensemble ; bindUi(input, zone) branche le sélecteur et
  *                    le glisser-déposer. Une source sans fichiers les laisse vides, ou ne les fournit pas
  *   instances()      les adresses que les liens d'un projet demandent (links.js), null si inconnues :
  *                    { gitlabUrl, sonarUrl, pipelineUrl } ; pipelineUrl est le formulaire « nouveau
