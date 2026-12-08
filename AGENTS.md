@@ -49,7 +49,9 @@ l'emporte sur elle.
 - **Critical** : un appel qui modifie Sonar, GitLab, Jira ou GoCD (PUT, DELETE, PATCH, POST REST,
   mutation GraphQL ; le POST des requêtes GraphQL de lecture dans `Gitlab.java` est normal). Une seule
   exception, autorisée par le propriétaire : `ci/run-store-packages.sh` dépose les données de chaque
-  run dans le registre de paquets du projet d'audit lui-même ;
+  run par un PUT dans le registre de paquets génériques du projet d'audit lui-même (`CI_PROJECT_ID`,
+  jeton `CI_JOB_TOKEN`). Toute autre écriture, dans ce script ou vers un autre projet, reste
+  Critical ;
 - **Critical** aussi : une donnée client ou un jeton dans le code, les tests, la doc, un commit ou
   la PR.
 - **Major** : une colonne de CSV renommée ou déplacée sans ses lecteurs (`exchange`, `viz/`) ni

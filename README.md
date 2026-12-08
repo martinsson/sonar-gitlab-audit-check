@@ -1,8 +1,9 @@
 # sonar-audit-check
 
 Read-only diagnostics for auditing a SonarQube portfolio and the GitLab projects
-behind it. Java, run with JBang. Every call is a GET; nothing is written to
-either instance.
+behind it. Java, run with JBang. The tools only read what they audit. The one
+write is a CI job that keeps each run's data in the package registry of the
+audit's own project ([TOOLS.md](TOOLS.md)).
 
 | Tool | What it answers |
 |---|---|

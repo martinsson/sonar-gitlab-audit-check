@@ -156,7 +156,19 @@ on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab p
 and GoCD pipelines come from the CI/CD variable `AUDIT_MAPPING` ("One project up close"). That run does not run the
 whole audit: it restores the published site (`ci/restore-pages.sh`), runs `ci/build-project.sh`, and publishes; the weekly
 run restores it too, to keep the project folders. The rules and the reasons are in the comments of
-`ci/audit-pages.yml`. Blocking
+`ci/audit-pages.yml`.
+
+After `pages`, the job `archive` keeps the data of that run (`ci/archive-run.sh`) in the project's
+package registry: Deploy → Package registry, packages `audit-report` (whole report) and
+`audit-project.<group>.<name>` (one project), one version per run, named by date and pipeline. It
+needs no variable of its own. These are client data: the job fails unless the project is private.
+Check once on the instance:
+
+- Settings → General → Visibility: "Allow anyone to pull from package registry" is off;
+- the package registry is enabled and accepts the size of a run (a refused upload prints it);
+- no cleanup rule removes old packages.
+
+Blocking
 needs these project settings, which a file cannot set:
 
 - Settings → Repository → Protected branches: `main`, allowed to merge:

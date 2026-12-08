@@ -3,7 +3,8 @@
 # in TOOLS.md ("CI"): protected default branch that nobody pushes to, "Pipelines must succeed",
 # and the GITLAB_AUTOMERGE_TOKEN variable for the auto-merge job below.
 # The weekly report on GitLab Pages is in ci/audit-pages.yml: its pipelines (a schedule with
-# AUDIT_PAGES=true, or a manual run, with AUDIT_PROJECT for one project alone) run that job only.
+# AUDIT_PAGES=true, or a manual run, with AUDIT_PROJECT for one project alone) run that job, then
+# `archive`, which keeps the run's data.
 
 workflow:
   rules:
@@ -17,7 +18,7 @@ workflow:
 include:
   - local: ci/audit-pages.yml
 
-stages: [verify, report]
+stages: [verify, report, archive]
 
 variables:
   GIT_DEPTH: "0" # the ratchet compares with the base commit
