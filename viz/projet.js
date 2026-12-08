@@ -440,6 +440,7 @@ const ACTIVITY_ROWS = [
   ['Retenu pour l\'audit des pratiques', 'selected', 'bool'],
   ['Pourquoi', 'selectionReason'],
   ['Exclu', 'excluded'],
+  ['Pourquoi exclu', '_excluNote'],
 ];
 
 function activitySection(idx, paths) {
@@ -447,10 +448,16 @@ function activitySection(idx, paths) {
     const r = idx.gitlab.get(p);
     if (!r) return null;
     const flags = ['archived', 'fork', 'mirror'].filter(f => r[f] === true);
-    return { ...r, _flags: flags.length ? flags.join(', ') : 'non' };
+    // Une exclusion dure (miroir, dépôt vide…) écarte le projet du comptage :
+    // les cases vides de la fenêtre sont « non mesuré », pas « aucune activité ».
+    const note = r.excluded
+      ? `non mesuré — exclu de l'inventaire (${r.excluded})`
+      : 'mesuré';
+    return { ...r, _flags: flags.length ? flags.join(', ') : 'non', _excluNote: note };
   });
   return section('Activité GitLab',
-    el('p', 'help', 'Comment le code bouge : rien de cela n\'est dans Sonar.'),
+    el('p', 'help', 'Comment le code bouge : rien de cela n\'est dans Sonar. '
+      + 'Un projet écarté à l\'inventaire (miroir, dépôt vide…) n\'est pas compté : ses cases de fenêtre sont vides, et « Pourquoi exclu » le dit.'),
     grid(paths.map(p => gitlabLink(p)), ACTIVITY_ROWS, rows),
     el('div', 'src', `Source : ${source.label('gitlab')}, sur la fenêtre --since de GitlabActivityAudit.`));
 }
@@ -471,7 +478,7 @@ const PRACTICE_ROWS = [
   ['Encore rouge en fin de fenêtre', 'unresolvedRed', 'bool'],
   ['Environnements', 'environments', 'int'],
   ['Déploiements', 'deployments', 'int'],
-  ['Sonar dans la CI', 'ciSonar', 'bool'],
+  ['CI mentionne Sonar', 'ciSonar', 'bool'],
   ['Analyse de sécurité dans la CI', 'ciSecurity', 'bool'],
   ['Clé Sonar envoyée par la CI', 'sonarKey', 'code'],
   ['Lue dans', 'sonarKeySource'],
