@@ -32,7 +32,8 @@ groupe/projet;;ABC;projet-prod;
 ```
 
 `deploiement` reste vide (l'outil choisit) sauf si l'utilisateur en impose une : `materials`,
-`reachable` (chaque MR fusionnée va au run réussi suivant) ou `tags` (`dora/README.md`).
+`reachable` (chaque MR fusionnée va au run réussi suivant), `merges` (de même avec les commits de
+fusion de main, quand les MR se font hors de GitLab) ou `tags` (`dora/README.md`).
 
 Sans ligne pour le projet, le dossier se fait quand même, sans Jira ni GoCD.
 

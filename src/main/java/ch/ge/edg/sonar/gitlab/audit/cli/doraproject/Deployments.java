@@ -79,7 +79,10 @@ final class Deployments {
 
   /** La règle « atteint main » : demandée, ou en automatique quand les runs ne nomment rien. */
   private boolean reachedMain(List<Snapshot.Deployment> runs) {
-    if (rule.mapping() == Extraction.Mapping.REACHABLE) return true;
+    if (rule.mapping() == Extraction.Mapping.REACHABLE
+        || rule.mapping() == Extraction.Mapping.MERGES) {
+      return true;
+    }
     boolean unnamed =
         rule.mapping() == Extraction.Mapping.AUTO
             && !runs.isEmpty()

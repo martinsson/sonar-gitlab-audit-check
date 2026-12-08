@@ -30,7 +30,7 @@ final class RulesSection {
             + "<th>Notre règle</th></tr></thead><tbody>");
     rule("Déploiement", deploys());
     rule("Rattachement d'un commit", mapping(p));
-    rule("Délai", lead(p));
+    rule("Délai", m.leadTimeRule().rule());
     rule(
         "Incident",
         p.jiraProjects().isEmpty() ? "aucun : pas de projet Jira donné" : p.incidentRule());
@@ -57,28 +57,23 @@ final class RulesSection {
     }
     return p.gocd()
         ? "un run réussi de " + String.join(", ", p.prodPipelines()) + " (GoCD)"
-        : "une merge request fusionnée sur " + p.defaultBranch() + " (pas de GoCD)";
-  }
-
-  /** Le délai, en clair. */
-  private static String lead(Snapshot.Project p) {
-    if (p.tags()) {
-      return "pour chaque fonctionnalité et chaque tag qui en livre une part : de la date d'auteur"
-          + " de son dernier commit livré par ce tag à la date du tag ; médiane. La variante par"
-          + " date de commit (la plus récente de ses commits) est montrée à côté";
-    }
-    if (p.deploySource() == Snapshot.DeploySource.REACHED_MAIN) {
-      return "du premier commit d'une merge request au premier déploiement réussi après sa fusion";
-    }
-    return p.gocd()
-        ? "de la date d'auteur d'un commit à son premier déploiement réussi"
-        : "du premier commit d'une merge request à sa fusion";
+        : (s.fromMergeCommits() ? "un merge sur " : "une merge request fusionnée sur ")
+            + p.defaultBranch()
+            + " (pas de GoCD)";
   }
 
   /** La règle de rattachement, en clair. */
-  private static String mapping(Snapshot.Project p) {
+  private String mapping(Snapshot.Project p) {
     if (p.deploySource() == Snapshot.DeploySource.MERGE) {
-      return "les commits de la merge request, à sa fusion";
+      return s.fromMergeCommits()
+          ? "les commits que le merge apporte, à sa date"
+          : "les commits de la merge request, à sa fusion";
+    }
+    if (p.deploySource() == Snapshot.DeploySource.REACHED_MAIN && s.fromMergeCommits()) {
+      return "« atteint main » : chaque merge sur "
+          + p.defaultBranch()
+          + " (commit de fusion) est livré par le premier run réussi planifié à son heure ou après ;"
+          + " un commit posé sur la branche sans merge n'est pas compté";
     }
     if (p.deploySource() == Snapshot.DeploySource.REACHED_MAIN) {
       return "« atteint main » : chaque merge request fusionnée sur "

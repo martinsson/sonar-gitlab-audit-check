@@ -13,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -86,17 +87,78 @@ final class GitlabReader {
     return out;
   }
 
-  private Snapshot.MergeRequest withCommits(Project p, JsonNode mr) {
-    int iid = mr.path("iid").asInt();
-    List<JsonNode> commits =
-        gitlab.paged("projects/" + p.id() + "/merge_requests/" + iid + "/commits", Map.of());
+  /**
+   * Les commits de fusion de la branche par défaut depuis {@code from}, au plus {@code max}, les
+   * plus récents : pour un projet dont les merge requests se font hors de GitLab. Chacun apporte
+   * les commits que son second parent atteint et pas son premier.
+   */
+  List<Snapshot.MergeRequest> mergeCommitsSince(Project p, Instant from, int max) {
+    Map<String, String> params =
+        Map.of("ref_name", p.defaultBranch(), "since", from.toString(), "first_parent", "true");
+    List<JsonNode> line = gitlab.paged("projects/" + p.id() + "/repository/commits", params);
+    List<JsonNode> merges =
+        new ArrayList<>(line.stream().filter(c -> c.path("parent_ids").size() > 1).toList());
+    if (line.size() > merges.size()) {
+      err.println(
+          (line.size() - merges.size())
+              + " commits posés sur "
+              + p.defaultBranch()
+              + " sans merge : non comptés");
+    }
+    merges.sort(Comparator.comparing(GitlabReader::committed));
+    if (merges.size() > max) {
+      err.println(merges.size() + " merges : seuls les " + max + " plus récents sont lus");
+      merges = merges.subList(merges.size() - max, merges.size());
+    }
+    List<JsonNode> read = merges;
+    return gitlab.map(
+        IntStream.range(0, read.size()).boxed().toList(),
+        CONCURRENCY,
+        i -> mergeCommit(p, i + 1, read.get(i)));
+  }
+
+  private Snapshot.MergeRequest mergeCommit(Project p, int rank, JsonNode merge) {
+    String sha = merge.path("id").asText();
+    JsonNode parents = merge.path("parent_ids");
+    String range = parents.path(0).asText() + ".." + parents.path(1).asText();
     Set<String> shas = new LinkedHashSet<>();
+    shas.add(sha);
+    Instant first =
+        earliest(
+            gitlab.paged("projects/" + p.id() + "/repository/commits", Map.of("ref_name", range)),
+            shas);
+    return new Snapshot.MergeRequest(
+        rank,
+        merge.path("title").asText(),
+        merge.path("author_name").asText(),
+        null,
+        committed(merge),
+        first,
+        List.copyOf(shas),
+        p.webUrl() + "/-/commit/" + sha);
+  }
+
+  private static Instant committed(JsonNode commit) {
+    return required(Gitlab.instant(commit.path("committed_date")));
+  }
+
+  /** Ajoute les SHA de {@code commits} à {@code shas} ; rend leur plus ancienne date d'auteur. */
+  private static @Nullable Instant earliest(List<JsonNode> commits, Set<String> shas) {
     Instant first = null;
     for (JsonNode c : commits) {
       shas.add(c.path("id").asText());
       Instant at = Gitlab.instant(c.path("authored_date"));
       if (at != null && (first == null || at.isBefore(first))) first = at;
     }
+    return first;
+  }
+
+  private Snapshot.MergeRequest withCommits(Project p, JsonNode mr) {
+    int iid = mr.path("iid").asInt();
+    List<JsonNode> commits =
+        gitlab.paged("projects/" + p.id() + "/merge_requests/" + iid + "/commits", Map.of());
+    Set<String> shas = new LinkedHashSet<>();
+    Instant first = earliest(commits, shas);
     for (String field : List.of("merge_commit_sha", "squash_commit_sha", "sha")) {
       String sha = mr.path(field).asText("");
       if (!sha.isEmpty() && !"null".equals(sha)) shas.add(sha);

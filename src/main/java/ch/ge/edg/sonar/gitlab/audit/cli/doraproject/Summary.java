@@ -9,8 +9,7 @@ final class Summary {
 
   private Summary() {}
 
-  static void print(Snapshot s, Path dir, PrintStream out) {
-    Metrics m = Metrics.of(s);
+  static void print(Snapshot s, Metrics m, Path dir, PrintStream out) {
     out.println("DORA " + s.project().path() + " sur " + m.days() + " jours");
     out.println(
         Text.format(

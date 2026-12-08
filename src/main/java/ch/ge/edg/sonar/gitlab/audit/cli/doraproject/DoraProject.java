@@ -5,16 +5,13 @@ import ch.ge.edg.sonar.gitlab.audit.rest.Stop;
 import ch.ge.edg.sonar.gitlab.audit.runtime.Host;
 import java.io.IOException;
 import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.ITypeConverter;
@@ -75,7 +72,7 @@ public class DoraProject implements Callable<Integer> {
   @Option(
       names = "--max-mrs",
       defaultValue = "500",
-      description = "Merge requests lues au plus, les plus récentes")
+      description = "Merge requests (ou merges) lues au plus, les plus récentes")
   int maxMrs;
 
   @Option(
@@ -91,10 +88,11 @@ public class DoraProject implements Callable<Integer> {
       description = {
         "Ce qu'est un déploiement et ce qu'il livre : materials (un run GoCD, ce qu'il a",
         "embarqué ; sans GoCD, chaque fusion), reachable (un run GoCD réussi, les MR fusionnées",
-        "avant lui ; sans GoCD, chaque fusion), tags (un tag de version de main, ce qu'il",
-        "apporte depuis le précédent), auto (défaut : avec GoCD, materials, ou reachable si",
-        "aucun run ne porte de commit du projet ; sans GoCD, tags s'il y a des tags de version",
-        "sur la période, sinon chaque fusion)"
+        "avant lui ; sans GoCD, chaque fusion), merges (comme reachable, avec les commits de",
+        "fusion de main au lieu des MR, quand elles se font hors de GitLab), tags (un tag de",
+        "version de main, ce qu'il apporte depuis le précédent), auto (défaut : avec GoCD,",
+        "materials, ou reachable si aucun run ne porte de commit du projet ; sans GoCD, tags s'il",
+        "y a des tags de version sur la période, sinon chaque fusion)"
       })
   Extraction.Mapping deployMapping = Extraction.Mapping.AUTO;
 
@@ -114,7 +112,7 @@ public class DoraProject implements Callable<Integer> {
       description = "Refait la page et l'import depuis un dora-donnees.json, sans rien extraire")
   @Nullable Path from;
 
-  /** auto, materials, reachable ou tags, sans égard à la casse. */
+  /** auto, materials, reachable, merges ou tags, sans égard à la casse. */
   static final class MappingConverter implements ITypeConverter<Extraction.Mapping> {
     @Override
     public Extraction.Mapping convert(String value) {
@@ -126,9 +124,17 @@ public class DoraProject implements Callable<Integer> {
 
   private final Host host;
 
+  private final Function<Snapshot, LeadTime> leadTimes;
+
   /** La période finit à l'heure de l'horloge de {@code host} ; la page écrit dans son fuseau. */
   DoraProject(Host host) {
+    this(host, LeadTimes::of);
+  }
+
+  /** Avec un autre calcul du délai de mise en production. */
+  DoraProject(Host host, Function<Snapshot, LeadTime> leadTimes) {
     this.host = host;
+    this.leadTimes = leadTimes;
   }
 
   public static void main(String[] args) {
@@ -144,7 +150,8 @@ public class DoraProject implements Callable<Integer> {
       Path source = from;
       Snapshot snapshot = source != null ? SnapshotFile.read(source) : extract(console);
       Path dir = outDir != null ? outDir : defaultDir(snapshot, source);
-      write(snapshot, host.workDir().resolve(dir), console.out());
+      new Outputs(leadTimes, host.clock().getZone())
+          .write(snapshot, host.workDir().resolve(dir), console.out());
       return 0;
     } catch (Stop e) {
       err.println("Arrêt : " + e.getMessage());
@@ -155,16 +162,10 @@ public class DoraProject implements Callable<Integer> {
   private Snapshot extract(Console console) throws Stop, IOException, GeneralSecurityException {
     String ref = project;
     if (ref == null || ref.isBlank()) throw new Stop("donner --gitlab-project, ou --from");
-    Pattern tags;
-    try {
-      tags = Pattern.compile(releaseTagPattern);
-    } catch (PatternSyntaxException e) {
-      throw new Stop("--release-tag-pattern illisible : " + e.getDescription());
-    }
     Extraction.Request request =
         new Extraction.Request(
             ref, pipelines, jiraProjects, incidentTypes, incidentJql, days, maxMrs, maxUpstream);
-    Extraction.DeployRule rule = new Extraction.DeployRule(deployMapping, tags);
+    Extraction.DeployRule rule = Extraction.DeployRule.of(deployMapping, releaseTagPattern);
     return new Extraction(request, rule, connections, console, host.sleeper())
         .run(host.clock().instant());
   }
@@ -177,18 +178,5 @@ public class DoraProject implements Callable<Integer> {
     }
     String path = s.project().path();
     return Path.of("extraction", path.substring(path.lastIndexOf('/') + 1), "dora");
-  }
-
-  private void write(Snapshot s, Path dir, PrintStream out) throws IOException {
-    Files.createDirectories(dir);
-    String json = SnapshotFile.json(s);
-    Files.writeString(dir.resolve(SnapshotFile.NAME), json + "\n", StandardCharsets.UTF_8);
-    Files.writeString(
-        dir.resolve("dora.html"),
-        HtmlPage.render(s, json, host.clock().getZone()),
-        StandardCharsets.UTF_8);
-    Files.writeString(
-        dir.resolve(MiddlewareSql.NAME), MiddlewareSql.render(s), StandardCharsets.UTF_8);
-    Summary.print(s, dir, out);
   }
 }

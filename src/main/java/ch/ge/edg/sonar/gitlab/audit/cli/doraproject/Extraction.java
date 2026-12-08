@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import org.jspecify.annotations.Nullable;
 
 /** Une extraction : le projet GitLab, puis ses déploiements, puis ses incidents. */
@@ -56,6 +57,11 @@ final class Extraction {
     MATERIALS,
     /** Les runs GoCD par la règle {@link ReachedMain}, ou sans GoCD les fusions. */
     REACHABLE,
+    /**
+     * Comme {@link #REACHABLE}, mais les changements sont les commits de fusion de la branche par
+     * défaut : pour des merge requests faites hors de GitLab.
+     */
+    MERGES,
     TAGS
   }
 
@@ -64,7 +70,16 @@ final class Extraction {
    *
    * @param releaseTagPattern l'expression des tags de version, cherchée dans leur nom
    */
-  record DeployRule(Mapping mapping, Pattern releaseTagPattern) {}
+  record DeployRule(Mapping mapping, Pattern releaseTagPattern) {
+
+    static DeployRule of(Mapping mapping, String releaseTagPattern) throws Stop {
+      try {
+        return new DeployRule(mapping, Pattern.compile(releaseTagPattern));
+      } catch (PatternSyntaxException e) {
+        throw new Stop("--release-tag-pattern illisible : " + e.getDescription());
+      }
+    }
+  }
 
   private final Request request;
   private final DeployRule rule;
@@ -90,8 +105,13 @@ final class Extraction {
     GitlabReader gitlab = new GitlabReader(client, err);
     GitlabReader.Project p = gitlab.project(request.project());
     err.println("Projet GitLab : " + p.path() + " (id " + p.id() + ")");
-    List<Snapshot.MergeRequest> mrs = gitlab.mergedSince(p, from, request.maxMrs());
-    err.println(mrs.size() + " merge requests fusionnées sur " + p.defaultBranch());
+    boolean mergeCommits = rule.mapping() == Mapping.MERGES;
+    List<Snapshot.MergeRequest> mrs =
+        mergeCommits
+            ? gitlab.mergeCommitsSince(p, from, request.maxMrs())
+            : gitlab.mergedSince(p, from, request.maxMrs());
+    String read = mergeCommits ? " merges sur " : " merge requests fusionnées sur ";
+    err.println(mrs.size() + read + p.defaultBranch());
     Deployments.Read deploys =
         new Deployments(request, rule, connections, sleeper, err).read(client, p, mrs, from, to);
     List<Snapshot.Incident> incidents =
@@ -110,7 +130,7 @@ final class Extraction {
             request.jiraProjects(),
             incidentRule());
     return new Snapshot(
-        project, from, to, mrs, deploys.deployments(), incidents, deploys.releases());
+        project, from, to, mrs, deploys.deployments(), incidents, deploys.releases(), mergeCommits);
   }
 
   private String jql() {

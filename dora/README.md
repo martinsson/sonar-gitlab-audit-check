@@ -89,6 +89,15 @@ The rules, also printed on the page:
   successful run scheduled at or after its merge. Its lead time runs from its
   first commit's author date to that run. A commit pushed without a merge
   request is not counted. Without GoCD, each merge.
+- `merges`: `reachable` for a project whose merge requests are reviewed outside
+  GitLab. The changes are the merge commits of the default branch (its
+  first-parent history), not GitLab merge requests: each goes to the first
+  successful run scheduled at or after it. It brings the commits its second
+  parent reaches and its first does not, and its lead time runs from the oldest
+  of their author dates to that run. A commit pushed straight to the branch is
+  not counted (the console says how many). A `git pull` merge on the default
+  branch counts as one merge carrying what it brought in. Without GoCD, each
+  merge is a deploy. `auto` never picks it. Not tried on a real GitLab yet.
 - `tags`: release tags, below. GoCD is then not read, even if given.
 - `auto`, the default. With `--gocd-pipeline`: `materials`, or `reachable` when
   no run carries a commit of the project; tags are not even listed. Without it: `tags` when the period has at least one release tag on
@@ -148,6 +157,11 @@ on a `ci(release): set release version …` commit followed by
 
 How it is built (`cli/doraproject`), so that another deploy source, or a push
 to DevLake's REST API, reuses it:
+
+0. **The lead time** (`LeadTime`) is given to the command: what leaves, from
+   when to when, and how the page words it. `LeadTimes.of` picks the default
+   from the deploy source; another calculation is passed to the `DoraProject`
+   constructor, with no option for it on the command line.
 
 1. **A deploy source** (`Deploy.Source`) yields deploys: name, environment,
    date, deployed commit, repository, kind. `TagReader` is the one there is.
