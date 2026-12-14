@@ -57,8 +57,7 @@ if [ $# -ne 1 ]; then
   echo "Usage: ci/build-project.sh <gitlab path>" >&2
   exit 2
 fi
-path=${1#/}
-path=${path%/}
+path=$(gitlab_path "$1")
 case "/$path/" in
 */../* | */./* | *//*)
   echo "Not a GitLab path: $1 (group/sub/project expected)." >&2
@@ -141,7 +140,7 @@ fi
 site_root=../../
 IFS=/ read -r -a segments <<<"$path"
 for _ in "${segments[@]}"; do site_root=../$site_root; done
-step "DoraProject: $path"
+step "DoraProject: $path (the pages at $site_root)"
 tool doraproject.DoraProject --gitlab-project "$path" --days "${DORA_DAYS:-365}" --out-dir "$OUT/dora" \
   --site-root "$site_root" "${dora_args[@]+"${dora_args[@]}"}" "${tags[@]+"${tags[@]}"}" ||
   failed+=(DoraProject)

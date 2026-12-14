@@ -147,6 +147,12 @@ not); answer one, then fix the code and remove the marker. Delete the entry when
 7. Design residues to look at in the next review: `matching.Replay` is an enum whose `stale` is
    nullable (absence is not a type there); `cli.activity.model` holds helpers (`Api`, `CellFormat`)
    because everything can see it, a possible grab bag; `HelpersTest` in `cli.sonaraudit` is one.
+8. The projects of `AUDIT_PROJECTS` (`ci/build-listed-projects.sh`): one that is not analysed leaves
+   the weekly job green, so that the site is still published; the signal is a line at the end of the
+   log, and the "Analysé le" date of the project page. Should it show on the page, or fail the
+   `archive` job? And they run after the whole report within the same 4 h timeout, which, when
+   reached, publishes nothing: give the list a time budget, or raise the timeout? Not pinned by a
+   test: the behaviour is the one chosen, the question is whether to keep it.
 
 ## Reporting a batch of work
 

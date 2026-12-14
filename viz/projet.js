@@ -39,7 +39,7 @@ const Page = {
 
   render() {
     this.renderFiles();
-    this.idx = buildIndex(source.get(), analysedPaths());
+    this.idx = buildIndex(source.get(), analyses().map(a => a.path));
     this.fromHash();
   },
 
@@ -249,10 +249,6 @@ function relation(sonar, gitlab, truncated) {
 /** Les analyses ciblées (ci/build-project.sh), si la source en a. */
 function analyses() {
   return typeof source.projectAnalyses === 'function' ? source.projectAnalyses() : [];
-}
-
-function analysedPaths() {
-  return analyses().map(a => a.path);
 }
 
 /** La page DORA d'une analyse ciblée (ci/build-project.sh), ou null. */

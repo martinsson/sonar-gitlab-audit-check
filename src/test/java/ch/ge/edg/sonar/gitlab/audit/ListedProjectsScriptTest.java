@@ -71,6 +71,21 @@ class ListedProjectsScriptTest {
         .contains("LISTED PROJECTS DONE: 2 of 3");
   }
 
+  /** ci/pages.sh checks the list before the whole report, which takes hours. */
+  @Test
+  void aWeeklyRunWhoseListIsNotAFileStopsBeforeTheReport() throws Exception {
+    ProcessBuilder script = new ProcessBuilder(BASH, "ci/pages.sh");
+    script.environment().put("PAGES_RUN", "full");
+    script.environment().put("AUDIT_PROJECTS", forBash(tmp.resolve("absent")));
+    Path log = tmp.resolve("log");
+    int exit = script.redirectErrorStream(true).redirectOutput(log.toFile()).start().waitFor();
+
+    assertThat(exit).isEqualTo(2);
+    assertThat(Files.readString(log, StandardCharsets.UTF_8))
+        .contains("AUDIT_PROJECTS must be a file")
+        .doesNotContain("=== ");
+  }
+
   @Test
   void aListThatIsNotAFileStopsBeforeAnyProject() throws Exception {
     ProcessBuilder script =

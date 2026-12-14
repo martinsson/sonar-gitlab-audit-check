@@ -4,8 +4,8 @@
 # alone, without running the audit again.
 #
 #   PAGES_RUN=full     keeps data/ of the site, as a run of kind audit-report, and each project folder
-#                      this pipeline wrote (the list AUDIT_PROJECTS, ci/build-listed-projects.sh), as
-#                      for a project run; folders restored from earlier runs are not kept again
+#                      this pipeline wrote, as for a project run; folders restored from earlier runs
+#                      are not kept again
 #   PAGES_RUN=project  keeps projets/<AUDIT_PROJECT>/, as a run of a kind of that project:
 #                      audit-project.group.app for group/app
 #
@@ -16,7 +16,8 @@
 # Where runs are kept is behind one function, which the store file defines (RUN_STORE, default
 # ci/run-store-packages.sh):
 #   store_save <kind> <id> <dir>   keeps the content of <dir> as run <id> of <kind>; fails if it
-#                                  could not
+#                                  could not, and says why: it runs under ||, where set -e stops
+#                                  nothing
 #
 # Variables: PAGES_RUN, AUDIT_PROJECT (with PAGES_RUN=project), CI_PIPELINE_ID, CI_PIPELINE_URL (which
 # project folders a full run wrote), PUBLIC_DIR (the site, default public), RUN_STORE, and those of
@@ -35,16 +36,17 @@ manifest_field() {
   sed -n "s/.*\"$2\": *\"\\([^\"]*\\)\".*/\\1/p" "$1" | head -n 1
 }
 
-# One kind per project, so that its history is listed on its own.
-project_kind() {
-  local path=${1#/}
-  path=${path%/}
-  printf 'audit-project.%s' "${path//\//.}"
-}
-
-# Keeps <folder> of the site as one run of <kind>.
+# Keeps <folder> of the site as one run: data/ is the whole report (audit-report), projets/<path>/
+# a project, with one kind per project so that its history is listed on its own.
 archive_folder() {
-  local kind=$1 folder=$2 manifest date tmp status=0
+  local folder=$1 kind manifest date tmp status=0
+  case "$folder" in
+  data) kind=audit-report ;;
+  *)
+    kind=${folder#projets/}
+    kind=audit-project.${kind//\//.}
+    ;;
+  esac
   manifest="$PUBLIC/$folder/manifest.json"
   [ -f "$manifest" ] || {
     echo "Nothing to archive: no $manifest." >&2
@@ -70,22 +72,20 @@ archive_folder() {
 case "$PAGES_RUN" in
 full)
   failed=0
-  archive_folder audit-report data || failed=1
+  archive_folder data || failed=1
   if [ -n "${CI_PIPELINE_URL:-}" ] && [ -d "$PUBLIC/projets" ]; then
     while IFS= read -r manifest; do
       [ "$(manifest_field "$manifest" pipeline)" = "$CI_PIPELINE_URL" ] || continue
       folder=${manifest#"$PUBLIC/"}
       folder=${folder%/manifest.json}
-      archive_folder "$(project_kind "${folder#projets/}")" "$folder" || failed=1
+      archive_folder "$folder" || failed=1
     done < <(find "$PUBLIC/projets" -name manifest.json | LC_ALL=C sort)
   fi
   exit "$failed"
   ;;
 project)
   require_vars AUDIT_PROJECT
-  path=${AUDIT_PROJECT#/}
-  path=${path%/}
-  archive_folder "$(project_kind "$path")" "projets/$path"
+  archive_folder "projets/$(gitlab_path "$AUDIT_PROJECT")"
   ;;
 *)
   echo "PAGES_RUN must be full or project, not: $PAGES_RUN" >&2

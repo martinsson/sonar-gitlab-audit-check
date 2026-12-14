@@ -71,6 +71,8 @@ class BuildProjectScriptTest {
       String output = build(gitlab);
 
       assertThat(output).contains("pratiques=presentes").doesNotContain("GitlabActivityAudit");
+      // dora.html is in projets/group/app/dora/: four folders below the pages.
+      assertThat(output).contains("DoraProject: group/app (the pages at ../../../../)");
       assertThat(folder("pratiques.csv")).doesNotExist();
       assertThat(report).hasContent("path;ci_sonar\ngroup/app;true\n");
     }

@@ -7,10 +7,8 @@
 # - The whole report (PAGES_RUN=full): a pipeline schedule with AUDIT_PAGES=true, or
 #   Build → Pipelines → Run pipeline on the default branch without AUDIT_PROJECT. Runs the audit chain
 #   with ci/build-pages.sh (the tools only, no LLM) and publishes viz/ with that run's CSVs; the
-#   folders of the projects analysed one by one are kept. With the CI/CD variable AUDIT_PROJECTS
-#   (type File, one GitLab path per line; never committed: client data), each project it lists is
-#   then analysed as a one-project run is (ci/build-listed-projects.sh), so its folder and its DORA
-#   page are refreshed every week; one that fails does not stop the others nor the publication.
+#   folders of the projects analysed one by one are kept. With the CI/CD variable AUDIT_PROJECTS, it
+#   then analyses each project that list names (ci/build-listed-projects.sh).
 #
 # - One project (PAGES_RUN=project): Run pipeline on the default branch with the variable
 #   AUDIT_PROJECT = the project's GitLab path (group/sub/project). Runs ci/build-project.sh on that
@@ -25,8 +23,7 @@
 #   AUDIT_PROJECT on another branch, or in a schedule, runs nothing.
 #
 # The site only holds the latest run, so the job `archive` then keeps the data this run produced, one
-# version per run in the project's package registry (ci/archive-run.sh): the whole report, and each
-# project folder the run wrote, in that project's own package. It is a job of its own: when
+# version per run in the project's package registry (ci/archive-run.sh). It is a job of its own: when
 # it fails, the site is published all the same, and retrying it does not run the audit again (as long
 # as the artifact of `pages` is there).
 #

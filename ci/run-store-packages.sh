@@ -22,7 +22,11 @@ store_save() {
     ;;
   esac
   archive=$dir.tar.gz
-  tar -czf "$archive" -C "$dir" .
+  # Each step says when it fails: the caller runs this function under ||, where set -e stops nothing.
+  tar -czf "$archive" -C "$dir" . || {
+    echo "Not archived: the run could not be packed ($dir)." >&2
+    return 1
+  }
   size=$(wc -c <"$archive" | tr -d ' ')
   url="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$kind/$id/run.tar.gz"
   # The header comes from standard input, so the token is in no command line (ps) and no log.

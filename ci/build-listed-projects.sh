@@ -10,7 +10,9 @@
 # The project names are client data: the list is never committed.
 #
 # What the mapping gives a project (Jira keys, GoCD pipelines) is read as for a one-project run; a
-# project the mapping does not list, or lists without them, is analysed without Jira or GoCD. A
+# project the mapping does not list, or lists without them, is analysed without Jira or GoCD: its
+# DORA page then reads the deploys from release tags, or else from the merges into the default
+# branch, and says which. A
 # project whose analysis is incomplete or fails does not stop the others, nor the publication of the
 # site: this script ends with status 0 once the list is read, and prints what did not go through.
 #

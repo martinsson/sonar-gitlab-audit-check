@@ -41,6 +41,12 @@ require_vars() {
 
 step() { printf '\n=== %s\n' "$1"; }
 
+# A GitLab path as the scripts name its folder: without a leading or trailing slash.
+gitlab_path() {
+  local path=${1#/}
+  printf '%s' "${path%/}"
+}
+
 build_tools() {
   if [ -z "${AUDIT_CP:-}" ]; then
     step "Build"
