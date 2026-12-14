@@ -296,8 +296,8 @@ assert.deepEqual(new CsvSource().instances(), { gitlabUrl: null, sonarUrl: null,
 
   // ── La provenance dit combien d'entrées la liste d'exclusion du run avait ──
   site['data/manifest.json'] = { generated: '2026-01-05T06:00:00Z', exclusion_entries: 3, files: [] };
-  assert.equal((await new CsvSource().autoload()).exclusions, 3);
+  assert.equal((await new CsvSource().autoload()).exclusionEntries, 3);
   delete site['data/manifest.json'].exclusion_entries;  // un manifeste d'avant : rien à dire
-  assert.equal((await new CsvSource().autoload()).exclusions, null);
+  assert.equal((await new CsvSource().autoload()).exclusionEntries, null);
   console.log('source-csv.check.js : OK');
 })().catch(e => { console.error(e); process.exit(1); });

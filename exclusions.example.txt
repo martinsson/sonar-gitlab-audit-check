@@ -1,7 +1,5 @@
-# Projects to leave out of the audit (README.md, "Leaving projects out").
-# One entry per line: a GitLab path or a Sonar key. `*` is one path segment, `**` any number,
-# case is ignored, `#` starts a comment: say why.
-# The real list names client projects: keep it in the CI/CD variable AUDIT_EXCLUSIONS, never here.
+# Format: README.md, "Leaving projects out". The real list names client projects: keep it in the
+# CI/CD variable AUDIT_EXCLUSIONS, never in the repository.
 equipe-x/bac-a-sable      # throwaway prototype
 formation/**              # training exercises
 org.exemple:*-demo        # Sonar keys work the same way

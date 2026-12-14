@@ -236,7 +236,8 @@ org.exemple:*-demo        # Sonar keys work the same way
 ```
 
 `exclusions.example.txt` is a starting point. In the GitLab Pages job the list
-is the CI/CD variable `AUDIT_EXCLUSIONS` (`ci/audit-pages.yml`).
+is the CI/CD variable `AUDIT_EXCLUSIONS`, type File or Variable, protected
+(`ci/audit-pages.yml`).
 
 On the GitLab side an excluded project stays in `inventaire.csv` with `exclu` =
 `liste d'exclusion`, and is counted like any other exclusion. On the Sonar side

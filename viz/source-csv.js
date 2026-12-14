@@ -420,8 +420,8 @@ class CsvSource {
    * (ci/build-pages.sh) : on les charge comme des fichiers déposés, avec ceux des dossiers
    * projets/<chemin>/ que projets/index.json liste (ci/build-project.sh). Sans manifeste, ou ouverte en
    * file://, la page attend qu'on dépose les fichiers. Rend la provenance, ou null :
-   * { generated, group, pipeline, exclusions, sonarUrl, gitlabUrl, pipelineUrl, files: [{ name, url }] } ;
-   * exclusions : le nombre d'entrées de la liste d'exclusion du run, null si le manifeste ne le dit pas.
+   * { generated, group, pipeline, exclusionEntries, sonarUrl, gitlabUrl, pipelineUrl, files: [{ name, url }] } ;
+   * exclusionEntries : le nombre d'entrées de la liste d'exclusion du run, null si le manifeste ne le dit pas.
    * `fill` : les dossiers complètent aussi les inventaires (la fiche d'un projet) ; sans lui, la
    * vue d'ensemble garde les chiffres du rapport.
    */
@@ -467,7 +467,7 @@ class CsvSource {
     if (!manifest) return null;
     return {
       generated: manifest.generated || null, group: manifest.group || null, pipeline: manifest.pipeline || null,
-      exclusions: manifest.exclusion_entries ?? null,
+      exclusionEntries: manifest.exclusion_entries ?? null,
       ...this._instances,
       files: [...(manifest.files || []), ...(manifest.extras || [])]
         .map(name => ({ name, url: 'data/' + encodeURIComponent(name) })),

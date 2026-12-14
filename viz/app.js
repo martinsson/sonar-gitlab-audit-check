@@ -43,7 +43,9 @@ const Viz = {
     const when = Number.isNaN(t.getTime()) ? String(m.generated || '?')
       : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
     p.textContent = `Généré le ${when}. `;
-    if (m.exclusions != null) p.append(`Liste d'exclusion : ${m.exclusions} entrée${m.exclusions > 1 ? 's' : ''}. `);
+    if (m.exclusionEntries != null) {
+      p.append(`Liste d'exclusion : ${m.exclusionEntries} entrée${m.exclusionEntries > 1 ? 's' : ''}. `);
+    }
     if (m.pipeline) {
       const a = document.createElement('a');
       a.href = m.pipeline;

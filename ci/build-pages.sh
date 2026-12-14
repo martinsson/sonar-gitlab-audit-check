@@ -14,8 +14,8 @@
 #   AUDIT_SINCE        activity window in days (--since, default 90)
 #   AUDIT_TOP          deep-pass budget (--top, default 200)
 #   AUDIT_EXCLUSIONS   the exclusions list, read on both sides: a CI/CD variable of type File, or
-#                      of type Variable holding the list itself (format: exclusions.example.txt).
-#                      Unset: the tools read exclusions.txt, if there is one.
+#                      of type Variable holding the list itself. Unset: the tools read
+#                      exclusions.txt, if there is one.
 #   AUDIT_SONAR_ARGS, AUDIT_GITLAB_ARGS  more options for either tool, split on spaces
 #   AUDIT_CP           classpath of tools already built (skips the Maven build)
 #   AUDIT_WORK         working directory (default target/pages-audit)
@@ -51,19 +51,26 @@ exclusions=()
 exclusions_file=exclusions.txt # the tools' own default
 if [ -n "${AUDIT_EXCLUSIONS:-}" ]; then
   exclusions_file=$AUDIT_EXCLUSIONS
-  # A variable of type Variable holds the list itself, not a path.
+  # A File variable is a path to an existing file. Anything else is the list itself (type Variable),
+  # except one line starting with /: a path that is missing, which must not become a one-entry list.
   if [ ! -f "$exclusions_file" ]; then
+    case "$AUDIT_EXCLUSIONS" in
+    /*$'\n'* | [!/]*) ;;
+    *)
+      echo "AUDIT_EXCLUSIONS: no such file: $AUDIT_EXCLUSIONS" >&2
+      exit 2
+      ;;
+    esac
     exclusions_file=$WORK/exclusions.txt
     printf '%s\n' "$AUDIT_EXCLUSIONS" >"$exclusions_file"
   fi
   exclusions=(--exclusions "$exclusions_file")
 fi
-# Entries: lines with something left once the comment is cut.
+# For the manifest; the tools print their own count. Same rule as Exclusions.load: cut at #, skip blanks.
 exclusion_entries=0
 if [ -f "$exclusions_file" ]; then
   exclusion_entries=$(sed 's/#.*//' "$exclusions_file" | grep -c '[^[:space:]]' || true)
 fi
-echo "Exclusions: $exclusion_entries entries"
 
 # Unquoted on purpose: extra options are split on spaces.
 read -r -a sonar_args <<<"${AUDIT_SONAR_ARGS:-}"
