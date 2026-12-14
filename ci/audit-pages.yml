@@ -11,6 +11,9 @@
 #   (type File, one GitLab path per line; never committed: client data), each project it lists is
 #   then analysed as a one-project run is (ci/build-listed-projects.sh), so its folder and its DORA
 #   page are refreshed every week; one that fails does not stop the others nor the publication.
+#   Projects to leave out: Settings → CI/CD → Variables, key AUDIT_EXCLUSIONS, type File (or Variable),
+#   protected, value = the list (format: exclusions.example.txt). The job log prints how many entries
+#   it read, and the page shows it next to the run date.
 #
 # - One project (PAGES_RUN=project): Run pipeline on the default branch with the variable
 #   AUDIT_PROJECT = the project's GitLab path (group/sub/project). Runs ci/build-project.sh on that

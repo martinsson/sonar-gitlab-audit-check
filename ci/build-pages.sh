@@ -13,7 +13,9 @@
 # Optional variables:
 #   AUDIT_SINCE        activity window in days (--since, default 90)
 #   AUDIT_TOP          deep-pass budget (--top, default 200)
-#   AUDIT_EXCLUSIONS   exclusions file, read on both sides (default: exclusions.txt, if present)
+#   AUDIT_EXCLUSIONS   the exclusions list, read on both sides: a CI/CD variable of type File, or
+#                      of type Variable holding the list itself (format: exclusions.example.txt).
+#                      Unset: the tools read exclusions.txt, if there is one.
 #   AUDIT_SONAR_ARGS, AUDIT_GITLAB_ARGS  more options for either tool, split on spaces
 #   AUDIT_CP           classpath of tools already built (skips the Maven build)
 #   AUDIT_WORK         working directory (default target/pages-audit)
@@ -48,13 +50,20 @@ mkdir -p "$WORK" "$PUBLIC/data"
 exclusions=()
 exclusions_file=exclusions.txt # the tools' own default
 if [ -n "${AUDIT_EXCLUSIONS:-}" ]; then
-  [ -f "$AUDIT_EXCLUSIONS" ] || {
-    echo "AUDIT_EXCLUSIONS must be a file (a CI/CD variable of type File)." >&2
-    exit 2
-  }
   exclusions_file=$AUDIT_EXCLUSIONS
+  # A variable of type Variable holds the list itself, not a path.
+  if [ ! -f "$exclusions_file" ]; then
+    exclusions_file=$WORK/exclusions.txt
+    printf '%s\n' "$AUDIT_EXCLUSIONS" >"$exclusions_file"
+  fi
   exclusions=(--exclusions "$exclusions_file")
 fi
+# Entries: lines with something left once the comment is cut.
+exclusion_entries=0
+if [ -f "$exclusions_file" ]; then
+  exclusion_entries=$(sed 's/#.*//' "$exclusions_file" | grep -c '[^[:space:]]' || true)
+fi
+echo "Exclusions: $exclusion_entries entries"
 
 # Unquoted on purpose: extra options are split on spaces.
 read -r -a sonar_args <<<"${AUDIT_SONAR_ARGS:-}"
@@ -121,6 +130,7 @@ cat >"$PUBLIC/data/manifest.json" <<EOF
     "gitlab_args": $(json_string "$(without_secrets "${AUDIT_GITLAB_ARGS:-}")")
   },
   "exclusions": $(json_string "$excluded"),
+  "exclusion_entries": $exclusion_entries,
   "sonar_url": $(json_string "$SONAR_URL"),
   "gitlab_url": $(json_string "$GITLAB_URL"),
   "analysis_pipeline_url": $(json_string "$analysis_pipeline"),
