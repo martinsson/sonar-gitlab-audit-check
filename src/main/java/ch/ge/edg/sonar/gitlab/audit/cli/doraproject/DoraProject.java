@@ -108,6 +108,13 @@ public class DoraProject implements Callable<Integer> {
   @Nullable Path outDir;
 
   @Option(
+      names = "--site-root",
+      description =
+          "Chemin relatif de dora.html à la racine du site des pages (viz/), « ../../ » : le"
+              + " bandeau mène alors à la vue d'ensemble et à la fiche du projet")
+  @Nullable String siteRoot;
+
+  @Option(
       names = "--from",
       description = "Refait la page et l'import depuis un dora-donnees.json, sans rien extraire")
   @Nullable Path from;
@@ -150,7 +157,7 @@ public class DoraProject implements Callable<Integer> {
       Path source = from;
       Snapshot snapshot = source != null ? SnapshotFile.read(source) : extract(console);
       Path dir = outDir != null ? outDir : defaultDir(snapshot, source);
-      new Outputs(leadTimes, host.clock().getZone())
+      new Outputs(leadTimes, host.clock().getZone(), siteRoot)
           .write(snapshot, host.workDir().resolve(dir), console.out());
       return 0;
     } catch (Stop e) {

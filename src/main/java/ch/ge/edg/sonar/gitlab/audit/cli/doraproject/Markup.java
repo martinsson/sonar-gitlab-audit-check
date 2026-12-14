@@ -22,7 +22,16 @@ final class Markup {
   }
 
   void empty(String text) {
-    line("<div class=\"scroll empty\">" + html(text) + "</div>");
+    line("<p class=\"empty\">" + html(text) + "</p>");
+  }
+
+  /** Une carte de la page, avec son titre, comme celles de viz/projet.html. */
+  void section(String title) {
+    line("<section><h2>" + html(title) + "</h2>");
+  }
+
+  void endSection() {
+    line("</section>");
   }
 
   static String td(String text) {

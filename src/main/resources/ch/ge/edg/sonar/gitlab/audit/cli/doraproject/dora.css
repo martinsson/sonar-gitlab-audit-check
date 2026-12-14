@@ -1,9 +1,6 @@
 /* Ce que la page DORA ajoute à viz/styles/pages.css. */
 :root{--elite:var(--ok);--high:var(--dora-high);--medium:var(--warn);--low:var(--bad)}
-.masthead h1{margin-top:8px;overflow-wrap:anywhere}
-h1 small{display:block;margin-bottom:6px;font-size:17px;font-weight:500;letter-spacing:0;
-color:var(--brand-soft)}
-main h2{margin:32px 0 12px}
+.masthead p.project{margin:0 0 6px;font-size:22px;font-weight:600;overflow-wrap:anywhere}
 .figure strong{font-size:44px}
 .band{display:inline-block;font-size:12px;font-weight:700;padding:2px 11px;border-radius:99px;
 background:var(--hl);color:var(--muted)}
@@ -13,7 +10,7 @@ background:var(--hl);color:var(--muted)}
 .scale span{height:8px;border-radius:99px;background:var(--hl)}
 .scale span.on.ELITE{background:var(--elite)}.scale span.on.HIGH{background:var(--high)}
 .scale span.on.MEDIUM{background:var(--medium)}.scale span.on.LOW{background:var(--low)}
-.scroll{overflow-x:auto;border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow)}
+.scroll{overflow-x:auto;margin-top:8px}
 table{width:100%}
 th,td{white-space:nowrap}
 td.t{white-space:normal;min-width:220px}
@@ -22,5 +19,6 @@ tr:last-child td{border-bottom:0}
 td.n{text-align:right;font-variant-numeric:tabular-nums}
 .SUCCESS{color:var(--ok)}.FAILURE{color:var(--bad)}.CANCELLED,.PENDING{color:var(--warn)}
 td.SUCCESS,td.FAILURE,td.CANCELLED,td.PENDING{font-weight:600}
-.empty{padding:14px 18px;color:var(--muted)}
+.empty{margin:0}
 .rules td:first-child{font-weight:600;white-space:nowrap}.rules td{white-space:normal}
+section>.note{margin:12px 0 0}

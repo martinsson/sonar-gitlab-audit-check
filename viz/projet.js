@@ -97,7 +97,7 @@ const Page = {
       main.append(jiraProjectPage(this.selected.slice(2)));
       return;
     }
-    if (!this.selected && analysedPaths().length) main.append(analysedSection(analysedPaths()));
+    if (!this.selected && analyses().length) main.append(analysedSection(analyses()));
     if (!this.selected && jira) main.append(jiraOverviewSection(jira));
     if (!this.idx || !this.idx.nodes.size) {
       if (jira) return;
@@ -110,6 +110,8 @@ const Page = {
     if (!start) {
       main.append(section('Projet introuvable', el('p', '', `${this.selected.slice(2)} n'est dans aucun fichier chargé.`)));
       const own = this.selected.startsWith('g:') ? targetedAnalyses([this.selected.slice(2)]) : [];
+      const buttons = doraButtons(own);
+      if (buttons) main.append(buttons);
       if (own.length) main.append(targetedSection(own));
       return;
     }
@@ -119,8 +121,10 @@ const Page = {
 
     const title = el('h1', '', start.id);
     main.append(title, el('p', '', relation(sonar, gitlab, group.truncated)));
-    main.append(linksSection(this.idx, group, sonar, gitlab));
     const targeted = targetedAnalyses(gitlab);
+    const buttons = doraButtons(targeted);
+    if (buttons) main.append(buttons);
+    main.append(linksSection(this.idx, group, sonar, gitlab));
     if (targeted.length) main.append(targetedSection(targeted));
     // Deux colonnes : ces cartes sont étroites, les autres prennent la largeur.
     const half = s => { s.classList.add('half'); main.append(s); };
@@ -251,14 +255,49 @@ function analysedPaths() {
   return analyses().map(a => a.path);
 }
 
-function analysedSection(paths) {
-  const ul = el('ul');
-  for (const path of paths) {
-    const li = el('li');
-    li.append(ficheLink(`g:${path}`, path));
-    ul.append(li);
+/** La page DORA d'une analyse ciblée (ci/build-project.sh), ou null. */
+function doraUrl(analysis) {
+  const f = analysis.files.find(x => x.name === 'dora/dora.html');
+  return f ? f.url : null;
+}
+
+function whenOf(analysis) {
+  const t = new Date(analysis.generated);
+  return Number.isNaN(t.getTime()) ? String(analysis.generated || '?')
+    : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
+}
+
+/**
+ * Les boutons vers les pages DORA des analyses ciblées d'une fiche, en tête de fiche ; null s'il n'y
+ * en a pas. Le chemin est dans le libellé quand la fiche réunit plusieurs projets GitLab.
+ */
+function doraButtons(analyses) {
+  const withPage = analyses.filter(a => doraUrl(a));
+  if (!withPage.length) return null;
+  const bar = el('div', 'project-actions');
+  for (const a of withPage) {
+    const b = el('a', 'button', withPage.length > 1 ? `Mesures DORA de ${a.path} →` : 'Mesures DORA →');
+    b.href = doraUrl(a);
+    b.title = `Les quatre mesures DORA de ${a.path} : fréquence de déploiement, délai, échecs, rétablissement`;
+    bar.append(b);
   }
-  return section('Projets analysés', ul);
+  return bar;
+}
+
+function analysedSection(analyses) {
+  const rows = analyses.map(a => {
+    const dora = doraUrl(a);
+    const doraCell = dora ? Object.assign(el('a', '', 'Mesures DORA'), { href: dora }) : el('span', 'absent', '—');
+    const fiche = ficheLink(`g:${a.path}`, a.path);
+    fiche.className = '';
+    return [fiche, doraCell, whenOf(a), a.jira || '',
+      a.failed.length ? el('span', 'note', a.failed.join(', ')) : ''];
+  });
+  const t = table(['Projet (fiche)', 'DORA', 'Analysé le', 'Jira', 'En échec'], rows);
+  t.classList.add('analysed');
+  return section('Projets analysés',
+    el('p', 'help', "Les projets analysés un par un (ci/build-project.sh) : leur fiche, avec ce que l'audit sait d'eux, ou directement leurs mesures DORA."),
+    t);
 }
 
 /** Les analyses ciblées des projets GitLab de la fiche. */
@@ -270,10 +309,7 @@ function targetedSection(analyses) {
   const body = [el('p', 'help',
     "Ce projet a été analysé seul (ci/build-project.sh) : son dossier garde le rapport GitLab, l'extraction Jira et la page DORA, sans toucher au reste. Quand le rapport d'ensemble n'avait pas ses pratiques, le dossier les donne aussi, avec son côté Sonar et le croisement.")];
   for (const a of analyses) {
-    const t = new Date(a.generated);
-    const when = Number.isNaN(t.getTime()) ? String(a.generated || '?')
-      : t.toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' });
-    const p = el('p', '', `${a.path} : analysé le ${when}${a.jira ? `, projet Jira ${a.jira}` : ''}. `);
+    const p = el('p', '', `${a.path} : analysé le ${whenOf(a)}${a.jira ? `, projet Jira ${a.jira}` : ''}. `);
     a.files.forEach((f, i) => {
       if (i) p.append(', ');
       p.append(Object.assign(el('a', '', f.name), { href: f.url }));

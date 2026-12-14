@@ -26,9 +26,10 @@ final class DeliveriesSection {
 
   void write() {
     List<DeliveredFeatures.Shipment> all = m.links().shipments();
-    out.line("<h2>Tags de version (" + all.size() + ")</h2>");
+    out.section("Tags de version (" + all.size() + ")");
     if (all.isEmpty()) {
       out.empty("Aucun tag de version de la branche par défaut sur la période.");
+      out.endSection();
       return;
     }
     out.table(
@@ -44,6 +45,7 @@ final class DeliveriesSection {
     for (DeliveredFeatures.Shipment t : all.reversed()) shipment(t);
     out.endTable();
     note(all);
+    out.endSection();
   }
 
   /** Les lignes d'un tag : une par fonctionnalité, ou une seule qui dit qu'il n'en livre aucune. */
