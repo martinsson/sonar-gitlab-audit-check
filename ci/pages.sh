@@ -2,7 +2,9 @@
 # The script of the `pages` job (ci/audit-pages.yml): restores the site Pages serves, then adds this
 # run to it, so that the deployment at the end of the job keeps what was there.
 #
-#   PAGES_RUN=full     the whole report (ci/build-pages.sh); the project folders are kept
+#   PAGES_RUN=full     the whole report (ci/build-pages.sh), then each project of the list
+#                      AUDIT_PROJECTS, if set (ci/build-listed-projects.sh); the other project
+#                      folders are kept
 #   PAGES_RUN=project  one project only (ci/build-project.sh "$AUDIT_PROJECT"); the
 #                      rest of the site is kept as it was
 #
@@ -16,6 +18,11 @@ run=${PAGES_RUN:-}
 
 if [ "$run" = project ] && [ -z "${AUDIT_PROJECT:-}" ]; then
   echo "PAGES_RUN=project needs AUDIT_PROJECT (the GitLab path of the project to analyse)." >&2
+  exit 2
+fi
+# Checked before the whole report, which takes hours.
+if [ "$run" = full ] && [ -n "${AUDIT_PROJECTS:-}" ] && [ ! -f "$AUDIT_PROJECTS" ]; then
+  echo "AUDIT_PROJECTS must be a file (a CI/CD variable of type File)." >&2
   exit 2
 fi
 
@@ -38,7 +45,8 @@ esac
 case "$run" in
 full)
   [ "$restored" != 4 ] || echo "WARNING: the published copy is gone: earlier project folders are not kept." >&2
-  exec ci/build-pages.sh
+  ci/build-pages.sh
+  if [ -n "${AUDIT_PROJECTS:-}" ]; then ci/build-listed-projects.sh "$AUDIT_PROJECTS"; fi
   ;;
 project)
   if [ "$restored" = 4 ]; then

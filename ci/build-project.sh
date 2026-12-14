@@ -137,9 +137,14 @@ if [ -n "$read_jira" ]; then
     "${insecure[@]+"${insecure[@]}"}" || failed+=(JiraExtract)
 fi
 
+# dora.html sits in projets/<path>/dora/: its way back to the pages, one ../ per folder.
+site_root=../../
+IFS=/ read -r -a segments <<<"$path"
+for _ in "${segments[@]}"; do site_root=../$site_root; done
 step "DoraProject: $path"
 tool doraproject.DoraProject --gitlab-project "$path" --days "${DORA_DAYS:-365}" --out-dir "$OUT/dora" \
-  "${dora_args[@]+"${dora_args[@]}"}" "${tags[@]+"${tags[@]}"}" || failed+=(DoraProject)
+  --site-root "$site_root" "${dora_args[@]+"${dora_args[@]}"}" "${tags[@]+"${tags[@]}"}" ||
+  failed+=(DoraProject)
 
 # The Sonar side of a project just measured, and the crossing of the two.
 cross_project() {

@@ -30,9 +30,15 @@ class RunArchiveScriptTest {
   }
 
   private Path site(String folder) throws IOException {
+    return site(folder, "");
+  }
+
+  /** A folder of the site, its manifest naming the pipeline that wrote it (empty: none). */
+  private Path site(String folder, String pipeline) throws IOException {
     Path dir = Files.createDirectories(tmp.resolve("public").resolve(folder));
     Files.writeString(
-        dir.resolve("manifest.json"), "{\n  \"generated\": \"2026-01-02T03:04:05Z\"\n}\n");
+        dir.resolve("manifest.json"),
+        "{\n  \"generated\": \"2026-01-02T03:04:05Z\",\n  \"pipeline\": \"" + pipeline + "\"\n}\n");
     Files.writeString(dir.resolve("some.csv"), "a;b\n");
     return tmp.resolve("public");
   }
@@ -68,6 +74,45 @@ class RunArchiveScriptTest {
         .contains("kind=audit-report id=20260102T030405Z-42")
         .contains("./data/manifest.json", "./data/some.csv")
         .doesNotContain("projets");
+  }
+
+  @Test
+  void aWholeReportAlsoKeepsTheProjectFoldersItsPipelineWroteEachAsItsOwnRun() throws Exception {
+    String pipeline = "https://gitlab.example/audit/-/pipelines/42";
+    site("data", pipeline);
+    site("projets/group/listed", pipeline);
+    site("projets/group/sub/other-listed", pipeline);
+    site("projets/group/restored", "https://gitlab.example/audit/-/pipelines/41");
+
+    Ran ran =
+        archive(
+            Map.of("PAGES_RUN", "full", "CI_PIPELINE_URL", pipeline, "RUN_STORE", listingStore()));
+
+    assertThat(ran.exit()).isZero();
+    assertThat(ran.output())
+        .contains("kind=audit-report id=20260102T030405Z-42")
+        .contains("kind=audit-project.group.listed id=20260102T030405Z-42")
+        .contains("./projets/group/listed/some.csv")
+        .contains("kind=audit-project.group.sub.other-listed id=20260102T030405Z-42")
+        .doesNotContain("restored");
+  }
+
+  @Test
+  void aProjectFolderThatCannotBeKeptDoesNotStopTheOthers() throws Exception {
+    String pipeline = "https://gitlab.example/audit/-/pipelines/42";
+    site("data", pipeline);
+    site("projets/group/a", pipeline);
+    site("projets/group/b", pipeline);
+    Path store = tmp.resolve("failing-store.sh");
+    Files.writeString(
+        store, "store_save() { echo \"kind=$1\"; [ \"$1\" != audit-project.group.a ]; }\n");
+
+    Ran ran =
+        archive(
+            Map.of("PAGES_RUN", "full", "CI_PIPELINE_URL", pipeline, "RUN_STORE", forBash(store)));
+
+    assertThat(ran.exit()).isEqualTo(1);
+    assertThat(ran.output()).contains("kind=audit-project.group.a", "kind=audit-project.group.b");
   }
 
   @Test

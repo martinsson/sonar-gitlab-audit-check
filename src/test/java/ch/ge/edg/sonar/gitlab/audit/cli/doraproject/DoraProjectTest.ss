@@ -5,8 +5,8 @@
 <title>DORA octocat/Hello-World</title>
 <style/></head><body>
 <header><div class="masthead"><div class="wrap">
-<h1><small>Mesures DORA</small>
-<a href="https://gitlab.test/octocat/Hello-World">octocat/Hello-World</a></h1>
+<h1>Mesures DORA</h1>
+<p class="project"><a href="https://gitlab.test/octocat/Hello-World" title="Le dépôt dans GitLab">octocat/Hello-World</a></p>
 <p>Du 2026-07-23 au 2026-10-21 (90 jours), extrait le 2026-10-21 02:00.</p></div></div>
 <div class="wrap figures">
 <div class="figure LOW"><h2>Fréquence de déploiement</h2><strong>0,2 / sem.</strong><span class="band LOW">niveau bas</span><div class="scale"><span></span><span></span><span></span><span class="on LOW"></span></div><p>2 déploiements réussis en 90 jours</p></div>
@@ -16,7 +16,7 @@
 </div>
 </header><main>
 <p class="note">Niveaux du rapport DORA 2023, aux seuils du tableau de bord DORA d'Apache DevLake : élite, haut, moyen, bas.</p>
-<h2>Règles appliquées</h2>
+<section><h2>Règles appliquées</h2>
 <div class="scroll"><table class="rules"><thead><tr><th>Mesure</th><th>Notre règle</th></tr></thead><tbody>
 <tr><td>Déploiement</td><td>un run réussi de prod (GoCD)</td></tr>
 <tr><td>Rattachement d&#39;un commit</td><td>les commits que le run a embarqués, pipelines amont compris ; ceux d&#39;un run en échec relancé sans nouveau matériau vont au run réussi suivant du même pipeline</td></tr>
@@ -25,25 +25,29 @@
 <tr><td>Échec d&#39;un changement</td><td>un déploiement, réussi ou non, suivi d&#39;au moins un incident avant le déploiement suivant, rapporté à tous les déploiements (la règle de Middleware)</td></tr>
 <tr><td>Rétablissement</td><td>de la création de l&#39;incident à sa date de résolution Jira</td></tr>
 </tbody></table></div>
-<h2>Déploiements (3)</h2>
+</section>
+<section><h2>Déploiements (3)</h2>
 <div class="scroll"><table><thead><tr><th>Date</th><th>Run</th><th>Résultat</th><th>Embarqués</th><th>Livrés</th><th>Incidents qui suivent</th></tr></thead><tbody>
 <tr><td>2026-09-02 14:00</td><td><a href="https://gocd.test/go/pipelines/value_stream_map/prod/3">prod #3</a></td><td class="SUCCESS">succès</td><td class="n">0</td><td class="n">2</td><td>ABC-5</td></tr>
 <tr><td>2026-09-02 10:00</td><td><a href="https://gocd.test/go/pipelines/value_stream_map/prod/2">prod #2</a></td><td class="FAILURE">échec</td><td class="n">2</td><td class="n">0</td><td></td></tr>
 <tr><td>2026-08-03 12:00</td><td><a href="https://gocd.test/go/pipelines/value_stream_map/prod/1">prod #1</a></td><td class="SUCCESS">succès</td><td class="n">2</td><td class="n">2</td><td></td></tr>
 </tbody></table></div>
 <p class="note">Embarqués : les commits du projet que GoCD dit avoir embarqués. Livrés : ceux que nos règles lui attribuent, mis en production pour la première fois.</p>
-<h2>Merge requests fusionnées (3)</h2>
+</section>
+<section><h2>Merge requests fusionnées (3)</h2>
 <div class="scroll"><table><thead><tr><th>MR</th><th>Titre</th><th>Auteur</th><th>Fusionnée</th><th>En production</th><th>Écriture</th><th>Revue</th><th>Attente</th></tr></thead><tbody>
 <tr><td><a href="https://gitlab.test/octocat/Hello-World/-/merge_requests/3">!3</a></td><td class="t">Troisième</td><td>dev3</td><td>2026-10-10 10:00</td><td>—</td><td>1,0 h</td><td>24,0 h</td><td>—</td></tr>
 <tr><td><a href="https://gitlab.test/octocat/Hello-World/-/merge_requests/2">!2</a></td><td class="t">Deuxième &lt;b&gt;</td><td>dev2</td><td>2026-09-02 09:00</td><td>2026-09-02 14:00</td><td>1,0 h</td><td>22,0 h</td><td>5,0 h</td></tr>
 <tr><td><a href="https://gitlab.test/octocat/Hello-World/-/merge_requests/1">!1</a></td><td class="t">Premier l&#39;essai</td><td>dev1</td><td>2026-08-02 11:00</td><td>2026-08-03 12:00</td><td>2,0 h</td><td>23,0 h</td><td>25,0 h</td></tr>
 </tbody></table></div>
 <p class="note">Écriture : du premier commit à l'ouverture. Revue : de l'ouverture à la fusion. Attente : de la fusion à la mise en production.</p>
-<h2>Incidents (2)</h2>
+</section>
+<section><h2>Incidents (2)</h2>
 <div class="scroll"><table><thead><tr><th>Clé</th><th>Titre</th><th>Type</th><th>Créé</th><th>Résolu</th><th>Durée</th><th>Après le déploiement</th></tr></thead><tbody>
 <tr><td><a href="https://jira.test/browse/ABC-5">ABC-5</a></td><td class="t">Paiement &quot;KO&quot;</td><td>Incident</td><td>2026-09-02 16:00</td><td>2026-09-02 20:00</td><td>4,0 h</td><td>prod #3</td></tr>
 <tr><td><a href="https://jira.test/browse/ABC-7">ABC-7</a></td><td class="t">Ancien bug</td><td>Bug</td><td>2026-07-25 10:00</td><td>—</td><td>—</td><td>—</td></tr>
 </tbody></table></div>
+</section>
 <script type="application/json" id="donnees">{
   "project" : {
     "gitlabId" : "42",
@@ -324,7 +328,7 @@ DORA octocat/Hello-World sur 90 jours
 Écrit dans <dir> : dora-donnees.json, dora.html, middleware-import.sql
 
 ╔═ withoutGocdTheReleaseTagsOfMainAreTheDeploysAndDeliverTheirFeatures/tags ═╗
-<h2>Tags de version (4)</h2>
+<section><h2>Tags de version (4)</h2>
 <div class="scroll"><table><thead><tr><th>Tag</th><th>Date</th><th>Fonctionnalité</th><th>Rattachée par</th><th>Commits</th><th>Dernier commit</th><th>Délai (auteur)</th><th>Délai (commit)</th><th>Écartés</th></tr></thead><tbody>
 <tr><td><a href="https://gitlab.test/octocat/Hello-World/-/tags/v20261117.1.1">v20261117.1.1</a><br><span class="note">depuis v20261116.1.2</span></td><td>2026-11-17 09:01</td><td class="t" colspan="6">aucun commit de travail</td><td class="t">2 ci(release)</td></tr>
 <tr><td><a href="https://gitlab.test/octocat/Hello-World/-/tags/v20261116.1.2">v20261116.1.2</a><br><span class="note">depuis v20261113.1.2</span></td><td>2026-11-16 09:05</td><td>ABC-483</td><td>clé du message</td><td class="n">2</td><td class="t">3a9ec64 feat: [ABC-483] fix keys (2026-11-14 17:00)</td><td>40,1 h</td><td>24,1 h</td><td class="t">1 chore, 1 fusion(s), 1 ci(release)</td></tr>
@@ -333,5 +337,6 @@ DORA octocat/Hello-World sur 90 jours
 <tr><td><a href="https://gitlab.test/octocat/Hello-World/-/tags/v20261113.1.1">v20261113.1.1</a><br><span class="note">depuis v20261110.1.1</span></td><td>2026-11-13 09:12</td><td>ABC-343</td><td>clé du message, 1 par la branche de la fusion</td><td class="n">2</td><td class="t">fefda95 test: [ABC-343] ux: new baseline images (2026-11-12 16:00)</td><td>17,2 h</td><td>42 min</td><td class="t">1 fusion(s), 1 ci(release)</td></tr>
 </tbody></table></div>
 <p class="note">Écartés faute de story : 1 chore. Écartés toujours : 4 commit(s) de fusion, 5 commit(s) ci(release):. Tags sans commit de travail : v20261117.1.1.</p>
+</section>
 
 ╔═ [end of file] ═╗

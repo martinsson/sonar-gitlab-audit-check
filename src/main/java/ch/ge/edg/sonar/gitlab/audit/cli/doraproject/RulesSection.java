@@ -24,7 +24,7 @@ final class RulesSection {
 
   void write() {
     Snapshot.Project p = s.project();
-    out.line("<h2>Règles appliquées</h2>");
+    out.section("Règles appliquées");
     out.line(
         "<div class=\"scroll\"><table class=\"rules\"><thead><tr><th>Mesure</th>"
             + "<th>Notre règle</th></tr></thead><tbody>");
@@ -40,6 +40,7 @@ final class RulesSection {
             + " suivant, rapporté à tous les déploiements (la règle de Middleware)");
     rule("Rétablissement", "de la création de l'incident à sa date de résolution Jira");
     out.line("</tbody></table></div>");
+    out.endSection();
     if (p.tags()) new DeliveriesSection(m, zone, out).write();
   }
 

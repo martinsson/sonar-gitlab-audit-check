@@ -171,7 +171,9 @@ class DoraProjectTest {
           .doesNotContain("v20261114.9.9")
           .doesNotContain("nightly");
       String tags =
-          html.substring(html.indexOf("<h2>Tags de version"), html.indexOf("<h2>Déploiements"));
+          html.substring(
+              html.indexOf("<section><h2>Tags de version"),
+              html.indexOf("<section><h2>Déploiements"));
       expectSelfie(tags).toMatchDisk("tags");
     }
   }
@@ -376,6 +378,27 @@ class DoraProjectTest {
       assertThat(gitlab.requests("/api/v4/projects/42/merge_requests/1/commits")).isEmpty();
       assertThat(file("dora.html")).contains("Merge requests fusionnées (2)");
     }
+  }
+
+  @Test
+  void aPageAloneLeadsNowhereElse() throws IOException {
+    try (FakeHttpServer gitlab = Fakes.gitlab()) {
+      assertThat(run(gitlab(gitlab)).exitCode()).isZero();
+    }
+    assertThat(file("dora.html")).doesNotContain("<nav");
+  }
+
+  @Test
+  void aPageOfTheSiteLeadsToTheOverviewAndToItsProjectPage() throws IOException {
+    try (FakeHttpServer gitlab = Fakes.gitlab()) {
+      assertThat(run(args(gitlab(gitlab), List.of("--site-root", "../../../"))).exitCode())
+          .isZero();
+    }
+    assertThat(file("dora.html"))
+        .contains(
+            "<nav class=\"pages\"><a href=\"../../../index.html\">Vue d'ensemble</a>"
+                + "<a href=\"../../../projet.html#g%3Aoctocat%2FHello-World\">Fiche du projet</a>"
+                + "<a href=\"dora.html\" aria-current=\"page\">Mesures DORA</a></nav>");
   }
 
   @Test

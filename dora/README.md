@@ -70,6 +70,11 @@ It writes three files in `--out-dir` (`extraction/<project>/dora` by default):
 - `middleware-import.sql`: the deploys and incidents for Middleware HQ (with
   release tags, the incidents only: the tags are not exported).
 
+The page has the look of the pages of `viz/`, whose stylesheets it embeds. With `--site-root`, the
+path from `dora.html` to the root of a site of those pages (`../../`), its banner also leads to the
+overview and to the project's page there: `ci/build-project.sh` passes it, so that the DORA page of
+a project analysed on GitLab Pages and its project page lead to each other.
+
 The rules, also printed on the page:
 
 | Measure | Rule |
