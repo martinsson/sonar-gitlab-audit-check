@@ -155,12 +155,19 @@ needs the Reporter role or higher on this project, to read the published site ba
 on demand: Run pipeline on the default branch with `AUDIT_PROJECT` (its GitLab path). Its Jira keys
 and GoCD pipelines come from the CI/CD variable `AUDIT_MAPPING` ("One project up close"). That run does not run the
 whole audit: it restores the published site (`ci/restore-pages.sh`), runs `ci/build-project.sh`, and publishes; the weekly
-run restores it too, to keep the project folders. The rules and the reasons are in the comments of
-`ci/audit-pages.yml`.
+run restores it too, to keep the project folders. To have some projects analysed every week, put
+their GitLab paths in the CI/CD variable `AUDIT_PROJECTS`, type **File**, one per line (`#` starts a
+comment): after the whole report, the weekly run analyses each of them as `AUDIT_PROJECT` would
+(`ci/build-listed-projects.sh`). A project the mapping does not list, or lists without Jira or GoCD,
+is analysed without them: its DORA page then reads the deploys from release tags, or else from the
+merges into the default branch, and says which. A project that fails is printed at the end and stops neither the others nor the
+publication. The list names client projects: it is never committed. The rules and the reasons are
+in the comments of `ci/audit-pages.yml`.
 
 After `pages`, the job `archive` keeps the data of that run (`ci/archive-run.sh`) in the project's
 package registry: Deploy → Package registry, packages `audit-report` (whole report) and
-`audit-project.<group>.<name>` (one project), one version per run, named by date and pipeline. It
+`audit-project.<group>.<name>` (one project, run alone or from `AUDIT_PROJECTS`), one version
+per run, named by date and pipeline. It
 needs no variable of its own. These are client data, shared inside the organisation only: the job
 fails unless the project is private or internal.
 Check once on the instance:
